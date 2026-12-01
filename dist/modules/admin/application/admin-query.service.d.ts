@@ -617,6 +617,8 @@ export declare class AdminQueryService {
         collectionDate: Date;
         reference: string | null;
         proofUrl: string | null;
+        cashfreeOrderId: string | null;
+        cashfreePaymentId: string | null;
         razorpayOrderId: string | null;
         razorpayPaymentId: string | null;
         recordedBy: string | null;
@@ -676,6 +678,8 @@ export declare class AdminQueryService {
         collectionDate: Date;
         reference: string | null;
         proofUrl: string | null;
+        cashfreeOrderId: string | null;
+        cashfreePaymentId: string | null;
         razorpayOrderId: string | null;
         razorpayPaymentId: string | null;
         recordedBy: string | null;
@@ -707,9 +711,9 @@ export declare class AdminQueryService {
         businessName: string;
         businessType: string;
         ifscCode: string;
-        beneficiaryName: string;
-        accountNumberMasked: string;
         razorpayAccountId: string;
+        accountNumberMasked: string;
+        beneficiaryName: string;
     }>>;
     ledger(query: AdminPaymentsQueryDto): Promise<{
         totals: {

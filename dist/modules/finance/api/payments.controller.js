@@ -13,7 +13,7 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 import { Controller, Post, Get, Body, Param, Query, UseGuards, HttpCode, HttpStatus, ParseUUIDPipe, } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, } from '@nestjs/swagger';
 import { PaymentsService } from '../application/payments.service.js';
-import { recordPaymentSchema, createRazorpayOrderSchema, verifyRazorpayPaymentSchema, queryPaymentsSchema, } from './dto/payment.dto.js';
+import { recordPaymentSchema, queryPaymentsSchema, } from './dto/payment.dto.js';
 import { ZodValidationPipe } from '../../../common/validation/index.js';
 import { JwtAuthGuard, CurrentOrgId, CurrentUserId, } from '../../../platform/authentication/index.js';
 import { RequireOrgGuard, RequireOrgRoles, OrgRolesGuard, } from '../../../platform/authorization/index.js';
@@ -24,12 +24,6 @@ let PaymentsController = class PaymentsController {
     }
     async recordPayment(dto, orgId, userId) {
         return this.paymentsService.recordPayment(dto, orgId, userId);
-    }
-    async createRazorpayOrder(dto, orgId, userId) {
-        return this.paymentsService.createRazorpayOrder(dto, orgId, userId);
-    }
-    async verifyRazorpayPayment(dto, orgId, userId) {
-        return this.paymentsService.verifyRazorpayPayment(dto, orgId, userId);
     }
     async findAll(query, orgId) {
         return this.paymentsService.findAll(orgId, query);
@@ -53,35 +47,6 @@ __decorate([
     __metadata("design:paramtypes", [Object, String, String]),
     __metadata("design:returntype", Promise)
 ], PaymentsController.prototype, "recordPayment", null);
-__decorate([
-    Post('razorpay/order'),
-    RequireOrgRoles('OWNER', 'ADMIN', 'MANAGER', 'STAFF'),
-    HttpCode(HttpStatus.CREATED),
-    ApiOperation({ summary: 'Create a server-side Razorpay payment order' }),
-    ApiResponse({ status: 201, description: 'Order created' }),
-    __param(0, Body(new ZodValidationPipe(createRazorpayOrderSchema))),
-    __param(1, CurrentOrgId()),
-    __param(2, CurrentUserId()),
-    __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, String]),
-    __metadata("design:returntype", Promise)
-], PaymentsController.prototype, "createRazorpayOrder", null);
-__decorate([
-    Post('razorpay/verify'),
-    RequireOrgRoles('OWNER', 'ADMIN', 'MANAGER', 'STAFF'),
-    HttpCode(HttpStatus.OK),
-    ApiOperation({
-        summary: 'Cryptographically verify Razorpay payment HMAC signature and confirm payment',
-    }),
-    ApiResponse({ status: 200, description: 'Payment verified and confirmed' }),
-    ApiResponse({ status: 401, description: 'Signature verification failed' }),
-    __param(0, Body(new ZodValidationPipe(verifyRazorpayPaymentSchema))),
-    __param(1, CurrentOrgId()),
-    __param(2, CurrentUserId()),
-    __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, String]),
-    __metadata("design:returntype", Promise)
-], PaymentsController.prototype, "verifyRazorpayPayment", null);
 __decorate([
     Get(),
     ApiOperation({ summary: 'List payments with filters and pagination' }),

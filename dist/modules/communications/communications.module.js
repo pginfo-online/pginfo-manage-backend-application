@@ -7,6 +7,7 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 import { Module } from '@nestjs/common';
 import { WhatsAppWebhookController } from './api/whatsapp-webhook.controller.js';
 import { AnnouncementsController } from './api/announcements.controller.js';
+import { TenancyTemplatesService } from './application/tenancy-templates.service.js';
 import { AnnouncementsService } from './application/announcements.service.js';
 import { EMAIL_ADAPTER, WHATSAPP_ADAPTER, } from './domain/notification.interfaces.js';
 import { ResendEmailAdapter } from './infrastructure/email.adapter.js';
@@ -18,6 +19,7 @@ CommunicationsModule = __decorate([
         controllers: [AnnouncementsController, WhatsAppWebhookController],
         providers: [
             AnnouncementsService,
+            TenancyTemplatesService,
             {
                 provide: EMAIL_ADAPTER,
                 useClass: ResendEmailAdapter,
@@ -27,7 +29,12 @@ CommunicationsModule = __decorate([
                 useClass: WhatsAppHttpAdapter,
             },
         ],
-        exports: [AnnouncementsService, EMAIL_ADAPTER, WHATSAPP_ADAPTER],
+        exports: [
+            AnnouncementsService,
+            TenancyTemplatesService,
+            EMAIL_ADAPTER,
+            WHATSAPP_ADAPTER,
+        ],
     })
 ], CommunicationsModule);
 export { CommunicationsModule };

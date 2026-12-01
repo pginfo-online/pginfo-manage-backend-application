@@ -40,6 +40,8 @@ export declare class AdminFinanceController {
         collectionDate: Date;
         reference: string | null;
         proofUrl: string | null;
+        cashfreeOrderId: string | null;
+        cashfreePaymentId: string | null;
         razorpayOrderId: string | null;
         razorpayPaymentId: string | null;
         recordedBy: string | null;
@@ -99,6 +101,8 @@ export declare class AdminFinanceController {
         collectionDate: Date;
         reference: string | null;
         proofUrl: string | null;
+        cashfreeOrderId: string | null;
+        cashfreePaymentId: string | null;
         razorpayOrderId: string | null;
         razorpayPaymentId: string | null;
         recordedBy: string | null;
@@ -202,9 +206,9 @@ export declare class AdminFinanceController {
                 bankReference: string | null;
                 recordedBy: string | null;
                 paymentId: string;
+                payoutAccountId: string;
                 ifscCode: string;
                 beneficiaryName: string;
-                payoutAccountId: string;
                 paidOn: Date | null;
                 preparedBy: string;
                 accountMasked: string;
@@ -275,8 +279,8 @@ export declare class AdminFinanceController {
         } | null;
         id: string;
         ifscCode: string;
-        beneficiaryName: string;
         accountNumberMasked: string;
+        beneficiaryName: string;
     }[]>;
     reconcileCollection(id: string, dto: {
         settledOn: string;
@@ -302,9 +306,9 @@ export declare class AdminFinanceController {
         bankReference: string | null;
         recordedBy: string | null;
         paymentId: string;
+        payoutAccountId: string;
         ifscCode: string;
         beneficiaryName: string;
-        payoutAccountId: string;
         paidOn: Date | null;
         preparedBy: string;
         accountMasked: string;
@@ -318,9 +322,9 @@ export declare class AdminFinanceController {
         bankReference: string | null;
         recordedBy: string | null;
         paymentId: string;
+        payoutAccountId: string;
         ifscCode: string;
         beneficiaryName: string;
-        payoutAccountId: string;
         paidOn: Date | null;
         preparedBy: string;
         accountMasked: string;
@@ -357,9 +361,9 @@ export declare class AdminFinanceController {
         businessName: string;
         businessType: string;
         ifscCode: string;
-        beneficiaryName: string;
-        accountNumberMasked: string;
         razorpayAccountId: string;
+        accountNumberMasked: string;
+        beneficiaryName: string;
     }>>;
     reviewPayout(id: string, dto: ReviewPayoutDto, actor: PlatformAdminContext, request: Request): Promise<{
         id: string;

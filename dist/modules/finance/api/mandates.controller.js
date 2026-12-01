@@ -44,7 +44,7 @@ __decorate([
     RequireOrgRoles('OWNER', 'ADMIN', 'MANAGER'),
     ApiOperation({
         summary: 'Generate an automated rent collection mandate (UPI AutoPay & e-Mandate)',
-        description: 'Creates a recurring plan and subscription in Razorpay, returns authorization short_url and triggers WhatsApp notification payload.',
+        description: 'Creates a Cashfree AutoPay authorization link for the tenant.',
     }),
     ApiResponse({
         status: 201,

@@ -13,6 +13,7 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 import { Controller, Get, Post, Patch, Body, Param, Query, UseGuards, ParseUUIDPipe, Res, BadRequestException, } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { MoneyService } from '../application/money.service.js';
+import { RentNotificationsService } from '../application/rent-notifications.service.js';
 import { MoneyLinksService } from '../application/money-links.service.js';
 import { ZodValidationPipe } from '../../../common/validation/index.js';
 import { JwtAuthGuard, CurrentOrgId, CurrentUserId, } from '../../../platform/authentication/index.js';
@@ -21,12 +22,18 @@ import { moneyQuerySchema, packageSchema, offerSchema, moneyPaymentSchema, remar
 let MoneyController = class MoneyController {
     money;
     links;
-    constructor(money, links) {
+    rentNotifications;
+    constructor(money, links, rentNotifications) {
         this.money = money;
         this.links = links;
+        this.rentNotifications = rentNotifications;
     }
     createLink(id, org, user) {
         return this.links.create(id, org, user);
+    }
+    async sendPaymentLink(id, org, user) {
+        const link = await this.links.create(id, org, user);
+        return this.rentNotifications.sendLink(link, org, user);
     }
     createQr(id, org, user) {
         return this.links.create(id, org, user, 'qr');
@@ -120,6 +127,15 @@ __decorate([
     __metadata("design:paramtypes", [String, String, String]),
     __metadata("design:returntype", void 0)
 ], MoneyController.prototype, "createLink", null);
+__decorate([
+    Post('residents/:id/payment-link/whatsapp'),
+    __param(0, Param('id', new ParseUUIDPipe())),
+    __param(1, CurrentOrgId()),
+    __param(2, CurrentUserId()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String, String]),
+    __metadata("design:returntype", Promise)
+], MoneyController.prototype, "sendPaymentLink", null);
 __decorate([
     Post('residents/:id/payment-qr'),
     __param(0, Param('id', new ParseUUIDPipe())),
@@ -281,7 +297,8 @@ MoneyController = __decorate([
     UseGuards(JwtAuthGuard, RequireOrgGuard, OrgRolesGuard),
     RequireOrgRoles('OWNER', 'ADMIN', 'MANAGER', 'STAFF'),
     __metadata("design:paramtypes", [MoneyService,
-        MoneyLinksService])
+        MoneyLinksService,
+        RentNotificationsService])
 ], MoneyController);
 export { MoneyController };
 //# sourceMappingURL=money.controller.js.map

@@ -9,8 +9,9 @@ export declare const recordPaymentSchema: z.ZodObject<{
         BANK_TRANSFER: "BANK_TRANSFER";
         CHEQUE: "CHEQUE";
         RAZORPAY: "RAZORPAY";
+        CASHFREE: "CASHFREE";
         OTHER: "OTHER";
-    }>, "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE", "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY">;
+    }>, "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE", "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE">;
     collectionDate: z.ZodEffects<z.ZodDefault<z.ZodEffects<z.ZodString, string, string>>, Date, string | undefined>;
     reference: z.ZodOptional<z.ZodString>;
     notes: z.ZodOptional<z.ZodString>;
@@ -27,7 +28,7 @@ export declare const recordPaymentSchema: z.ZodObject<{
     reference?: string | undefined;
     proofUrl?: string | undefined;
 }, {
-    mode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY";
+    mode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE";
     residentId: string;
     amount: number;
     notes?: string | undefined;
@@ -38,37 +39,6 @@ export declare const recordPaymentSchema: z.ZodObject<{
     proofUrl?: string | undefined;
 }>;
 export type RecordPaymentDto = z.infer<typeof recordPaymentSchema>;
-export declare const createRazorpayOrderSchema: z.ZodObject<{
-    residentId: z.ZodString;
-    billingRecordId: z.ZodOptional<z.ZodString>;
-    amount: z.ZodNumber;
-}, "strip", z.ZodTypeAny, {
-    residentId: string;
-    amount: number;
-    billingRecordId?: string | undefined;
-}, {
-    residentId: string;
-    amount: number;
-    billingRecordId?: string | undefined;
-}>;
-export type CreateRazorpayOrderDto = z.infer<typeof createRazorpayOrderSchema>;
-export declare const verifyRazorpayPaymentSchema: z.ZodObject<{
-    paymentId: z.ZodString;
-    razorpayOrderId: z.ZodString;
-    razorpayPaymentId: z.ZodString;
-    razorpaySignature: z.ZodString;
-}, "strip", z.ZodTypeAny, {
-    razorpayOrderId: string;
-    razorpayPaymentId: string;
-    razorpaySignature: string;
-    paymentId: string;
-}, {
-    razorpayOrderId: string;
-    razorpayPaymentId: string;
-    razorpaySignature: string;
-    paymentId: string;
-}>;
-export type VerifyRazorpayPaymentDto = z.infer<typeof verifyRazorpayPaymentSchema>;
 export declare const queryPaymentsSchema: z.ZodObject<{
     startDate: z.ZodOptional<z.ZodEffects<z.ZodString, string, string>>;
     endDate: z.ZodOptional<z.ZodEffects<z.ZodString, string, string>>;
@@ -80,6 +50,7 @@ export declare const queryPaymentsSchema: z.ZodObject<{
         FAILED: "FAILED";
         REFUNDED: "REFUNDED";
         DISPUTED: "DISPUTED";
+        EXPIRED: "EXPIRED";
     }>>;
     mode: z.ZodOptional<z.ZodNativeEnum<{
         CASH: "CASH";
@@ -87,6 +58,7 @@ export declare const queryPaymentsSchema: z.ZodObject<{
         BANK_TRANSFER: "BANK_TRANSFER";
         CHEQUE: "CHEQUE";
         RAZORPAY: "RAZORPAY";
+        CASHFREE: "CASHFREE";
         OTHER: "OTHER";
     }>>;
     search: z.ZodOptional<z.ZodString>;
@@ -96,16 +68,16 @@ export declare const queryPaymentsSchema: z.ZodObject<{
     limit: number;
     page: number;
     search?: string | undefined;
-    status?: "CONFIRMED" | "PENDING" | "FAILED" | "REFUNDED" | "DISPUTED" | undefined;
-    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
+    status?: "CONFIRMED" | "EXPIRED" | "PENDING" | "FAILED" | "REFUNDED" | "DISPUTED" | undefined;
+    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
     propertyId?: string | undefined;
     residentId?: string | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
 }, {
     search?: string | undefined;
-    status?: "CONFIRMED" | "PENDING" | "FAILED" | "REFUNDED" | "DISPUTED" | undefined;
-    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
+    status?: "CONFIRMED" | "EXPIRED" | "PENDING" | "FAILED" | "REFUNDED" | "DISPUTED" | undefined;
+    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
     limit?: number | undefined;
     page?: number | undefined;
     propertyId?: string | undefined;

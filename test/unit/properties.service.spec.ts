@@ -35,6 +35,21 @@ describe('PropertiesService', () => {
     service = new PropertiesService(mockPrisma as any);
   });
 
+  it('loads selector fields without running portfolio aggregates', async () => {
+    mockPrisma.property.count.mockResolvedValue(1);
+    mockPrisma.property.findMany.mockResolvedValue([
+      { id: 'p', name: 'Test', type: 'PG', city: 'City', _count: { rooms: 3 } },
+    ]);
+    const page = await service.findAll('org', {
+      page: 1,
+      limit: 100,
+      view: 'selector',
+    });
+    expect(page.data[0]).toMatchObject({ id: 'p', roomCount: 3 });
+    expect(mockPrisma.billingRecord.groupBy).not.toHaveBeenCalled();
+    expect(mockPrisma.$queryRaw).not.toHaveBeenCalled();
+  });
+
   it('should throw ConflictError if property name exists in organization', async () => {
     mockPrisma.property.findUnique.mockResolvedValue({
       id: 'existing-id',

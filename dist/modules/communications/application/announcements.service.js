@@ -18,6 +18,8 @@ import { buildOffsetResponse } from '../../../common/pagination/index.js';
 import { Monetary } from '../../finance/domain/monetary.js';
 import { buildAutopayInvite } from '../../finance/domain/autopay-invite.js';
 import { EMAIL_ADAPTER, WHATSAPP_ADAPTER, } from '../domain/notification.interfaces.js';
+import { dateKeyInTimeZone } from '../../../common/time/property-date.js';
+import { rentTemplateAmount, rentTemplateDate, rentTemplateText, } from '../domain/rent-templates.js';
 let AnnouncementsService = AnnouncementsService_1 = class AnnouncementsService {
     prisma;
     emailAdapter;
@@ -238,6 +240,8 @@ let AnnouncementsService = AnnouncementsService_1 = class AnnouncementsService {
                     sendWhatsappReminder: true,
                     email: true,
                     propertyId: true,
+                    property: { select: { name: true, ownerName: true, timezone: true } },
+                    room: { select: { roomNumber: true } },
                 },
                 orderBy: { id: 'asc' },
                 take: 100,
@@ -252,6 +256,10 @@ let AnnouncementsService = AnnouncementsService_1 = class AnnouncementsService {
                         collectionMode: 'AUTOPAY',
                         status: { in: ['CREATED', 'PENDING'] },
                         shortUrl: { not: null },
+                        OR: [
+                            { cashfreeSubscriptionId: null },
+                            { gatewayStatusAt: { not: null } },
+                        ],
                     },
                     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
                     distinct: ['tenantId'],
@@ -277,11 +285,13 @@ let AnnouncementsService = AnnouncementsService_1 = class AnnouncementsService {
                         status: { in: ['ISSUED', 'DUE', 'PARTIALLY_PAID', 'OVERDUE'] },
                     },
                     _sum: { amount: true, paidAmount: true },
+                    _min: { dueDate: true },
                 });
             const dueByResident = new Map(balances.map((entry) => [
                 entry.residentId,
                 (entry._sum.amount ?? 0) - (entry._sum.paidAmount ?? 0),
             ]));
+            const dueDateByResident = new Map(balances.map((entry) => [entry.residentId, entry._min?.dueDate]));
             for (let start = 0; start < residents.length; start += 10) {
                 await Promise.all(residents.slice(start, start + 10).map(async (resident) => {
                     const due = dueByResident.get(resident.id) ?? 0;
@@ -294,6 +304,34 @@ let AnnouncementsService = AnnouncementsService_1 = class AnnouncementsService {
                         : null;
                     if (autopay && !invite)
                         missingMandates++;
+                    const dueDate = dueDateByResident.get(resident.id);
+                    const today = dateKeyInTimeZone(new Date(), resident.property?.timezone ?? 'Asia/Kolkata');
+                    const overdueDays = dueDate
+                        ? Math.max(0, Math.floor((Date.parse(today) - dueDate.getTime()) / 86400_000))
+                        : 0;
+                    const rentTemplate = {
+                        templateName: overdueDays ? 'rent_overdue' : 'rent_reminder',
+                        templateLanguage: 'en',
+                        bodyParameters: [
+                            resident.firstName,
+                            resident.property?.name ?? 'Accommodation',
+                            resident.room?.roomNumber ?? 'Unassigned',
+                            rentTemplateAmount(due),
+                            dueDate
+                                ? rentTemplateDate(dueDate)
+                                : rentTemplateDate(new Date(today)),
+                            ...(overdueDays ? [String(overdueDays)] : []),
+                            resident.property?.ownerName ||
+                                resident.property?.name ||
+                                'PGInfo',
+                        ].map(rentTemplateText),
+                    };
+                    const whatsappTemplate = autopay
+                        ? {
+                            templateName: invite?.template,
+                            templateParams: invite?.templateParams,
+                        }
+                        : rentTemplate;
                     const subject = autopay
                         ? 'Set up rent Autopay'
                         : 'Rent payment reminder';
@@ -316,16 +354,7 @@ let AnnouncementsService = AnnouncementsService_1 = class AnnouncementsService {
                             ? this.whatsappAdapter.send({
                                 to: resident.whatsappNumber || resident.mobile,
                                 message,
-                                ...(!autopay
-                                    ? {
-                                        rentReminder: {
-                                            residentName: resident.firstName,
-                                            balance: Monetary.formatINR(due),
-                                        },
-                                    }
-                                    : {}),
-                                templateName: invite?.template,
-                                templateParams: invite?.templateParams,
+                                ...whatsappTemplate,
                             })
                             : undefined,
                         dto.channel !== 'WHATSAPP' && resident.email
@@ -360,9 +389,11 @@ let AnnouncementsService = AnnouncementsService_1 = class AnnouncementsService {
                         else {
                             stats.failed++;
                             failed = true;
-                            if (dto.residentId && stats === whatsapp) {
-                                whatsappError =
-                                    delivery?.error ?? 'WhatsApp provider request failed';
+                            if (stats === whatsapp) {
+                                const error = delivery?.error ?? 'WhatsApp provider request failed';
+                                whatsappError ??= whatsappTemplate.templateName
+                                    ? `${error} for template ${whatsappTemplate.templateName}`
+                                    : error;
                             }
                         }
                     }

@@ -838,6 +838,7 @@ let AdminQueryService = class AdminQueryService {
                     OR: [
                         { reference: { contains: query.search, mode: 'insensitive' } },
                         { razorpayPaymentId: { contains: query.search } },
+                        { cashfreePaymentId: { contains: query.search } },
                         {
                             resident: {
                                 firstName: { contains: query.search, mode: 'insensitive' },
@@ -876,7 +877,9 @@ let AdminQueryService = class AdminQueryService {
                     reference: true,
                     proofUrl: true,
                     razorpayOrderId: true,
+                    cashfreeOrderId: true,
                     razorpayPaymentId: true,
+                    cashfreePaymentId: true,
                     recordedBy: true,
                     version: true,
                     createdAt: true,
@@ -919,7 +922,9 @@ let AdminQueryService = class AdminQueryService {
                 notes: true,
                 proofUrl: true,
                 razorpayOrderId: true,
+                cashfreeOrderId: true,
                 razorpayPaymentId: true,
+                cashfreePaymentId: true,
                 recordedBy: true,
                 idempotencyKey: true,
                 version: true,

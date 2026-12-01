@@ -22,9 +22,9 @@ export declare class AdminCollectionsService {
                 bankReference: string | null;
                 recordedBy: string | null;
                 paymentId: string;
+                payoutAccountId: string;
                 ifscCode: string;
                 beneficiaryName: string;
-                payoutAccountId: string;
                 paidOn: Date | null;
                 preparedBy: string;
                 accountMasked: string;
@@ -105,9 +105,9 @@ export declare class AdminCollectionsService {
         bankReference: string | null;
         recordedBy: string | null;
         paymentId: string;
+        payoutAccountId: string;
         ifscCode: string;
         beneficiaryName: string;
-        payoutAccountId: string;
         paidOn: Date | null;
         preparedBy: string;
         accountMasked: string;
@@ -118,9 +118,9 @@ export declare class AdminCollectionsService {
         bankReference: string | null;
         recordedBy: string | null;
         paymentId: string;
+        payoutAccountId: string;
         ifscCode: string;
         beneficiaryName: string;
-        payoutAccountId: string;
         paidOn: Date | null;
         preparedBy: string;
         accountMasked: string;
@@ -134,8 +134,8 @@ export declare class AdminCollectionsService {
         } | null;
         id: string;
         ifscCode: string;
-        beneficiaryName: string;
         accountNumberMasked: string;
+        beneficiaryName: string;
     }[]>;
     reveal(id: string, actor: PlatformAdminContext, request: AdminRequestMetadata): Promise<{
         accountNumber: string;

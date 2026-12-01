@@ -85,8 +85,8 @@ export const moneyPaymentSchema = z
     mode: z
       .nativeEnum(PaymentMode)
       .refine(
-        (m) => m !== 'RAZORPAY',
-        'Use the online payment flow for Razorpay',
+        (m) => m !== 'RAZORPAY' && m !== 'CASHFREE',
+        'Use the online payment flow for gateway payments',
       ),
     collectionDate: moneyDate,
     notes: z.string().trim().max(1000).optional(),

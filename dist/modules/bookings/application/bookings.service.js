@@ -25,23 +25,38 @@ let BookingsService = BookingsService_1 = class BookingsService {
         if (!property) {
             throw new NotFoundError('Property', dto.propertyId);
         }
-        if (dto.bedId) {
-            const bed = await this.prisma.bed.findFirst({
-                where: { id: dto.bedId, organizationId: orgId },
-            });
-            if (!bed) {
-                throw new NotFoundError('Bed', dto.bedId);
-            }
-            if (bed.status !== 'AVAILABLE') {
-                throw new ConflictError(`Bed ${bed.bedNumber} is not available for booking`);
-            }
-        }
         const booking = await this.prisma.$transaction(async (tx) => {
+            const bed = dto.bedId
+                ? await tx.bed.findFirst({
+                    where: { id: dto.bedId, organizationId: orgId },
+                    select: { roomId: true },
+                })
+                : null;
+            if (dto.bedId && !bed)
+                throw new NotFoundError('Bed', dto.bedId);
+            if (dto.roomId && bed && dto.roomId !== bed.roomId)
+                throw new ConflictError('Bed belongs to another room');
+            const roomId = dto.roomId ?? bed?.roomId;
+            if (roomId) {
+                await tx.$queryRaw `SELECT id FROM rooms WHERE id = ${roomId}::uuid AND organization_id = ${orgId}::uuid FOR NO KEY UPDATE`;
+                const room = await tx.room.findFirst({
+                    where: {
+                        id: roomId,
+                        propertyId: dto.propertyId,
+                        organizationId: orgId,
+                        isDisabledForRent: false,
+                        status: { notIn: ['ARCHIVED', 'UNDER_MAINTENANCE'] },
+                    },
+                    select: { id: true },
+                });
+                if (!room)
+                    throw new ConflictError('Room is unavailable for booking');
+            }
             const created = await tx.booking.create({
                 data: {
                     organizationId: orgId,
                     propertyId: dto.propertyId,
-                    roomId: dto.roomId,
+                    roomId,
                     bedId: dto.bedId,
                     guestName: dto.guestName,
                     guestMobile: dto.guestMobile,
@@ -55,10 +70,17 @@ let BookingsService = BookingsService_1 = class BookingsService {
                 },
             });
             if (dto.bedId) {
-                await tx.bed.update({
-                    where: { id: dto.bedId },
+                const claim = await tx.bed.updateMany({
+                    where: {
+                        id: dto.bedId,
+                        roomId,
+                        status: 'AVAILABLE',
+                        isDisabledForRent: false,
+                    },
                     data: { status: 'RESERVED' },
                 });
+                if (!claim.count)
+                    throw new ConflictError('Bed is unavailable for booking');
             }
             return created;
         });
@@ -110,19 +132,31 @@ let BookingsService = BookingsService_1 = class BookingsService {
         return booking;
     }
     async cancel(id, orgId) {
-        const booking = await this.findById(id, orgId);
         return this.prisma.$transaction(async (tx) => {
-            const updated = await tx.booking.update({
-                where: { id },
-                data: { status: 'CANCELLED' },
+            await tx.$queryRaw `SELECT id FROM bookings WHERE id = ${id}::uuid AND organization_id = ${orgId}::uuid FOR UPDATE`;
+            const booking = await tx.booking.findFirst({
+                where: { id, organizationId: orgId },
             });
+            if (!booking)
+                throw new NotFoundError('Booking', id);
+            if (booking.status === 'CANCELLED')
+                return booking;
+            if (booking.status !== 'CONFIRMED')
+                throw new ConflictError('Only confirmed bookings can be cancelled');
             if (booking.bedId) {
-                await tx.bed.update({
-                    where: { id: booking.bedId },
+                await tx.bed.updateMany({
+                    where: {
+                        id: booking.bedId,
+                        organizationId: orgId,
+                        status: 'RESERVED',
+                    },
                     data: { status: 'AVAILABLE' },
                 });
             }
-            return updated;
+            return tx.booking.update({
+                where: { id },
+                data: { status: 'CANCELLED' },
+            });
         });
     }
 };

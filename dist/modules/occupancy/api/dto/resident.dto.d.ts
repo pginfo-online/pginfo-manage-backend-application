@@ -1,5 +1,6 @@
 import { z } from 'zod';
 export declare const createResidentSchema: z.ZodObject<{
+    bookingId: z.ZodOptional<z.ZodString>;
     onboardingKey: z.ZodOptional<z.ZodString>;
     propertyId: z.ZodString;
     roomId: z.ZodOptional<z.ZodString>;
@@ -44,21 +45,22 @@ export declare const createResidentSchema: z.ZodObject<{
         description: z.ZodOptional<z.ZodString>;
         collectedAmount: z.ZodDefault<z.ZodNumber>;
         collectionDate: z.ZodOptional<z.ZodEffects<z.ZodEffects<z.ZodString, string, string>, Date, string>>;
-        collectionMode: z.ZodDefault<z.ZodNativeEnum<{
+        collectionMode: z.ZodDefault<z.ZodEffects<z.ZodNativeEnum<{
             CASH: "CASH";
             UPI: "UPI";
             BANK_TRANSFER: "BANK_TRANSFER";
             CHEQUE: "CHEQUE";
             RAZORPAY: "RAZORPAY";
+            CASHFREE: "CASHFREE";
             OTHER: "OTHER";
-        }>>;
+        }>, "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE", "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE">>;
     }, "strip", z.ZodTypeAny, {
         type: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "WATER" | "MAINTENANCE" | "LATE_FEE";
         attachmentUrls: string[];
         amount: number;
         dueDate: Date;
         collectedAmount: number;
-        collectionMode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY";
+        collectionMode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE";
         description?: string | undefined;
         dueEndDate?: Date | undefined;
         collectionDate?: Date | undefined;
@@ -71,14 +73,14 @@ export declare const createResidentSchema: z.ZodObject<{
         dueEndDate?: string | undefined;
         collectedAmount?: number | undefined;
         collectionDate?: string | undefined;
-        collectionMode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
+        collectionMode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
     }>, {
         type: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "WATER" | "MAINTENANCE" | "LATE_FEE";
         attachmentUrls: string[];
         amount: number;
         dueDate: Date;
         collectedAmount: number;
-        collectionMode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY";
+        collectionMode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE";
         description?: string | undefined;
         dueEndDate?: Date | undefined;
         collectionDate?: Date | undefined;
@@ -91,14 +93,14 @@ export declare const createResidentSchema: z.ZodObject<{
         dueEndDate?: string | undefined;
         collectedAmount?: number | undefined;
         collectionDate?: string | undefined;
-        collectionMode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
+        collectionMode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
     }>, {
         type: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "WATER" | "MAINTENANCE" | "LATE_FEE";
         attachmentUrls: string[];
         amount: number;
         dueDate: Date;
         collectedAmount: number;
-        collectionMode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY";
+        collectionMode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE";
         description?: string | undefined;
         dueEndDate?: Date | undefined;
         collectionDate?: Date | undefined;
@@ -111,7 +113,7 @@ export declare const createResidentSchema: z.ZodObject<{
         dueEndDate?: string | undefined;
         collectedAmount?: number | undefined;
         collectionDate?: string | undefined;
-        collectionMode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
+        collectionMode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
     }>, "many">>;
     rentalFrequencyMonths: z.ZodOptional<z.ZodUnion<[z.ZodLiteral<1>, z.ZodLiteral<3>, z.ZodLiteral<6>, z.ZodLiteral<10>, z.ZodLiteral<11>, z.ZodLiteral<12>]>>;
     initialRent: z.ZodOptional<z.ZodEnum<["CREATE", "SKIP"]>>;
@@ -154,6 +156,7 @@ export declare const createResidentSchema: z.ZodObject<{
     expectedVacatingDate?: Date | undefined;
     lockInEndDate?: Date | undefined;
     notes?: string | undefined;
+    bookingId?: string | undefined;
     onboardingKey?: string | undefined;
     openingBalances?: {
         type: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "WATER" | "MAINTENANCE" | "LATE_FEE";
@@ -161,7 +164,7 @@ export declare const createResidentSchema: z.ZodObject<{
         amount: number;
         dueDate: Date;
         collectedAmount: number;
-        collectionMode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY";
+        collectionMode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE";
         description?: string | undefined;
         dueEndDate?: Date | undefined;
         collectionDate?: Date | undefined;
@@ -198,6 +201,7 @@ export declare const createResidentSchema: z.ZodObject<{
     expectedVacatingDate?: string | undefined;
     lockInEndDate?: string | undefined;
     notes?: string | undefined;
+    bookingId?: string | undefined;
     onboardingKey?: string | undefined;
     openingBalances?: {
         amount: number;
@@ -208,7 +212,7 @@ export declare const createResidentSchema: z.ZodObject<{
         dueEndDate?: string | undefined;
         collectedAmount?: number | undefined;
         collectionDate?: string | undefined;
-        collectionMode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
+        collectionMode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
     }[] | undefined;
     initialRent?: "CREATE" | "SKIP" | undefined;
 }>;
@@ -216,19 +220,19 @@ export type CreateResidentDto = z.infer<typeof createResidentSchema>;
 export declare const updateResidentSchema: z.ZodObject<{
     firstName: z.ZodOptional<z.ZodString>;
     lastName: z.ZodOptional<z.ZodString>;
-    email: z.ZodOptional<z.ZodString>;
+    email: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     mobile: z.ZodOptional<z.ZodString>;
-    whatsappNumber: z.ZodOptional<z.ZodString>;
+    whatsappNumber: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     alternatePhone: z.ZodOptional<z.ZodString>;
     sendWhatsappReminder: z.ZodOptional<z.ZodBoolean>;
     stayType: z.ZodOptional<z.ZodEnum<["LONG_TERM", "SHORT_TERM"]>>;
     tenantType: z.ZodOptional<z.ZodEnum<["STUDENT", "PROFESSIONAL", "BACHELOR", "FAMILY", "COUPLE", "STAFF", "OTHER"]>>;
     noticePeriodDays: z.ZodOptional<z.ZodNumber>;
     agreementPeriodMonths: z.ZodOptional<z.ZodNumber>;
-    emergencyContact: z.ZodOptional<z.ZodString>;
-    permanentAddress: z.ZodOptional<z.ZodString>;
-    parentName: z.ZodOptional<z.ZodString>;
-    parentPhone: z.ZodOptional<z.ZodString>;
+    emergencyContact: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+    permanentAddress: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+    parentName: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+    parentPhone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     idProofUrl: z.ZodOptional<z.ZodString>;
     agreementUrl: z.ZodOptional<z.ZodString>;
     profession: z.ZodOptional<z.ZodNativeEnum<{
@@ -247,22 +251,22 @@ export declare const updateResidentSchema: z.ZodObject<{
     }>>;
     expectedVacatingDate: z.ZodEffects<z.ZodOptional<z.ZodString>, Date | undefined, string | undefined>;
     lockInEndDate: z.ZodEffects<z.ZodOptional<z.ZodString>, Date | undefined, string | undefined>;
-    rentDueDay: z.ZodOptional<z.ZodNumber>;
+    rentDueDay: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
     notes: z.ZodOptional<z.ZodString>;
 }, "strip", z.ZodTypeAny, {
     status?: "ACTIVE" | "ARCHIVED" | "PENDING_MOVE_IN" | "NOTICE_PERIOD" | "MOVED_OUT" | undefined;
-    email?: string | undefined;
+    email?: string | null | undefined;
     mobile?: string | undefined;
     firstName?: string | undefined;
     lastName?: string | undefined;
-    rentDueDay?: number | undefined;
-    whatsappNumber?: string | undefined;
+    rentDueDay?: number | null | undefined;
+    whatsappNumber?: string | null | undefined;
     alternatePhone?: string | undefined;
     sendWhatsappReminder?: boolean | undefined;
-    emergencyContact?: string | undefined;
-    permanentAddress?: string | undefined;
-    parentName?: string | undefined;
-    parentPhone?: string | undefined;
+    emergencyContact?: string | null | undefined;
+    permanentAddress?: string | null | undefined;
+    parentName?: string | null | undefined;
+    parentPhone?: string | null | undefined;
     idProofUrl?: string | undefined;
     agreementUrl?: string | undefined;
     profession?: "OTHER" | "STUDENT" | "WORKING_PROFESSIONAL" | "SELF_EMPLOYED" | undefined;
@@ -276,18 +280,18 @@ export declare const updateResidentSchema: z.ZodObject<{
     notes?: string | undefined;
 }, {
     status?: "ACTIVE" | "ARCHIVED" | "PENDING_MOVE_IN" | "NOTICE_PERIOD" | "MOVED_OUT" | undefined;
-    email?: string | undefined;
+    email?: string | null | undefined;
     mobile?: string | undefined;
     firstName?: string | undefined;
     lastName?: string | undefined;
-    rentDueDay?: number | undefined;
-    whatsappNumber?: string | undefined;
+    rentDueDay?: number | null | undefined;
+    whatsappNumber?: string | null | undefined;
     alternatePhone?: string | undefined;
     sendWhatsappReminder?: boolean | undefined;
-    emergencyContact?: string | undefined;
-    permanentAddress?: string | undefined;
-    parentName?: string | undefined;
-    parentPhone?: string | undefined;
+    emergencyContact?: string | null | undefined;
+    permanentAddress?: string | null | undefined;
+    parentName?: string | null | undefined;
+    parentPhone?: string | null | undefined;
     idProofUrl?: string | undefined;
     agreementUrl?: string | undefined;
     profession?: "OTHER" | "STUDENT" | "WORKING_PROFESSIONAL" | "SELF_EMPLOYED" | undefined;
@@ -347,6 +351,7 @@ export declare const moveOutSchema: z.ZodObject<{
 }>;
 export type MoveOutDto = z.infer<typeof moveOutSchema>;
 export declare const queryResidentsSchema: z.ZodObject<{
+    roomId: z.ZodOptional<z.ZodString>;
     propertyId: z.ZodOptional<z.ZodString>;
     status: z.ZodOptional<z.ZodNativeEnum<{
         PENDING_MOVE_IN: "PENDING_MOVE_IN";
@@ -372,6 +377,7 @@ export declare const queryResidentsSchema: z.ZodObject<{
     status?: "ACTIVE" | "ARCHIVED" | "PENDING_MOVE_IN" | "NOTICE_PERIOD" | "MOVED_OUT" | undefined;
     sortBy?: "room" | "status" | "name" | "createdAt" | "rent" | "checkOutDate" | "dues" | undefined;
     propertyId?: string | undefined;
+    roomId?: string | undefined;
     kycStatus?: "PENDING" | "ALL" | "UPLOADED" | undefined;
     evictionStatus?: "ALL" | "ON_NOTICE" | "ACTIVE_STAY" | undefined;
     moveInPreset?: "ALL" | "LAST_7_DAYS" | "LAST_30_DAYS" | "THIS_MONTH" | undefined;
@@ -384,6 +390,7 @@ export declare const queryResidentsSchema: z.ZodObject<{
     sortOrder?: "asc" | "desc" | undefined;
     page?: number | undefined;
     propertyId?: string | undefined;
+    roomId?: string | undefined;
     kycStatus?: "PENDING" | "ALL" | "UPLOADED" | undefined;
     evictionStatus?: "ALL" | "ON_NOTICE" | "ACTIVE_STAY" | undefined;
     moveInPreset?: "ALL" | "LAST_7_DAYS" | "LAST_30_DAYS" | "THIS_MONTH" | undefined;

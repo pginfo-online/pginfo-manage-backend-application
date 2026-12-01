@@ -74,6 +74,11 @@ export class RoomsController {
     return this.roomsService.findAll(propertyId, orgId);
   }
 
+  @Get('properties/:propertyId/room-floors')
+  async floors(@Param('propertyId', new ParseUUIDPipe()) propertyId: string, @CurrentOrgId() orgId: string) {
+    return this.roomsService.floors(propertyId, orgId);
+  }
+
   @Get('properties/:propertyId/rooms-page')
   @ApiOperation({ summary: 'Search and page rooms in a property' })
   async findRoomsPage(

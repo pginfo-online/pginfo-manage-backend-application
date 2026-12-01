@@ -1,3 +1,10 @@
+import { CashfreeAutopayService } from './application/cashfree-autopay.service.js';
+import { CashfreeCheckoutController } from './api/cashfree-checkout.controller.js';
+import { CashfreeWebhookController } from '../../interfaces/webhooks/cashfree.controller.js';
+import { CashfreeAdapter } from './infrastructure/cashfree.adapter.js';
+import { RentSplitsService } from './application/rent-splits.service.js';
+import { RentNotificationsService } from './application/rent-notifications.service.js';
+import { CashfreeRentService } from './application/cashfree-rent.service.js';
 import { Module } from '@nestjs/common';
 import { BankAccountCipher } from './infrastructure/bank-account-cipher.js';
 import { BillingController } from './api/billing.controller.js';
@@ -28,9 +35,16 @@ import { MoneyLinksService } from './application/money-links.service.js';
     MandatesController,
     InvoicesController,
     RazorpayWebhookController,
+    CashfreeWebhookController,
+    CashfreeCheckoutController,
   ],
   providers: [
     BankAccountCipher,
+    CashfreeAdapter,
+    RentSplitsService,
+    CashfreeRentService,
+    CashfreeAutopayService,
+    RentNotificationsService,
     MoneyLinksService,
     MoneyService,
     BillingService,
@@ -43,6 +57,10 @@ import { MoneyLinksService } from './application/money-links.service.js';
   ],
   exports: [
     BankAccountCipher,
+    CashfreeAdapter,
+    RentSplitsService,
+    CashfreeRentService,
+    CashfreeAutopayService,
     BillingService,
     PaymentsService,
     PayoutsService,

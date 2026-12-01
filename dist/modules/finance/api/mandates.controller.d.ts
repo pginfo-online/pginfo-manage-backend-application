@@ -4,15 +4,18 @@ export declare class MandatesController {
     private readonly mandatesService;
     constructor(mandatesService: MandatesService);
     createMandate(dto: CreateMandateDto, orgId: string, userId: string): Promise<{
+        notificationSent: boolean;
+        notificationError: string | null;
+        notificationMessageId: string | null;
         mandateId: string;
-        subscriptionId: string;
+        subscriptionId: string | null;
         status: import("@prisma/client").$Enums.MandateStatus;
         shortUrl: string;
         rentAmountPaise: number;
         rentAmountRupees: number;
         billingDay: number;
         tenureMonths: number;
-        nextChargeDate: Date;
+        nextChargeDate: Date | null;
         whatsappPayload: {
             to: string;
             message: string;
@@ -27,9 +30,6 @@ export declare class MandatesController {
             };
             authorizationUrl: string;
         };
-        notificationSent: boolean;
-        notificationError: string | null;
-        notificationMessageId: string | null;
     }>;
     listMandates(query: QueryMandatesDto, orgId: string): Promise<import("../../../common/pagination/index.js").PaginatedResponse<{
         property: {
@@ -61,7 +61,11 @@ export declare class MandatesController {
         unitId: string | null;
         landlordPayoutAccountId: string | null;
         razorpayPlanId: string | null;
-        razorpaySubscriptionId: string;
+        razorpaySubscriptionId: string | null;
+        cashfreeSubscriptionId: string | null;
+        cashfreeInviteHash: string | null;
+        cashfreeEndsAt: Date | null;
+        cashfreeOwnerBasisPoints: number | null;
         razorpayCustomerId: string | null;
         razorpayTokenId: string | null;
         mandateChannel: import("@prisma/client").$Enums.MandateChannel;
@@ -86,8 +90,8 @@ export declare class MandatesController {
         landlordPayoutAccount: {
             id: string;
             businessName: string;
-            beneficiaryName: string;
             razorpayAccountId: string;
+            beneficiaryName: string;
         } | null;
         unit: {
             id: string;
@@ -143,7 +147,11 @@ export declare class MandatesController {
         unitId: string | null;
         landlordPayoutAccountId: string | null;
         razorpayPlanId: string | null;
-        razorpaySubscriptionId: string;
+        razorpaySubscriptionId: string | null;
+        cashfreeSubscriptionId: string | null;
+        cashfreeInviteHash: string | null;
+        cashfreeEndsAt: Date | null;
+        cashfreeOwnerBasisPoints: number | null;
         razorpayCustomerId: string | null;
         razorpayTokenId: string | null;
         mandateChannel: import("@prisma/client").$Enums.MandateChannel;
@@ -180,7 +188,11 @@ export declare class MandatesController {
         unitId: string | null;
         landlordPayoutAccountId: string | null;
         razorpayPlanId: string | null;
-        razorpaySubscriptionId: string;
+        razorpaySubscriptionId: string | null;
+        cashfreeSubscriptionId: string | null;
+        cashfreeInviteHash: string | null;
+        cashfreeEndsAt: Date | null;
+        cashfreeOwnerBasisPoints: number | null;
         razorpayCustomerId: string | null;
         razorpayTokenId: string | null;
         mandateChannel: import("@prisma/client").$Enums.MandateChannel;

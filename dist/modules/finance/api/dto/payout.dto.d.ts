@@ -61,3 +61,30 @@ export declare const queryPayoutAccountsSchema: z.ZodObject<{
     kycStatus?: "VERIFIED" | "PENDING" | "REJECTED" | "SUBMITTED" | undefined;
 }>;
 export type QueryPayoutAccountsDto = z.infer<typeof queryPayoutAccountsSchema>;
+export declare const cashfreeVendorSchema: z.ZodEffects<z.ZodObject<{
+    pan: z.ZodString;
+    account_type: z.ZodEnum<["INDIVIDUAL", "BUSINESS"]>;
+    business_type: z.ZodString;
+    gst: z.ZodOptional<z.ZodString>;
+}, "strip", z.ZodTypeAny, {
+    pan: string;
+    account_type: "INDIVIDUAL" | "BUSINESS";
+    business_type: string;
+    gst?: string | undefined;
+}, {
+    pan: string;
+    account_type: "INDIVIDUAL" | "BUSINESS";
+    business_type: string;
+    gst?: string | undefined;
+}>, {
+    pan: string;
+    account_type: "INDIVIDUAL" | "BUSINESS";
+    business_type: string;
+    gst?: string | undefined;
+}, {
+    pan: string;
+    account_type: "INDIVIDUAL" | "BUSINESS";
+    business_type: string;
+    gst?: string | undefined;
+}>;
+export type CashfreeVendorDto = z.infer<typeof cashfreeVendorSchema>;

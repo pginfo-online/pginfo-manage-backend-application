@@ -12,7 +12,7 @@ export const recordPaymentSchema = z.object({
         .max(2147483647),
     mode: z
         .nativeEnum(PaymentMode)
-        .refine((m) => m !== 'RAZORPAY', 'Use the verified gateway flow for online payments'),
+        .refine((m) => m !== 'RAZORPAY' && m !== 'CASHFREE', 'Use the verified gateway flow for online payments'),
     collectionDate: calendarDateSchema
         .default(() => new Date().toISOString().slice(0, 10))
         .transform((d) => new Date(d)),
@@ -20,17 +20,6 @@ export const recordPaymentSchema = z.object({
     notes: z.string().optional(),
     proofUrl: z.string().url().optional(),
     idempotencyKey: z.string().optional(),
-});
-export const createRazorpayOrderSchema = z.object({
-    residentId: z.string().uuid(),
-    billingRecordId: z.string().uuid().optional(),
-    amount: z.coerce.number().int().positive('Amount in paise').max(2147483647),
-});
-export const verifyRazorpayPaymentSchema = z.object({
-    paymentId: z.string().uuid(),
-    razorpayOrderId: z.string().regex(/^order_[A-Za-z0-9]+$/),
-    razorpayPaymentId: z.string().regex(/^pay_[A-Za-z0-9]+$/),
-    razorpaySignature: z.string().regex(/^[a-fA-F0-9]{64}$/),
 });
 export const queryPaymentsSchema = z.object({
     startDate: moneyDate.optional(),

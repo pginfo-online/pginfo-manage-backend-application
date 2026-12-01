@@ -23,16 +23,16 @@ export declare const packageSchema: z.ZodEffects<z.ZodObject<{
     isActive: boolean;
     description: string;
     amount: number;
-    billing: "FIXED" | "VARIABLE";
     propertyType: "PG" | "HOSTEL" | "CO_LIVING" | "FLAT" | "APARTMENT" | "RK" | "OTHER";
     category: "Maintenance" | "Rent" | "Water" | "Food" | "Housekeeping" | "Deposit" | "Electricity" | "Internet" | "Laundry" | "Repair" | "Late Fine" | "Damage Fine" | "Key Charges" | "Parking" | "Common Areas" | "KYC" | "Agreement" | "Move-out Charges";
+    billing: "FIXED" | "VARIABLE";
     version?: number | undefined;
 }, {
     name: string;
     amount: number;
-    billing: "FIXED" | "VARIABLE";
     propertyType: "PG" | "HOSTEL" | "CO_LIVING" | "FLAT" | "APARTMENT" | "RK" | "OTHER";
     category: "Maintenance" | "Rent" | "Water" | "Food" | "Housekeeping" | "Deposit" | "Electricity" | "Internet" | "Laundry" | "Repair" | "Late Fine" | "Damage Fine" | "Key Charges" | "Parking" | "Common Areas" | "KYC" | "Agreement" | "Move-out Charges";
+    billing: "FIXED" | "VARIABLE";
     isActive?: boolean | undefined;
     description?: string | undefined;
     version?: number | undefined;
@@ -41,16 +41,16 @@ export declare const packageSchema: z.ZodEffects<z.ZodObject<{
     isActive: boolean;
     description: string;
     amount: number;
-    billing: "FIXED" | "VARIABLE";
     propertyType: "PG" | "HOSTEL" | "CO_LIVING" | "FLAT" | "APARTMENT" | "RK" | "OTHER";
     category: "Maintenance" | "Rent" | "Water" | "Food" | "Housekeeping" | "Deposit" | "Electricity" | "Internet" | "Laundry" | "Repair" | "Late Fine" | "Damage Fine" | "Key Charges" | "Parking" | "Common Areas" | "KYC" | "Agreement" | "Move-out Charges";
+    billing: "FIXED" | "VARIABLE";
     version?: number | undefined;
 }, {
     name: string;
     amount: number;
-    billing: "FIXED" | "VARIABLE";
     propertyType: "PG" | "HOSTEL" | "CO_LIVING" | "FLAT" | "APARTMENT" | "RK" | "OTHER";
     category: "Maintenance" | "Rent" | "Water" | "Food" | "Housekeeping" | "Deposit" | "Electricity" | "Internet" | "Laundry" | "Repair" | "Late Fine" | "Damage Fine" | "Key Charges" | "Parking" | "Common Areas" | "KYC" | "Agreement" | "Move-out Charges";
+    billing: "FIXED" | "VARIABLE";
     isActive?: boolean | undefined;
     description?: string | undefined;
     version?: number | undefined;
@@ -73,6 +73,7 @@ export declare const moneyQuerySchema: z.ZodObject<{
         BANK_TRANSFER: "BANK_TRANSFER";
         CHEQUE: "CHEQUE";
         RAZORPAY: "RAZORPAY";
+        CASHFREE: "CASHFREE";
         OTHER: "OTHER";
     }>>;
 }, "strip", z.ZodTypeAny, {
@@ -82,9 +83,9 @@ export declare const moneyQuerySchema: z.ZodObject<{
     limit: number;
     page: number;
     defaulter: "OTHER" | "RENT" | "ALL";
-    active: "ACTIVE" | "ALL" | "DISABLED";
+    active: "ACTIVE" | "DISABLED" | "ALL";
     type?: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "MAINTENANCE" | "WIFI" | undefined;
-    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
+    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
     propertyId?: string | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
@@ -93,14 +94,14 @@ export declare const moneyQuerySchema: z.ZodObject<{
     type?: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "MAINTENANCE" | "WIFI" | undefined;
     sort?: "DATE_ASC" | "DATE_DESC" | "ROOM" | "AMOUNT_DESC" | "AMOUNT_ASC" | undefined;
     date?: "ALL" | "TODAY" | "YESTERDAY" | "30_DAYS" | "3_MONTHS" | "6_MONTHS" | undefined;
-    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
+    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
     limit?: number | undefined;
     page?: number | undefined;
     propertyId?: string | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
     defaulter?: "OTHER" | "RENT" | "ALL" | undefined;
-    active?: "ACTIVE" | "ALL" | "DISABLED" | undefined;
+    active?: "ACTIVE" | "DISABLED" | "ALL" | undefined;
 }>;
 export declare const offerSchema: z.ZodEffects<z.ZodObject<{
     amount: z.ZodNumber;
@@ -142,8 +143,9 @@ export declare const moneyPaymentSchema: z.ZodEffects<z.ZodObject<{
         BANK_TRANSFER: "BANK_TRANSFER";
         CHEQUE: "CHEQUE";
         RAZORPAY: "RAZORPAY";
+        CASHFREE: "CASHFREE";
         OTHER: "OTHER";
-    }>, "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE", "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY">;
+    }>, "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE", "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE">;
     collectionDate: z.ZodEffects<z.ZodString, string, string>;
     notes: z.ZodOptional<z.ZodString>;
     proofUrl: z.ZodOptional<z.ZodString>;
@@ -171,7 +173,7 @@ export declare const moneyPaymentSchema: z.ZodEffects<z.ZodObject<{
     notes?: string | undefined;
     proofUrl?: string | undefined;
 }, {
-    mode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY";
+    mode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE";
     residentId: string;
     amount: number;
     idempotencyKey: string;
@@ -195,7 +197,7 @@ export declare const moneyPaymentSchema: z.ZodEffects<z.ZodObject<{
     notes?: string | undefined;
     proofUrl?: string | undefined;
 }, {
-    mode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY";
+    mode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE";
     residentId: string;
     amount: number;
     idempotencyKey: string;

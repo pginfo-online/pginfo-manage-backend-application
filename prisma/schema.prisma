@@ -689,6 +689,7 @@ enum PaymentStatus {
   FAILED
   REFUNDED
   DISPUTED
+  EXPIRED
 
   @@map("payment_status")
 }
@@ -699,6 +700,7 @@ enum PaymentMode {
   BANK_TRANSFER
   CHEQUE
   RAZORPAY
+  CASHFREE
   OTHER
 
   @@map("payment_mode")
@@ -721,7 +723,17 @@ model Payment {
   paymentLinkUrl       String?       @map("payment_link_url")
   paymentLinkExpiresAt DateTime?     @map("payment_link_expires_at") @db.Timestamptz
 
-  // Razorpay-specific
+  cashfreeOrderId        String?              @unique @map("cashfree_order_id")
+  cashfreeMandateId      String?              @map("cashfree_mandate_id") @db.Uuid
+  cashfreeChargeDate     DateTime?            @map("cashfree_charge_date") @db.Date
+  cashfreeChargeSentAt   DateTime?            @map("cashfree_charge_sent_at") @db.Timestamptz
+  cashfreeMandate        TenantMandate?       @relation(fields: [cashfreeMandateId], references: [id], onDelete: Restrict)
+  cashfreeConfirmationAt DateTime?            @map("cashfree_confirmation_at") @db.Timestamptz
+  cashfreePaymentId      String?              @unique @map("cashfree_payment_id")
+  cashfreeSplit          CashfreeRentSplit?
+  cashfreeRefunds        CashfreeRentRefund[]
+
+  // Gateway and historical payment references
   gatewayQrId           String?            @unique @map("gateway_qr_id")
   capturedAt            DateTime?          @map("captured_at") @db.Timestamptz
   capturePropertyId     String?            @map("capture_property_id") @db.Uuid
@@ -746,6 +758,7 @@ model Payment {
   billingRecord BillingRecord?      @relation(fields: [billingRecordId], references: [id])
   allocations   PaymentAllocation[]
 
+  @@unique([cashfreeMandateId, cashfreeChargeDate])
   @@index([organizationId])
   @@index([residentId])
   @@index([status])
@@ -792,6 +805,7 @@ model PaymentAllocation {
   billingRecordId String        @map("billing_record_id") @db.Uuid
   amount          Int
   refundedAmount  Int           @default(0) @map("refunded_amount")
+  dueBeforePayment Int?         @map("due_before_payment")
   payment         Payment       @relation(fields: [paymentId], references: [id], onDelete: Cascade)
   billingRecord   BillingRecord @relation(fields: [billingRecordId], references: [id])
 
@@ -1290,6 +1304,8 @@ model LandlordPayoutAccount {
   userId                 String              @map("user_id") @db.Uuid
   propertyId             String?             @map("property_id") @db.Uuid
   razorpayAccountId      String              @unique @map("razorpay_account_id") // acc_xxxx
+  cashfreeVendorId       String?             @unique @map("cashfree_vendor_id")
+  cashfreeVendorStatus   String?             @map("cashfree_vendor_status")
   businessName           String              @map("business_name")
   businessType           String              @default("individual") @map("business_type")
   accountNumberMasked    String              @map("account_number_masked")
@@ -1305,11 +1321,12 @@ model LandlordPayoutAccount {
   updatedAt              DateTime            @updatedAt @map("updated_at") @db.Timestamptz
 
   // Relations
-  organization  Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  property      Property?       @relation(fields: [propertyId], references: [id], onDelete: SetNull)
-  mandates      TenantMandate[]
-  manualPayouts ManualPayout[]
+  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property       Property?           @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  mandates       TenantMandate[]
+  manualPayouts  ManualPayout[]
+  cashfreeSplits CashfreeRentSplit[]
 
   @@index([organizationId])
   @@index([userId])
@@ -1319,36 +1336,41 @@ model LandlordPayoutAccount {
 }
 
 model TenantMandate {
-  id                      String                @id @default(uuid()) @db.Uuid
-  organizationId          String                @map("organization_id") @db.Uuid
-  tenantId                String                @map("tenant_id") @db.Uuid
-  propertyId              String                @map("property_id") @db.Uuid
-  unitId                  String?               @map("unit_id") @db.Uuid
-  bedId                   String?               @map("bed_id") @db.Uuid
-  landlordPayoutAccountId String?               @map("landlord_payout_account_id") @db.Uuid
-  razorpayPlanId          String?               @map("razorpay_plan_id")
-  razorpaySubscriptionId  String                @unique @map("razorpay_subscription_id") // sub_xxxx
-  razorpayCustomerId      String?               @map("razorpay_customer_id")
-  razorpayTokenId         String?               @map("razorpay_token_id")
-  mandateChannel          MandateChannel        @default(UPI) @map("mandate_channel")
-  bankReference           String?               @map("bank_reference")
-  status                  MandateStatus         @default(CREATED)
-  collectionMode          MandateCollectionMode @default(AUTOPAY) @map("collection_mode")
-  rentAmount              Int                   @map("rent_amount") // In paise (e.g. ₹25,000 = 2500000 paise)
-  billingDay              Int                   @default(5) @map("billing_day") // 1-28
-  tenureMonths            Int                   @default(11) @map("tenure_months")
-  totalCount              Int                   @default(11) @map("total_count")
-  paidCount               Int                   @default(0) @map("paid_count")
-  shortUrl                String?               @map("short_url")
-  failureReason           String?               @map("failure_reason")
-  retryCount              Int                   @default(0) @map("retry_count")
-  startedAt               DateTime?             @map("started_at") @db.Timestamptz
-  gatewayStatusAt         DateTime?             @map("gateway_status_at") @db.Timestamptz
-  nextChargeDate          DateTime?             @map("next_charge_date") @db.Timestamptz
-  cancelledAt             DateTime?             @map("cancelled_at") @db.Timestamptz
-  metadata                Json?
-  createdAt               DateTime              @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt               DateTime              @updatedAt @map("updated_at") @db.Timestamptz
+  id                       String                @id @default(uuid()) @db.Uuid
+  organizationId           String                @map("organization_id") @db.Uuid
+  tenantId                 String                @map("tenant_id") @db.Uuid
+  propertyId               String                @map("property_id") @db.Uuid
+  unitId                   String?               @map("unit_id") @db.Uuid
+  bedId                    String?               @map("bed_id") @db.Uuid
+  landlordPayoutAccountId  String?               @map("landlord_payout_account_id") @db.Uuid
+  razorpayPlanId           String?               @map("razorpay_plan_id")
+  razorpaySubscriptionId   String?               @unique @map("razorpay_subscription_id") // sub_xxxx
+  cashfreeSubscriptionId   String?               @unique @map("cashfree_subscription_id")
+  cashfreeInviteHash       String?               @unique @map("cashfree_invite_hash")
+  cashfreeEndsAt           DateTime?             @map("cashfree_ends_at") @db.Date
+  cashfreeOwnerBasisPoints Int?                  @map("cashfree_owner_basis_points")
+  cashfreePayments         Payment[]
+  razorpayCustomerId       String?               @map("razorpay_customer_id")
+  razorpayTokenId          String?               @map("razorpay_token_id")
+  mandateChannel           MandateChannel        @default(UPI) @map("mandate_channel")
+  bankReference            String?               @map("bank_reference")
+  status                   MandateStatus         @default(CREATED)
+  collectionMode           MandateCollectionMode @default(AUTOPAY) @map("collection_mode")
+  rentAmount               Int                   @map("rent_amount") // In paise (e.g. ₹25,000 = 2500000 paise)
+  billingDay               Int                   @default(5) @map("billing_day") // 1-28
+  tenureMonths             Int                   @default(11) @map("tenure_months")
+  totalCount               Int                   @default(11) @map("total_count")
+  paidCount                Int                   @default(0) @map("paid_count")
+  shortUrl                 String?               @map("short_url")
+  failureReason            String?               @map("failure_reason")
+  retryCount               Int                   @default(0) @map("retry_count")
+  startedAt                DateTime?             @map("started_at") @db.Timestamptz
+  gatewayStatusAt          DateTime?             @map("gateway_status_at") @db.Timestamptz
+  nextChargeDate           DateTime?             @map("next_charge_date") @db.Timestamptz
+  cancelledAt              DateTime?             @map("cancelled_at") @db.Timestamptz
+  metadata                 Json?
+  createdAt                DateTime              @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt                DateTime              @updatedAt @map("updated_at") @db.Timestamptz
 
   // Relations
   organization          Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -1436,4 +1458,78 @@ model WhatsAppDelivery {
   failureCode Int?     @map("failure_code")
 
   @@map("whatsapp_deliveries")
+}
+
+enum RentCommissionType {
+  PERCENTAGE
+  FIXED
+  EXEMPT
+
+  @@map("rent_commission_type")
+}
+
+model RentCommission {
+  scope     String             @id
+  type      RentCommissionType
+  value     Int
+  updatedAt DateTime           @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("rent_commissions")
+}
+
+enum RentSettlementStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  REVERSED
+
+  @@map("rent_settlement_status")
+}
+
+model CashfreeRentSplit {
+  paymentId        String                @id @map("payment_id") @db.Uuid
+  payoutAccountId  String                @map("payout_account_id") @db.Uuid
+  vendorId         String                @map("vendor_id")
+  commissionType   RentCommissionType    @map("commission_type")
+  commissionValue  Int                   @map("commission_value")
+  commissionAmount Int                   @map("commission_amount")
+  ownerAmount      Int                   @map("owner_amount")
+  status           RentSettlementStatus  @default(PENDING)
+  settlementId     String?               @map("settlement_id")
+  settledAmount    Int?                  @map("settled_amount")
+  reconciledAt     DateTime?             @map("reconciled_at") @db.Timestamptz
+  payment          Payment               @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  payoutAccount    LandlordPayoutAccount @relation(fields: [payoutAccountId], references: [id], onDelete: Restrict)
+
+  @@index([vendorId, settlementId])
+  @@index([reconciledAt])
+  @@map("cashfree_rent_splits")
+}
+
+model CashfreeVendorSettlement {
+  vendorId      String               @map("vendor_id")
+  settlementId  String               @map("settlement_id")
+  status        RentSettlementStatus
+  amount        Int
+  bankReference String?              @map("bank_reference")
+  eventAt       DateTime             @map("event_at") @db.Timestamptz
+
+  @@id([vendorId, settlementId])
+  @@map("cashfree_vendor_settlements")
+}
+
+model CashfreeRentRefund {
+  id          String   @id @default(uuid()) @db.Uuid
+  paymentId   String   @map("payment_id") @db.Uuid
+  providerId  String?  @unique @map("provider_id")
+  amount      Int
+  ownerAmount Int?     @map("owner_amount")
+  status      String
+  reason      String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  payment     Payment  @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([paymentId])
+  @@map("cashfree_rent_refunds")
 }

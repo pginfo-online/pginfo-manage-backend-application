@@ -9,6 +9,9 @@ import {
   HttpCode,
   HttpStatus,
   ParseUUIDPipe,
+  Header,
+  Res,
+  StreamableFile,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -16,15 +19,13 @@ import {
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
+import type { Response } from 'express';
+import { renderReceipt } from '../infrastructure/receipt-pdf.js';
 import { PaymentsService } from '../application/payments.service.js';
 import {
   recordPaymentSchema,
-  createRazorpayOrderSchema,
-  verifyRazorpayPaymentSchema,
   queryPaymentsSchema,
   type RecordPaymentDto,
-  type CreateRazorpayOrderDto,
-  type VerifyRazorpayPaymentDto,
   type QueryPaymentsDto,
 } from './dto/payment.dto.js';
 import { ZodValidationPipe } from '../../../common/validation/index.js';
@@ -61,38 +62,6 @@ export class PaymentsController {
     return this.paymentsService.recordPayment(dto, orgId, userId);
   }
 
-  @Post('razorpay/order')
-  @RequireOrgRoles('OWNER', 'ADMIN', 'MANAGER', 'STAFF')
-  @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Create a server-side Razorpay payment order' })
-  @ApiResponse({ status: 201, description: 'Order created' })
-  async createRazorpayOrder(
-    @Body(new ZodValidationPipe(createRazorpayOrderSchema))
-    dto: CreateRazorpayOrderDto,
-    @CurrentOrgId() orgId: string,
-    @CurrentUserId() userId: string,
-  ) {
-    return this.paymentsService.createRazorpayOrder(dto, orgId, userId);
-  }
-
-  @Post('razorpay/verify')
-  @RequireOrgRoles('OWNER', 'ADMIN', 'MANAGER', 'STAFF')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary:
-      'Cryptographically verify Razorpay payment HMAC signature and confirm payment',
-  })
-  @ApiResponse({ status: 200, description: 'Payment verified and confirmed' })
-  @ApiResponse({ status: 401, description: 'Signature verification failed' })
-  async verifyRazorpayPayment(
-    @Body(new ZodValidationPipe(verifyRazorpayPaymentSchema))
-    dto: VerifyRazorpayPaymentDto,
-    @CurrentOrgId() orgId: string,
-    @CurrentUserId() userId: string,
-  ) {
-    return this.paymentsService.verifyRazorpayPayment(dto, orgId, userId);
-  }
-
   @Get()
   @ApiOperation({ summary: 'List payments with filters and pagination' })
   @ApiResponse({ status: 200, description: 'Paginated payments list' })
@@ -101,6 +70,25 @@ export class PaymentsController {
     @CurrentOrgId() orgId: string,
   ) {
     return this.paymentsService.findAll(orgId, query);
+  }
+
+  @Get(':id/receipt.pdf')
+  @Header('Cache-Control', 'private, no-store')
+  async getReceiptPdf(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentOrgId() orgId: string,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const receipt = await this.paymentsService.getReceipt(id, orgId);
+    const pdf = await renderReceipt(receipt);
+    response.setHeader(
+      'Content-Disposition',
+      `inline; filename="${receipt.receiptNumber}.pdf"`,
+    );
+    return new StreamableFile(pdf, {
+      type: 'application/pdf',
+      length: pdf.length,
+    });
   }
 
   @Get(':id/receipt')

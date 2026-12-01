@@ -36,10 +36,22 @@ describe('RoomsService', () => {
         count: vi.fn().mockResolvedValue(0),
         findFirst: vi.fn(),
       },
+      $queryRaw: vi.fn(),
       $transaction: vi.fn((callback) => callback(mockPrisma)),
     };
 
     service = new RoomsService(mockPrisma as any);
+  });
+
+  it('keeps a room with confirmed bookings out of the archive', async () => {
+    mockPrisma.room.findFirst.mockResolvedValue({
+      id: 'room',
+      propertyId: 'property',
+    });
+    await expect(service.archive('room', 'org', 'user')).rejects.toThrow(
+      'confirmed bookings',
+    );
+    expect(mockPrisma.room.update).not.toHaveBeenCalled();
   });
 
   it('should calculate all 17 inventory statistics accurately', async () => {

@@ -1,3 +1,10 @@
+import { InjectQueue } from '@nestjs/bullmq';
+import type { Queue } from 'bullmq';
+import type { z } from 'zod';
+import {
+  COMMUNICATIONS_QUEUE,
+  type SendRentRemindersJobData,
+} from '../domain/communications-queue.js';
 import {
   Controller,
   Post,
@@ -9,6 +16,8 @@ import {
   HttpCode,
   HttpStatus,
   ParseUUIDPipe,
+  NotFoundException,
+  ConflictException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -20,6 +29,7 @@ import { AnnouncementsService } from '../application/announcements.service.js';
 import {
   createAnnouncementSchema,
   sendRentReminderSchema,
+  queueRentReminderSchema,
   queryAnnouncementsSchema,
   type CreateAnnouncementDto,
   type SendRentReminderDto,
@@ -42,7 +52,56 @@ import {
 @UseGuards(JwtAuthGuard, RequireOrgGuard, OrgRolesGuard)
 @ApiBearerAuth('JWT')
 export class AnnouncementsController {
-  constructor(private readonly announcementsService: AnnouncementsService) {}
+  constructor(
+    private readonly announcementsService: AnnouncementsService,
+    @InjectQueue(COMMUNICATIONS_QUEUE)
+    private readonly queue: Queue<SendRentRemindersJobData>,
+  ) {}
+
+  @Post('reminders/rent/batches')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @RequireOrgRoles('OWNER', 'ADMIN', 'MANAGER')
+  async queueRentReminders(
+    @Body(new ZodValidationPipe(queueRentReminderSchema))
+    dto: z.infer<typeof queueRentReminderSchema>,
+    @CurrentOrgId() organizationId: string,
+    @CurrentUserId() userId: string,
+  ) {
+    const { requestId, ...scope } = dto;
+    const jobId = this.batchKey(organizationId, userId, requestId);
+    const data = { ...scope, organizationId, userId };
+    await this.queue.add('send-rent-reminders', data, {
+      jobId,
+      // A provider can accept a message before a worker loses its connection.
+      attempts: 1,
+    });
+    const stored = await this.queue.getJob(jobId);
+    if (!stored || JSON.stringify(stored.data) !== JSON.stringify(data))
+      throw new ConflictException('This reminder batch ID is already in use');
+    return { requestId };
+  }
+
+  @Get('reminders/rent/batches/:requestId')
+  @RequireOrgRoles('OWNER', 'ADMIN', 'MANAGER')
+  async rentReminderBatch(
+    @Param('requestId', ParseUUIDPipe) requestId: string,
+    @CurrentOrgId() organizationId: string,
+    @CurrentUserId() userId: string,
+  ) {
+    const job = await this.queue.getJob(
+      this.batchKey(organizationId, userId, requestId),
+    );
+    if (!job) throw new NotFoundException('Reminder batch not found');
+    const state = await job.getState();
+    return {
+      state,
+      result: state === 'completed' ? job.returnvalue : null,
+    };
+  }
+
+  private batchKey(org: string, user: string, request: string) {
+    return `rent-reminders-${org}-${user}-${request}`;
+  }
 
   @Post()
   @HttpCode(HttpStatus.CREATED)

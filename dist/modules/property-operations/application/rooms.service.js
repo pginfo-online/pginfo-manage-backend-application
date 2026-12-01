@@ -11,10 +11,12 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
 var RoomsService_1;
+import { invalidatePropertyLists } from './property-list-cache.js';
 import { Injectable, Logger, Inject, Optional } from '@nestjs/common';
 import { PrismaService } from '../../../platform/database/index.js';
 import { NotFoundError, ConflictError } from '../../../common/errors/index.js';
 import { buildOffsetResponse } from '../../../common/pagination/index.js';
+import { SharingType } from '@prisma/client';
 import { REDIS_CLIENT } from '../../../platform/cache/index.js';
 let RoomsService = RoomsService_1 = class RoomsService {
     prisma;
@@ -25,7 +27,7 @@ let RoomsService = RoomsService_1 = class RoomsService {
         this.redis = redis;
     }
     async getCached(key) {
-        if (!this.redis)
+        if (this.redis?.status !== 'ready')
             return null;
         try {
             const data = await this.redis.get(key);
@@ -36,7 +38,7 @@ let RoomsService = RoomsService_1 = class RoomsService {
         }
     }
     async setCached(key, data, ttlSeconds = 180) {
-        if (!this.redis)
+        if (this.redis?.status !== 'ready')
             return;
         try {
             await this.redis.set(key, JSON.stringify(data), 'EX', ttlSeconds);
@@ -45,22 +47,14 @@ let RoomsService = RoomsService_1 = class RoomsService {
             this.logger.warn(`Redis set error for ${key}: ${err.message}`);
         }
     }
-    async invalidateRoomCache(propertyId) {
-        if (!this.redis)
+    async invalidateRoomCache(propertyId, orgId) {
+        if (this.redis?.status !== 'ready')
             return;
         try {
-            const keys = await this.redis.keys(`property:rooms:${propertyId}:*`);
-            if (keys.length > 0) {
-                await this.redis.del(...keys);
-            }
-            const statKeys = await this.redis.keys(`property:stats:${propertyId}*`);
-            if (statKeys.length > 0) {
-                await this.redis.del(...statKeys);
-            }
-            const orgKeys = await this.redis.keys(`org:properties:*`);
-            if (orgKeys.length > 0) {
-                await this.redis.del(...orgKeys);
-            }
+            await Promise.all([
+                this.redis.del(`property:stats:${propertyId}:${orgId}`),
+                invalidatePropertyLists(this.redis, orgId),
+            ]);
         }
         catch (err) {
             this.logger.warn(`Redis invalidation error: ${err.message}`);
@@ -144,7 +138,13 @@ let RoomsService = RoomsService_1 = class RoomsService {
             include: {
                 beds: {
                     where: { status: { not: 'ARCHIVED' } },
-                    select: { id: true, bedNumber: true, status: true, rentAmount: true },
+                    select: {
+                        id: true,
+                        bedNumber: true,
+                        isDisabledForRent: true,
+                        status: true,
+                        rentAmount: true,
+                    },
                     orderBy: { bedNumber: 'asc' },
                 },
             },
@@ -156,15 +156,16 @@ let RoomsService = RoomsService_1 = class RoomsService {
             entityType: 'Room',
             entityId: room.id,
         });
-        await this.invalidateRoomCache(propertyId);
+        await this.invalidateRoomCache(propertyId, orgId);
         return room;
     }
+    async floors(propertyId, organizationId) {
+        const rows = await this.prisma.room.groupBy({
+            by: ['floor'], where: { propertyId, organizationId, status: { not: 'ARCHIVED' } }, orderBy: { floor: 'asc' },
+        });
+        return rows.map(row => row.floor);
+    }
     async findAll(propertyId, orgId, query) {
-        const cacheKey = `property:rooms:${propertyId}:${JSON.stringify(query || {})}`;
-        const cached = await this.getCached(cacheKey);
-        if (cached) {
-            return cached;
-        }
         const where = {
             propertyId,
             organizationId: orgId,
@@ -178,37 +179,81 @@ let RoomsService = RoomsService_1 = class RoomsService {
                 ? { roomNumber: { contains: query.search, mode: 'insensitive' } }
                 : {}),
             ...(query?.vacancy === 'VACANT'
-                ? { beds: { some: { status: 'AVAILABLE' } } }
+                ? {
+                    isDisabledForRent: false,
+                    AND: [{ status: { notIn: ['ARCHIVED', 'UNDER_MAINTENANCE'] } }],
+                    beds: { some: { status: 'AVAILABLE', isDisabledForRent: false } },
+                }
                 : query?.vacancy === 'FULL'
                     ? {
                         AND: [
-                            { beds: { some: {} } },
-                            { beds: { none: { status: 'AVAILABLE' } } },
+                            { beds: { some: { status: { not: 'ARCHIVED' } } } },
+                            {
+                                OR: [
+                                    { isDisabledForRent: true },
+                                    { status: 'UNDER_MAINTENANCE' },
+                                    {
+                                        beds: {
+                                            none: { status: 'AVAILABLE', isDisabledForRent: false },
+                                        },
+                                    },
+                                ],
+                            },
                         ],
                     }
                     : {}),
         };
+        const filters = [];
+        if (query?.inventory && query.search) {
+            delete where.roomNumber;
+            const contains = { contains: query.search, mode: 'insensitive' };
+            const sharing = Object.values(SharingType).filter(type => type.toLowerCase().includes(query.search.toLowerCase()));
+            filters.push({ OR: [{ roomNumber: contains }, { remarks: contains }, { floor: contains }, { sharingType: { in: sharing } }] });
+        }
+        if (query?.verified)
+            filters.push({ isVerified: false });
+        if (query?.renting === 'UNPUBLISHED')
+            filters.push({ isPublished: false });
+        else if (query?.renting)
+            filters.push({ isDisabledForRent: query.renting === 'DISABLED' });
+        const held = { status: { in: ['OCCUPIED', 'RESERVED'] } };
+        const vacant = { status: 'AVAILABLE', isDisabledForRent: false };
+        if (query?.occupancy === 'EMPTY' || query?.occupancy === 'PARTIAL') {
+            filters.push({ isDisabledForRent: false, status: { not: 'UNDER_MAINTENANCE' }, beds: { some: vacant } });
+        }
+        if (query?.occupancy === 'EMPTY')
+            filters.push({ beds: { none: held } });
+        else if (query?.occupancy)
+            filters.push({ beds: { some: held } });
+        if (query?.occupancy === 'FULL')
+            filters.push({ beds: { none: { status: { notIn: ['OCCUPIED', 'RESERVED', 'ARCHIVED'] } } } });
+        const scopedWhere = filters.length ? { AND: [where, ...filters] } : where;
+        const orderBy = [{ floor: 'asc' }, { [query?.order ?? 'roomNumber']: query?.direction ?? 'asc' }, { id: 'asc' }];
         const [rooms, total] = await Promise.all([
             this.prisma.room.findMany({
-                where,
+                where: scopedWhere,
                 ...(query
                     ? { skip: (query.page - 1) * query.limit, take: query.limit }
                     : {}),
                 include: {
                     beds: {
                         where: { status: { not: 'ARCHIVED' } },
-                        select: { id: true, bedNumber: true, status: true },
+                        select: {
+                            id: true,
+                            bedNumber: true,
+                            isDisabledForRent: true,
+                            status: true,
+                        },
                         orderBy: { bedNumber: 'asc' },
                     },
                 },
-                orderBy: [{ floor: 'asc' }, { roomNumber: 'asc' }],
+                orderBy,
             }),
-            this.prisma.room.count({ where }),
+            this.prisma.room.count({ where: scopedWhere }),
         ]);
         const result = query
             ? buildOffsetResponse(rooms, total, query.page, query.limit)
             : rooms;
-        await this.setCached(cacheKey, result, 180);
         return result;
     }
     async findById(id, orgId) {
@@ -261,6 +306,9 @@ let RoomsService = RoomsService_1 = class RoomsService {
         return room;
     }
     async update(id, dto, orgId, userId) {
+        if (dto.status === 'ARCHIVED') {
+            throw new ConflictError('Use the delete room action to archive a room');
+        }
         const room = await this.prisma.room.findFirst({
             where: { id, organizationId: orgId },
             select: { id: true, propertyId: true, roomNumber: true },
@@ -288,7 +336,12 @@ let RoomsService = RoomsService_1 = class RoomsService {
             include: {
                 beds: {
                     where: { status: { not: 'ARCHIVED' } },
-                    select: { id: true, bedNumber: true, status: true },
+                    select: {
+                        id: true,
+                        bedNumber: true,
+                        isDisabledForRent: true,
+                        status: true,
+                    },
                     orderBy: { bedNumber: 'asc' },
                 },
             },
@@ -300,31 +353,45 @@ let RoomsService = RoomsService_1 = class RoomsService {
             entityType: 'Room',
             entityId: id,
         });
-        await this.invalidateRoomCache(room.propertyId);
+        await this.invalidateRoomCache(room.propertyId, orgId);
         return updated;
     }
     async archive(id, orgId, userId) {
-        const [room, activeResidents] = await Promise.all([
-            this.prisma.room.findFirst({
-                where: { id, organizationId: orgId },
-                select: { id: true, propertyId: true },
-            }),
-            this.prisma.resident.count({
-                where: {
-                    roomId: id,
-                    status: { in: ['ACTIVE', 'NOTICE_PERIOD', 'PENDING_MOVE_IN'] },
-                },
-            }),
-        ]);
-        if (!room) {
-            throw new NotFoundError('Room', id);
-        }
-        if (activeResidents > 0) {
-            throw new ConflictError(`Cannot archive room with ${activeResidents} active residents. Reallocate them first.`);
-        }
-        await this.prisma.room.update({
-            where: { id },
-            data: { status: 'ARCHIVED' },
+        const room = await this.prisma.$transaction(async (tx) => {
+            await tx.$queryRaw `SELECT id FROM rooms WHERE id = ${id}::uuid AND organization_id = ${orgId}::uuid FOR NO KEY UPDATE`;
+            const [room, activeResidents, bookings] = await Promise.all([
+                tx.room.findFirst({
+                    where: { id, organizationId: orgId },
+                    select: { id: true, propertyId: true },
+                }),
+                tx.resident.count({
+                    where: {
+                        organizationId: orgId,
+                        roomId: id,
+                        status: { in: ['ACTIVE', 'NOTICE_PERIOD', 'PENDING_MOVE_IN'] },
+                    },
+                }),
+                tx.booking.count({
+                    where: {
+                        organizationId: orgId,
+                        status: 'CONFIRMED',
+                        OR: [{ roomId: id }, { bed: { roomId: id } }],
+                    },
+                }),
+            ]);
+            if (bookings)
+                throw new ConflictError('Cancel or move confirmed bookings before archiving the room');
+            if (!room) {
+                throw new NotFoundError('Room', id);
+            }
+            if (activeResidents > 0) {
+                throw new ConflictError(`Cannot archive room with ${activeResidents} active residents. Reallocate them first.`);
+            }
+            await tx.room.update({
+                where: { id },
+                data: { status: 'ARCHIVED' },
+            });
+            return room;
         });
         this.logAudit({
             organizationId: orgId,
@@ -333,7 +400,7 @@ let RoomsService = RoomsService_1 = class RoomsService {
             entityType: 'Room',
             entityId: id,
         });
-        await this.invalidateRoomCache(room.propertyId);
+        await this.invalidateRoomCache(room.propertyId, orgId);
         return { success: true, message: 'Room archived successfully' };
     }
     async addBed(roomId, dto, orgId, userId) {
@@ -373,7 +440,7 @@ let RoomsService = RoomsService_1 = class RoomsService {
             entityType: 'Bed',
             entityId: bed.id,
         });
-        await this.invalidateRoomCache(room.propertyId);
+        await this.invalidateRoomCache(room.propertyId, orgId);
         return bed;
     }
     async updateBed(bedId, dto, orgId, userId) {
@@ -409,7 +476,7 @@ let RoomsService = RoomsService_1 = class RoomsService {
             entityType: 'Bed',
             entityId: bedId,
         });
-        await this.invalidateRoomCache(bed.room.propertyId);
+        await this.invalidateRoomCache(bed.room.propertyId, orgId);
         return updated;
     }
     async archiveBed(bedId, orgId, userId) {
@@ -443,7 +510,7 @@ let RoomsService = RoomsService_1 = class RoomsService {
             entityType: 'Bed',
             entityId: bedId,
         });
-        await this.invalidateRoomCache(bed.room.propertyId);
+        await this.invalidateRoomCache(bed.room.propertyId, orgId);
         return { success: true, message: 'Bed archived successfully' };
     }
     async toggleDisableRent(id, orgId, userId) {
@@ -460,7 +527,12 @@ let RoomsService = RoomsService_1 = class RoomsService {
             include: {
                 beds: {
                     where: { status: { not: 'ARCHIVED' } },
-                    select: { id: true, bedNumber: true, status: true },
+                    select: {
+                        id: true,
+                        bedNumber: true,
+                        isDisabledForRent: true,
+                        status: true,
+                    },
                     orderBy: { bedNumber: 'asc' },
                 },
             },
@@ -474,7 +546,7 @@ let RoomsService = RoomsService_1 = class RoomsService {
             entityType: 'Room',
             entityId: id,
         });
-        await this.invalidateRoomCache(room.propertyId);
+        await this.invalidateRoomCache(room.propertyId, orgId);
         return updated;
     }
     async togglePublish(id, orgId, userId) {
@@ -491,7 +563,12 @@ let RoomsService = RoomsService_1 = class RoomsService {
             include: {
                 beds: {
                     where: { status: { not: 'ARCHIVED' } },
-                    select: { id: true, bedNumber: true, status: true },
+                    select: {
+                        id: true,
+                        bedNumber: true,
+                        isDisabledForRent: true,
+                        status: true,
+                    },
                     orderBy: { bedNumber: 'asc' },
                 },
             },
@@ -503,11 +580,11 @@ let RoomsService = RoomsService_1 = class RoomsService {
             entityType: 'Room',
             entityId: id,
         });
-        await this.invalidateRoomCache(room.propertyId);
+        await this.invalidateRoomCache(room.propertyId, orgId);
         return updated;
     }
     async getInventoryStats(propertyId, orgId) {
-        const cacheKey = `property:stats:${propertyId}`;
+        const cacheKey = `property:stats:${propertyId}:${orgId}`;
         const cached = await this.getCached(cacheKey);
         if (cached) {
             return cached;

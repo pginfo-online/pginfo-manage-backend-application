@@ -19,6 +19,12 @@ export declare const envSchema: z.ZodObject<{
     CLOUDINARY_CLOUD_NAME: z.ZodDefault<z.ZodOptional<z.ZodString>>;
     CLOUDINARY_API_KEY: z.ZodDefault<z.ZodOptional<z.ZodString>>;
     CLOUDINARY_API_SECRET: z.ZodDefault<z.ZodOptional<z.ZodString>>;
+    CASHFREE_KEY_ID: z.ZodDefault<z.ZodString>;
+    CASHFREE_KEY_SECRET: z.ZodDefault<z.ZodString>;
+    CASHFREE_ENVIRONMENT: z.ZodDefault<z.ZodEnum<["", "sandbox", "production"]>>;
+    CASHFREE_AUTOPAY_ENABLED: z.ZodEffects<z.ZodDefault<z.ZodEnum<["true", "false"]>>, boolean, "true" | "false" | undefined>;
+    CASHFREE_AUTOPAY_CHECKOUT_URL: z.ZodDefault<z.ZodUnion<[z.ZodLiteral<"">, z.ZodString]>>;
+    CASHFREE_WEBHOOK_URL: z.ZodDefault<z.ZodUnion<[z.ZodLiteral<"">, z.ZodString]>>;
     RAZORPAY_KEY_ID: z.ZodDefault<z.ZodOptional<z.ZodString>>;
     RAZORPAY_KEY_SECRET: z.ZodDefault<z.ZodOptional<z.ZodString>>;
     RAZORPAY_WEBHOOK_SECRET: z.ZodDefault<z.ZodOptional<z.ZodString>>;
@@ -31,6 +37,8 @@ export declare const envSchema: z.ZodObject<{
     META_WHATSAPP_VERIFY_TOKEN: z.ZodDefault<z.ZodString>;
     META_WHATSAPP_APP_SECRET: z.ZodDefault<z.ZodString>;
     META_WHATSAPP_RENT_REMINDER_TEMPLATE: z.ZodDefault<z.ZodString>;
+    META_WHATSAPP_TENANCY_TEMPLATES_ENABLED: z.ZodEffects<z.ZodDefault<z.ZodEnum<["true", "false"]>>, boolean, "true" | "false" | undefined>;
+    META_WHATSAPP_PAYMENT_LINK_BUTTON_PREFIX: z.ZodDefault<z.ZodUnion<[z.ZodLiteral<"">, z.ZodString]>>;
     META_WHATSAPP_ACCESS_TOKEN: z.ZodDefault<z.ZodString>;
     META_WHATSAPP_PHONE_NUMBER_ID: z.ZodDefault<z.ZodString>;
     META_WHATSAPP_API_VERSION: z.ZodDefault<z.ZodString>;
@@ -72,6 +80,12 @@ export declare const envSchema: z.ZodObject<{
     CLOUDINARY_CLOUD_NAME: string;
     CLOUDINARY_API_KEY: string;
     CLOUDINARY_API_SECRET: string;
+    CASHFREE_KEY_ID: string;
+    CASHFREE_KEY_SECRET: string;
+    CASHFREE_ENVIRONMENT: "" | "production" | "sandbox";
+    CASHFREE_AUTOPAY_ENABLED: boolean;
+    CASHFREE_AUTOPAY_CHECKOUT_URL: string;
+    CASHFREE_WEBHOOK_URL: string;
     RAZORPAY_KEY_ID: string;
     RAZORPAY_KEY_SECRET: string;
     RAZORPAY_WEBHOOK_SECRET: string;
@@ -84,6 +98,8 @@ export declare const envSchema: z.ZodObject<{
     META_WHATSAPP_VERIFY_TOKEN: string;
     META_WHATSAPP_APP_SECRET: string;
     META_WHATSAPP_RENT_REMINDER_TEMPLATE: string;
+    META_WHATSAPP_TENANCY_TEMPLATES_ENABLED: boolean;
+    META_WHATSAPP_PAYMENT_LINK_BUTTON_PREFIX: string;
     META_WHATSAPP_ACCESS_TOKEN: string;
     META_WHATSAPP_PHONE_NUMBER_ID: string;
     META_WHATSAPP_API_VERSION: string;
@@ -125,6 +141,12 @@ export declare const envSchema: z.ZodObject<{
     CLOUDINARY_CLOUD_NAME?: string | undefined;
     CLOUDINARY_API_KEY?: string | undefined;
     CLOUDINARY_API_SECRET?: string | undefined;
+    CASHFREE_KEY_ID?: string | undefined;
+    CASHFREE_KEY_SECRET?: string | undefined;
+    CASHFREE_ENVIRONMENT?: "" | "production" | "sandbox" | undefined;
+    CASHFREE_AUTOPAY_ENABLED?: "true" | "false" | undefined;
+    CASHFREE_AUTOPAY_CHECKOUT_URL?: string | undefined;
+    CASHFREE_WEBHOOK_URL?: string | undefined;
     RAZORPAY_KEY_ID?: string | undefined;
     RAZORPAY_KEY_SECRET?: string | undefined;
     RAZORPAY_WEBHOOK_SECRET?: string | undefined;
@@ -137,6 +159,8 @@ export declare const envSchema: z.ZodObject<{
     META_WHATSAPP_VERIFY_TOKEN?: string | undefined;
     META_WHATSAPP_APP_SECRET?: string | undefined;
     META_WHATSAPP_RENT_REMINDER_TEMPLATE?: string | undefined;
+    META_WHATSAPP_TENANCY_TEMPLATES_ENABLED?: "true" | "false" | undefined;
+    META_WHATSAPP_PAYMENT_LINK_BUTTON_PREFIX?: string | undefined;
     META_WHATSAPP_ACCESS_TOKEN?: string | undefined;
     META_WHATSAPP_PHONE_NUMBER_ID?: string | undefined;
     META_WHATSAPP_API_VERSION?: string | undefined;

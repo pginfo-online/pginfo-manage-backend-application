@@ -25,6 +25,11 @@ export const sendRentReminderSchema = z.object({
 
 export type SendRentReminderDto = z.infer<typeof sendRentReminderSchema>;
 
+export const queueRentReminderSchema = sendRentReminderSchema
+  .omit({ residentId: true })
+  .extend({ requestId: z.string().uuid() })
+  .strict();
+
 export const queryAnnouncementsSchema = z.object({
   propertyId: z.string().uuid().optional(),
   status: z.nativeEnum(AnnouncementStatus).optional(),

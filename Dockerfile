@@ -40,6 +40,7 @@ COPY --from=build /app/dist ./dist
 COPY --from=build /app/prisma ./prisma
 COPY --from=build /app/package.json ./package.json
 COPY --from=build /app/deploy ./deploy
+COPY --from=build /app/templates ./templates
 
 USER node
 

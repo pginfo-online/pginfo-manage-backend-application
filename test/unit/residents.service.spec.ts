@@ -158,6 +158,7 @@ describe('ResidentsService', () => {
       expect.objectContaining({
         where: {
           id: 'bed-other',
+          isDisabledForRent: false,
           roomId: 'room-1',
           organizationId: 'org-1',
           status: 'AVAILABLE',

@@ -36,9 +36,11 @@ export declare class PayoutsService {
         businessName: string;
         businessType: string;
         ifscCode: string;
-        beneficiaryName: string;
-        accountNumberMasked: string;
         razorpayAccountId: string;
+        cashfreeVendorId: string | null;
+        cashfreeVendorStatus: string | null;
+        accountNumberMasked: string;
+        beneficiaryName: string;
     }>;
     queryPayoutAccounts(query: QueryPayoutAccountsDto, orgId: string): Promise<import("../../../common/pagination/index.js").PaginatedResponse<{
         user: {
@@ -66,8 +68,10 @@ export declare class PayoutsService {
         businessName: string;
         businessType: string;
         ifscCode: string;
-        beneficiaryName: string;
-        accountNumberMasked: string;
         razorpayAccountId: string;
+        cashfreeVendorId: string | null;
+        cashfreeVendorStatus: string | null;
+        accountNumberMasked: string;
+        beneficiaryName: string;
     }>>;
 }

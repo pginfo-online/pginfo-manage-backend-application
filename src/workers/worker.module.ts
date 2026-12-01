@@ -14,10 +14,7 @@ import { CommunicationsModule } from '../modules/communications/communications.m
 
 // Worker Processors
 import { BillingProcessor, BILLING_QUEUE } from './billing.processor.js';
-import {
-  CommunicationsProcessor,
-  COMMUNICATIONS_QUEUE,
-} from './communications.processor.js';
+import { CommunicationsProcessor } from './communications.processor.js';
 
 // Config
 import { validate } from '../config/index.js';
@@ -36,10 +33,7 @@ import { validate } from '../config/index.js';
     DatabaseModule,
     CacheModule,
     QueueModule,
-    BullModule.registerQueue(
-      { name: BILLING_QUEUE },
-      { name: COMMUNICATIONS_QUEUE },
-    ),
+    BullModule.registerQueue({ name: BILLING_QUEUE }),
     FinanceModule,
     CommunicationsModule,
   ],

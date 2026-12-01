@@ -20,6 +20,12 @@ import type {
   SendRentReminderDto,
   QueryAnnouncementsDto,
 } from '../api/dto/announcement.dto.js';
+import { dateKeyInTimeZone } from '../../../common/time/property-date.js';
+import {
+  rentTemplateAmount,
+  rentTemplateDate,
+  rentTemplateText,
+} from '../domain/rent-templates.js';
 import { Prisma } from '@prisma/client';
 
 @Injectable()
@@ -263,6 +269,7 @@ export class AnnouncementsService {
           }
         : {}),
     };
+    const failedResidentIds: string[] = [];
     let remindersSent = 0;
     let failedCount = 0;
     let missingMandates = 0;
@@ -289,6 +296,8 @@ export class AnnouncementsService {
           sendWhatsappReminder: true,
           email: true,
           propertyId: true,
+          property: { select: { name: true, ownerName: true, timezone: true } },
+          room: { select: { roomNumber: true } },
         },
         orderBy: { id: 'asc' },
         take: 100,
@@ -303,6 +312,21 @@ export class AnnouncementsService {
                 collectionMode: 'AUTOPAY',
                 status: { in: ['CREATED', 'PENDING'] },
                 shortUrl: { not: null },
+                AND: [
+                  {
+                    OR: [
+                      { cashfreeSubscriptionId: null },
+                      { status: 'PENDING' },
+                      {
+                        createdAt: { gt: new Date(Date.now() - 2 * 86400_000) },
+                      },
+                    ],
+                  },
+                ],
+                OR: [
+                  { cashfreeSubscriptionId: null },
+                  { gatewayStatusAt: { not: null } },
+                ],
               },
               orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
               distinct: ['tenantId'],
@@ -327,16 +351,21 @@ export class AnnouncementsService {
               by: ['residentId'],
               where: {
                 organizationId: orgId,
+                propertyId: dto.propertyId,
                 residentId: { in: residents.map((resident) => resident.id) },
                 status: { in: ['ISSUED', 'DUE', 'PARTIALLY_PAID', 'OVERDUE'] },
               },
               _sum: { amount: true, paidAmount: true },
+              _min: { dueDate: true },
             });
       const dueByResident = new Map(
         balances.map((entry) => [
           entry.residentId,
           (entry._sum.amount ?? 0) - (entry._sum.paidAmount ?? 0),
         ]),
+      );
+      const dueDateByResident = new Map(
+        balances.map((entry) => [entry.residentId, entry._min?.dueDate]),
       );
       for (let start = 0; start < residents.length; start += 10) {
         await Promise.all(
@@ -356,6 +385,42 @@ export class AnnouncementsService {
                   )
                 : null;
             if (autopay && !invite) missingMandates++;
+            const dueDate = dueDateByResident.get(resident.id);
+            const today = dateKeyInTimeZone(
+              new Date(),
+              resident.property?.timezone ?? 'Asia/Kolkata',
+            );
+            const overdueDays = dueDate
+              ? Math.max(
+                  0,
+                  Math.floor(
+                    (Date.parse(today) - dueDate.getTime()) / 86400_000,
+                  ),
+                )
+              : 0;
+            const rentTemplate = {
+              templateName: overdueDays ? 'rent_overdue' : 'rent_reminder',
+              templateLanguage: 'en',
+              bodyParameters: [
+                resident.firstName,
+                resident.property?.name ?? 'Accommodation',
+                resident.room?.roomNumber ?? 'Unassigned',
+                rentTemplateAmount(due),
+                dueDate
+                  ? rentTemplateDate(dueDate)
+                  : rentTemplateDate(new Date(today)),
+                ...(overdueDays ? [String(overdueDays)] : []),
+                resident.property?.ownerName ||
+                  resident.property?.name ||
+                  'PGInfo',
+              ].map(rentTemplateText),
+            };
+            const whatsappTemplate = autopay
+              ? {
+                  templateName: invite?.template,
+                  templateParams: invite?.templateParams,
+                }
+              : rentTemplate;
             const subject = autopay
               ? 'Set up rent Autopay'
               : 'Rent payment reminder';
@@ -381,16 +446,7 @@ export class AnnouncementsService {
                 ? this.whatsappAdapter.send({
                     to: resident.whatsappNumber || resident.mobile,
                     message,
-                    ...(!autopay
-                      ? {
-                          rentReminder: {
-                            residentName: resident.firstName,
-                            balance: Monetary.formatINR(due),
-                          },
-                        }
-                      : {}),
-                    templateName: invite?.template,
-                    templateParams: invite?.templateParams,
+                    ...whatsappTemplate,
                   })
                 : undefined,
               dto.channel !== 'WHATSAPP' && resident.email
@@ -425,9 +481,12 @@ export class AnnouncementsService {
               } else {
                 stats.failed++;
                 failed = true;
-                if (dto.residentId && stats === whatsapp) {
-                  whatsappError =
+                if (stats === whatsapp) {
+                  const error =
                     delivery?.error ?? 'WhatsApp provider request failed';
+                  whatsappError ??= whatsappTemplate.templateName
+                    ? `${error} for template ${whatsappTemplate.templateName}`
+                    : error;
                 }
               }
             }
@@ -435,7 +494,11 @@ export class AnnouncementsService {
               remindersSent++;
               totalRemindedPaise += due;
             }
-            if (failed) failedCount++;
+            if (failed) {
+              failedCount++;
+              if (dto.residentIds && !accepted)
+                failedResidentIds.push(resident.id);
+            }
           }),
         );
       }
@@ -476,6 +539,7 @@ export class AnnouncementsService {
       missingMandates,
       whatsappMessageId,
       whatsappError,
+      failedResidentIds,
       totalRemindedPaise,
       totalRemindedFormatted: Monetary.formatINR(totalRemindedPaise),
     };

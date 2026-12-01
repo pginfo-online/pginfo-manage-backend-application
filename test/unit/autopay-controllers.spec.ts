@@ -50,7 +50,11 @@ describe('Autopay Controllers (HTTP Endpoints)', () => {
       queryInvoices: vi.fn().mockResolvedValue({ data: [], total: 0 }),
     };
 
-    payoutsController = new PayoutsController(mockPayoutsService);
+    payoutsController = new PayoutsController(
+      mockPayoutsService,
+      {} as any,
+      {} as any,
+    );
     mandatesController = new MandatesController(mockMandatesService);
     invoicesController = new InvoicesController(mockInvoicesService);
   });

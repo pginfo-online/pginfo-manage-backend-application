@@ -33,7 +33,8 @@ let WhatsAppHttpAdapter = WhatsAppHttpAdapter_1 = class WhatsAppHttpAdapter {
                     error: 'Meta WhatsApp credentials are incomplete',
                 };
             }
-            const language = this.config.get('META_WHATSAPP_TEMPLATE_LANGUAGE');
+            const language = options.templateLanguage ??
+                this.config.get('META_WHATSAPP_TEMPLATE_LANGUAGE');
             const version = this.config.get('META_WHATSAPP_API_VERSION');
             const named = this.config.get('META_WHATSAPP_TEMPLATE_PARAMETER_FORMAT') === 'NAMED';
             const reminderTemplate = this.config.get('META_WHATSAPP_RENT_REMINDER_TEMPLATE');
@@ -52,20 +53,35 @@ let WhatsAppHttpAdapter = WhatsAppHttpAdapter_1 = class WhatsAppHttpAdapter {
                         outstanding_balance: options.rentReminder.balance,
                     }
                     : {});
-            const parameters = Object.entries(templateParams).map(([name, text]) => ({
-                type: 'text',
-                text,
-                ...(named ? { parameter_name: name } : {}),
-            }));
+            const parameters = options.bodyParameters
+                ? options.bodyParameters.map((text) => ({ type: 'text', text }))
+                : Object.entries(templateParams).map(([name, text]) => ({
+                    type: 'text',
+                    text,
+                    ...(named ? { parameter_name: name } : {}),
+                }));
+            const components = [
+                ...(parameters.length ? [{ type: 'body', parameters }] : []),
+                ...(options.urlButtonParameter
+                    ? [
+                        {
+                            type: 'button',
+                            sub_type: 'url',
+                            index: '0',
+                            parameters: [
+                                { type: 'text', text: options.urlButtonParameter },
+                            ],
+                        },
+                    ]
+                    : []),
+            ];
             const payload = templateName
                 ? {
                     type: 'template',
                     template: {
                         name: templateName,
                         language: { code: language },
-                        ...(parameters.length
-                            ? { components: [{ type: 'body', parameters }] }
-                            : {}),
+                        ...(components.length ? { components } : {}),
                     },
                 }
                 : { type: 'text', text: { body: options.message } };
@@ -78,7 +94,9 @@ let WhatsAppHttpAdapter = WhatsAppHttpAdapter_1 = class WhatsAppHttpAdapter {
                 to,
                 message: options.message,
                 template: options.templateName,
-                params: options.templateParams,
+                params: options.bodyParameters ?? options.templateParams,
+                language: options.templateLanguage,
+                urlButtonParameter: options.urlButtonParameter,
             }, false);
         }
         return { success: false, error: 'WhatsApp provider is not configured' };

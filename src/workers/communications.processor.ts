@@ -1,9 +1,13 @@
-import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { Logger } from '@nestjs/common';
-import type { Job } from 'bullmq';
+import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
+import { Logger, type OnApplicationBootstrap } from '@nestjs/common';
+import type { Job, Queue } from 'bullmq';
+import { TenancyTemplatesService } from '../modules/communications/application/tenancy-templates.service.js';
 import { AnnouncementsService } from '../modules/communications/application/announcements.service.js';
 
-export const COMMUNICATIONS_QUEUE = 'communications-queue';
+import {
+  COMMUNICATIONS_QUEUE,
+  type SendRentRemindersJobData,
+} from '../modules/communications/domain/communications-queue.js';
 
 export interface SendAnnouncementJobData {
   announcementId: string;
@@ -11,20 +15,27 @@ export interface SendAnnouncementJobData {
   userId: string;
 }
 
-export interface SendRentRemindersJobData {
-  organizationId: string;
-  propertyId?: string;
-  residentId?: string;
-  channel: 'WHATSAPP' | 'EMAIL' | 'BOTH';
-  userId: string;
-}
-
 @Processor(COMMUNICATIONS_QUEUE)
-export class CommunicationsProcessor extends WorkerHost {
+export class CommunicationsProcessor
+  extends WorkerHost
+  implements OnApplicationBootstrap
+{
   private readonly logger = new Logger(CommunicationsProcessor.name);
 
-  constructor(private readonly announcementsService: AnnouncementsService) {
+  constructor(
+    private readonly announcementsService: AnnouncementsService,
+    private readonly tenancyTemplates: TenancyTemplatesService,
+    @InjectQueue(COMMUNICATIONS_QUEUE) private readonly queue: Queue,
+  ) {
     super();
+  }
+
+  async onApplicationBootstrap() {
+    await this.queue.upsertJobScheduler(
+      'whatsapp-tenancy-templates',
+      { pattern: '0 10 * * *', tz: 'Asia/Kolkata' },
+      { name: 'send-tenancy-templates' },
+    );
   }
 
   async process(
@@ -35,6 +46,10 @@ export class CommunicationsProcessor extends WorkerHost {
     );
 
     switch (job.name) {
+      case 'deployment-smoke-test':
+        return true;
+      case 'send-tenancy-templates':
+        return this.tenancyTemplates.run();
       case 'send-announcement': {
         const data = job.data as SendAnnouncementJobData;
         return this.announcementsService.send(
@@ -49,7 +64,9 @@ export class CommunicationsProcessor extends WorkerHost {
           {
             propertyId: data.propertyId,
             residentId: data.residentId,
+            residentIds: data.residentIds,
             channel: data.channel,
+            kind: data.kind,
           },
           data.organizationId,
           data.userId,

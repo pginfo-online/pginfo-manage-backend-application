@@ -201,6 +201,12 @@ export declare const updateBedSchema: z.ZodObject<{
 }>;
 export type UpdateBedDto = z.infer<typeof updateBedSchema>;
 export declare const queryRoomsSchema: z.ZodObject<{
+    inventory: z.ZodOptional<z.ZodLiteral<"true">>;
+    renting: z.ZodOptional<z.ZodEnum<["ACTIVE", "DISABLED", "UNPUBLISHED"]>>;
+    occupancy: z.ZodOptional<z.ZodEnum<["EMPTY", "PARTIAL", "FULL", "OCCUPIED"]>>;
+    verified: z.ZodOptional<z.ZodLiteral<"false">>;
+    order: z.ZodOptional<z.ZodEnum<["roomNumber", "status", "rentAmount"]>>;
+    direction: z.ZodOptional<z.ZodEnum<["asc", "desc"]>>;
     search: z.ZodOptional<z.ZodString>;
     status: z.ZodOptional<z.ZodNativeEnum<{
         AVAILABLE: "AVAILABLE";
@@ -237,8 +243,14 @@ export declare const queryRoomsSchema: z.ZodObject<{
     sharingType?: "SINGLE" | "DOUBLE" | "TRIPLE" | "FOUR_SHARING" | "FIVE_SHARING" | "SIX_SHARING" | "SEVEN_SHARING" | "EIGHT_SHARING" | "NINE_SHARING" | "TEN_SHARING" | undefined;
     unitType?: string | undefined;
     gender?: "UNISEX" | "MALE" | "FEMALE" | undefined;
+    inventory?: "true" | undefined;
+    renting?: "ACTIVE" | "DISABLED" | "UNPUBLISHED" | undefined;
+    occupancy?: "OCCUPIED" | "EMPTY" | "PARTIAL" | "FULL" | undefined;
+    verified?: "false" | undefined;
+    order?: "status" | "roomNumber" | "rentAmount" | undefined;
+    direction?: "asc" | "desc" | undefined;
     published?: "true" | "false" | undefined;
-    vacancy?: "VACANT" | "FULL" | undefined;
+    vacancy?: "FULL" | "VACANT" | undefined;
 }, {
     search?: string | undefined;
     status?: "ARCHIVED" | "UNDER_MAINTENANCE" | "AVAILABLE" | "OCCUPIED" | "PARTIALLY_OCCUPIED" | undefined;
@@ -248,7 +260,13 @@ export declare const queryRoomsSchema: z.ZodObject<{
     sharingType?: "SINGLE" | "DOUBLE" | "TRIPLE" | "FOUR_SHARING" | "FIVE_SHARING" | "SIX_SHARING" | "SEVEN_SHARING" | "EIGHT_SHARING" | "NINE_SHARING" | "TEN_SHARING" | undefined;
     unitType?: string | undefined;
     gender?: "UNISEX" | "MALE" | "FEMALE" | undefined;
+    inventory?: "true" | undefined;
+    renting?: "ACTIVE" | "DISABLED" | "UNPUBLISHED" | undefined;
+    occupancy?: "OCCUPIED" | "EMPTY" | "PARTIAL" | "FULL" | undefined;
+    verified?: "false" | undefined;
+    order?: "status" | "roomNumber" | "rentAmount" | undefined;
+    direction?: "asc" | "desc" | undefined;
     published?: "true" | "false" | undefined;
-    vacancy?: "VACANT" | "FULL" | undefined;
+    vacancy?: "FULL" | "VACANT" | undefined;
 }>;
 export type QueryRoomsDto = z.infer<typeof queryRoomsSchema>;

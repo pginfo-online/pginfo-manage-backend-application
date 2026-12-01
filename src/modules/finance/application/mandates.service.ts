@@ -7,13 +7,9 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../../platform/database/index.js';
 import { RazorpayAdapter } from '../infrastructure/razorpay.adapter.js';
-import {
-  NotFoundError,
-  ConflictError,
-  ValidationError,
-} from '../../../common/errors/index.js';
+import { NotFoundError, ConflictError } from '../../../common/errors/index.js';
 import { buildOffsetResponse } from '../../../common/pagination/index.js';
-import { dateKeyInTimeZone } from '../../../common/time/property-date.js';
+import { CashfreeAutopayService } from './cashfree-autopay.service.js';
 import { Monetary } from '../domain/monetary.js';
 import { buildAutopayInvite } from '../domain/autopay-invite.js';
 import {
@@ -34,271 +30,44 @@ export class MandatesService {
     private readonly razorpayAdapter: RazorpayAdapter,
     @Optional()
     @Inject(WHATSAPP_ADAPTER)
-    private readonly whatsappAdapter?: WhatsAppAdapter,
+    private readonly whatsappAdapter: WhatsAppAdapter | undefined,
+    private readonly cashfree: CashfreeAutopayService,
   ) {}
 
-  /**
-   * Generates a monthly recurring mandate (UPI AutoPay / e-Mandate) via Razorpay Subscriptions.
-   */
   async createMandate(dto: CreateMandateDto, orgId: string, userId: string) {
-    // 1. Validate tenant (Resident)
-    const tenant = await this.prisma.resident.findFirst({
-      where: { id: dto.tenantId, organizationId: orgId },
-      include: {
-        property: true,
-        room: true,
-        bed: true,
-      },
-    });
-
-    if (!tenant) {
-      throw new NotFoundError('Resident (Tenant)', dto.tenantId);
-    }
-
-    if (tenant.status === 'MOVED_OUT' || tenant.status === 'ARCHIVED') {
-      throw new ValidationError(
-        `Cannot create mandate for tenant in status: ${tenant.status}`,
-      );
-    }
-
-    if (tenant.rentalFrequencyMonths > 1) {
-      throw new ValidationError(
-        'Autopay currently requires a monthly rental plan',
-      );
-    }
-
-    if (!this.razorpayAdapter.canCreateMoneyLinks()) {
-      throw new ServiceUnavailableException(
-        'Configure Razorpay API credentials and webhook secret to set up Autopay',
-      );
-    }
-
-    // Determine unit
-    const unitId = dto.unitId ?? tenant.roomId;
-    let unitNumber = 'N/A';
-    if (unitId) {
-      const unit = await this.prisma.room.findFirst({
-        where: {
-          id: unitId,
-          organizationId: orgId,
-          propertyId: tenant.propertyId,
-        },
-      });
-      if (!unit || unitId !== tenant.roomId) {
-        throw new ValidationError(
-          'The selected unit must be the tenant’s assigned room',
-        );
-      }
-      unitNumber = unit.roomNumber;
-    }
-
-    const timezone = tenant.property.timezone ?? 'Asia/Kolkata';
-    const today = dateKeyInTimeZone(new Date(), timezone);
-    const joining = tenant.moveInDate ?? tenant.joiningDate;
-    const joiningDay = joining?.toISOString().slice(0, 10) ?? today;
-    const start = joiningDay > today ? joiningDay : today;
-    const [year, month, day] = start.split('-').map(Number) as [
-      number,
-      number,
-      number,
-    ];
-    // Noon UTC falls on the same calendar date in India's supported timezone.
-    const firstCharge = new Date(
-      Date.UTC(
-        year,
-        month - (day < dto.billingDay ? 1 : 0),
-        dto.billingDay,
-        12,
-      ),
+    const { saved: mandate, tenant } = await this.cashfree.create(
+      dto,
+      orgId,
+      userId,
     );
-    let createdSubscriptionId: string | undefined;
-    const { mandate, subscription } = await this.prisma
-      .$transaction(
-        async (tx) => {
-          const [lock] = await tx.$queryRaw<{ acquired: boolean }[]>`
-        SELECT pg_try_advisory_xact_lock(hashtextextended(${'rent-mandate:' + tenant.id}, 0)) AS acquired
-      `;
-          if (!lock?.acquired)
-            throw new ConflictError('Autopay setup is already in progress');
-
-          await tx.$queryRaw`SELECT id FROM residents WHERE id=${tenant.id}::uuid FOR UPDATE`;
-          const currentTenant = await tx.resident.findFirst({
-            where: { id: tenant.id, organizationId: orgId },
-            select: {
-              status: true,
-              propertyId: true,
-              roomId: true,
-              bedId: true,
-            },
-          });
-          if (
-            !currentTenant ||
-            currentTenant.propertyId !== tenant.propertyId ||
-            currentTenant.roomId !== tenant.roomId ||
-            currentTenant.bedId !== tenant.bedId ||
-            ['MOVED_OUT', 'ARCHIVED'].includes(currentTenant.status)
-          )
-            throw new ConflictError(
-              'The tenant changed during Autopay setup. Reload the tenant before retrying.',
-            );
-
-          // 2. Check if an active mandate already exists for this tenant & property
-          const existingActiveMandate = await tx.tenantMandate.findFirst({
-            where: {
-              tenantId: tenant.id,
-              propertyId: tenant.propertyId,
-              status: {
-                in: ['ACTIVE', 'CREATED', 'AUTHENTICATED', 'PENDING', 'PAUSED'],
-              },
-            },
-          });
-
-          if (existingActiveMandate) {
-            throw new ConflictError(
-              `An active or pending mandate already exists for this tenant (ID: ${existingActiveMandate.id}, status: ${existingActiveMandate.status})`,
-            );
-          }
-
-          // 4. Create recurring plan on Razorpay
-          const planName = `Rent - ${tenant.property.name} (Unit ${unitNumber})`;
-          const plan = await this.razorpayAdapter.createPlan({
-            name: planName,
-            amountPaise: dto.rentAmount,
-            currency: 'INR',
-            description:
-              `Monthly rent collection mandate for ${tenant.firstName} ${tenant.lastName ?? ''}`.trim(),
-            notes: {
-              tenantId: tenant.id,
-              propertyId: tenant.propertyId,
-              unitId: unitId ?? '',
-              organizationId: orgId,
-            },
-          });
-
-          // 5. Create Subscription with Razorpay (UPI AutoPay & e-Mandate)
-          const subscription = await this.razorpayAdapter.createSubscription({
-            planId: plan.planId,
-            totalCount: dto.tenureMonths,
-            startAt: Math.floor(firstCharge.getTime() / 1000),
-            customerNotify: dto.sendWhatsAppNotification ? 1 : 0,
-            notes: {
-              tenantId: tenant.id,
-              propertyId: tenant.propertyId,
-              unitId: unitId ?? '',
-              organizationId: orgId,
-              billingDay: String(dto.billingDay),
-            },
-          });
-
-          createdSubscriptionId = subscription.subscriptionId;
-
-          // 6. Save in tenant_mandates table
-          const mandate = await tx.tenantMandate.create({
-            data: {
-              organizationId: orgId,
-              tenantId: tenant.id,
-              propertyId: tenant.propertyId,
-              unitId,
-              bedId: tenant.bedId,
-              razorpayPlanId: plan.planId,
-              razorpaySubscriptionId: subscription.subscriptionId,
-              shortUrl: subscription.shortUrl,
-              mandateChannel: dto.mandateChannel,
-              status: 'CREATED',
-              collectionMode: 'AUTOPAY',
-              rentAmount: dto.rentAmount,
-              billingDay: dto.billingDay,
-              tenureMonths: dto.tenureMonths,
-              totalCount: dto.tenureMonths,
-              nextChargeDate: firstCharge,
-              paidCount: 0,
-              metadata: {
-                tenantName:
-                  `${tenant.firstName} ${tenant.lastName ?? ''}`.trim(),
-                tenantMobile: tenant.mobile,
-                unitNumber,
-              },
-            },
-            include: {
-              tenant: true,
-              property: true,
-              unit: true,
-            },
-          });
-
-          return { mandate, subscription };
-        },
-        { timeout: 35_000 },
-      )
-      .catch(async (error: unknown) => {
-        if (createdSubscriptionId) {
-          try {
-            const saved = await this.prisma.tenantMandate.findUnique({
-              where: { razorpaySubscriptionId: createdSubscriptionId },
-            });
-            if (!saved)
-              await this.razorpayAdapter.cancelSubscription(
-                createdSubscriptionId,
-              );
-          } catch {
-            this.logger.error(
-              `Unable to reconcile unconfirmed subscription ${createdSubscriptionId}`,
-            );
-          }
-        }
-        throw error;
-      });
-
-    const rentRupees = Monetary.toRupees(dto.rentAmount);
+    const authorizationUrl = mandate.shortUrl!;
     const whatsappPayload = buildAutopayInvite(
       tenant,
-      unitNumber,
-      dto.rentAmount,
-      dto.billingDay,
-      subscription.shortUrl,
+      tenant.room?.roomNumber ?? 'N/A',
+      mandate.rentAmount,
+      mandate.billingDay,
+      authorizationUrl,
     );
-    const { notificationSent, notificationError, notificationMessageId } =
-      dto.sendWhatsAppNotification && tenant.sendWhatsappReminder !== false
+    const notification =
+      dto.sendWhatsAppNotification && tenant.sendWhatsappReminder
         ? await this.sendInvite(whatsappPayload)
         : {
             notificationSent: false,
             notificationError: null,
             notificationMessageId: null,
           };
-
-    // 9. Audit Log
-    await this.prisma.auditLog.create({
-      data: {
-        organizationId: orgId,
-        userId,
-        action: 'rent.mandate_created',
-        entityType: 'TenantMandate',
-        entityId: mandate.id,
-        metadata: {
-          subscriptionId: subscription.subscriptionId,
-          rentAmount: dto.rentAmount,
-          billingDay: dto.billingDay,
-          shortUrl: subscription.shortUrl,
-          notificationSent,
-          notificationMessageId,
-        },
-      },
-    });
-
     return {
       mandateId: mandate.id,
-      subscriptionId: subscription.subscriptionId,
+      subscriptionId: mandate.cashfreeSubscriptionId,
       status: mandate.status,
-      shortUrl: subscription.shortUrl,
-      rentAmountPaise: dto.rentAmount,
-      rentAmountRupees: rentRupees,
-      billingDay: dto.billingDay,
-      tenureMonths: dto.tenureMonths,
-      nextChargeDate: firstCharge,
+      shortUrl: authorizationUrl,
+      rentAmountPaise: mandate.rentAmount,
+      rentAmountRupees: Monetary.toRupees(mandate.rentAmount),
+      billingDay: mandate.billingDay,
+      tenureMonths: mandate.tenureMonths,
+      nextChargeDate: mandate.nextChargeDate,
       whatsappPayload,
-      notificationSent,
-      notificationError,
-      notificationMessageId,
+      ...notification,
     };
   }
 
@@ -325,6 +94,10 @@ export class MandatesService {
       !['CREATED', 'PENDING'].includes(mandate.status) ||
       mandate.collectionMode !== 'AUTOPAY' ||
       !mandate.shortUrl ||
+      (mandate.cashfreeSubscriptionId &&
+        (!mandate.gatewayStatusAt ||
+          (mandate.status === 'CREATED' &&
+            mandate.createdAt.getTime() + 2 * 86400_000 <= Date.now()))) ||
       ['MOVED_OUT', 'ARCHIVED'].includes(mandate.tenant.status) ||
       mandate.tenant.propertyId !== mandate.propertyId
     ) {
@@ -370,10 +143,13 @@ export class MandatesService {
         templateParams: payload.templateParams,
       });
       return {
-        notificationSent: result?.success ?? false,
-        notificationError: result?.success
-          ? null
-          : (result?.error ?? 'WhatsApp provider is unavailable'),
+        notificationSent: Boolean(
+          result?.success && !result.messageId?.startsWith('sim_'),
+        ),
+        notificationError:
+          result?.success && !result.messageId?.startsWith('sim_')
+            ? null
+            : (result?.error ?? 'WhatsApp provider is unavailable'),
         notificationMessageId: result?.messageId ?? null,
       };
     } catch {
@@ -461,7 +237,7 @@ export class MandatesService {
   }
 
   /**
-   * Cancels a mandate in Razorpay and marks status as REVOKED.
+   * Cancels a mandate with its provider before revoking it locally.
    */
   async cancelMandate(id: string, orgId: string, userId: string) {
     const mandate = await this.prisma.tenantMandate.findFirst({
@@ -475,15 +251,23 @@ export class MandatesService {
     if (mandate.status === 'REVOKED') return mandate;
     if (['COMPLETED', 'EXPIRED'].includes(mandate.status))
       throw new ConflictError('This mandate has already ended');
-    const gateway = await this.razorpayAdapter
-      .cancelSubscription(mandate.razorpaySubscriptionId, false)
-      .catch(async () =>
-        this.razorpayAdapter.fetchSubscription(mandate.razorpaySubscriptionId),
-      );
-    if (gateway.status !== 'cancelled')
-      throw new ServiceUnavailableException(
-        'Razorpay has not confirmed the mandate cancellation',
-      );
+    if (mandate.cashfreeSubscriptionId) {
+      await this.cashfree.cancel(mandate);
+    } else if (mandate.razorpaySubscriptionId) {
+      const gateway = await this.razorpayAdapter
+        .cancelSubscription(mandate.razorpaySubscriptionId, false)
+        .catch(() =>
+          this.razorpayAdapter.fetchSubscription(
+            mandate.razorpaySubscriptionId!,
+          ),
+        );
+      if (gateway.status !== 'cancelled')
+        throw new ServiceUnavailableException(
+          'The legacy payment provider has not confirmed cancellation',
+        );
+    } else {
+      throw new ConflictError('This mandate is missing its provider reference');
+    }
 
     // Update database
     const updated = await this.prisma.tenantMandate.update({

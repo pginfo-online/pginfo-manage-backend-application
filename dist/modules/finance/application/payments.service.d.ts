@@ -1,6 +1,6 @@
 import { PrismaService } from '../../../platform/database/index.js';
 import { RazorpayAdapter } from '../infrastructure/razorpay.adapter.js';
-import type { RecordPaymentDto, CreateRazorpayOrderDto, VerifyRazorpayPaymentDto, QueryPaymentsDto } from '../api/dto/payment.dto.js';
+import type { RecordPaymentDto, QueryPaymentsDto } from '../api/dto/payment.dto.js';
 export declare class PaymentsService {
     private readonly prisma;
     private readonly razorpayAdapter;
@@ -30,41 +30,11 @@ export declare class PaymentsService {
         };
         issuedAt: Date;
     }>;
-    createRazorpayOrder(dto: CreateRazorpayOrderDto, orgId: string, userId: string): Promise<{
-        paymentId: string;
-        razorpayOrderId: string;
-        amountPaise: number;
-        amountRupees: number;
-        currency: string;
-    }>;
-    verifyRazorpayPayment(dto: VerifyRazorpayPaymentDto, orgId: string, userId: string): Promise<{
-        receiptNumber: string;
-        paymentId: string;
-        amountPaise: number;
-        amountRupees: number;
-        amountFormatted: string;
-        mode: string;
-        collectionDate: Date;
-        reference: string | null;
-        refundedAmountPaise: number;
-        refundedAmountFormatted: string;
-        allocations: {
-            type: string;
-            description: string | null;
-            amountPaise: number;
-            amountFormatted: string;
-        }[];
-        resident: {
-            id: string;
-            name: string;
-            mobile: string;
-            property: string;
-        };
-        issuedAt: Date;
-    }>;
     private allocatePayment;
     captureOnlinePayment(input: {
         orderId?: string;
+        cashfreeIntentId?: string;
+        channel?: 'AUTOPAY' | 'FALLBACK_LINK';
         linkId?: string;
         qrId?: string;
         capturedAt?: Date;
@@ -91,6 +61,12 @@ export declare class PaymentsService {
         paymentLinkId: string | null;
         paymentLinkUrl: string | null;
         paymentLinkExpiresAt: Date | null;
+        cashfreeOrderId: string | null;
+        cashfreeMandateId: string | null;
+        cashfreeChargeDate: Date | null;
+        cashfreeChargeSentAt: Date | null;
+        cashfreeConfirmationAt: Date | null;
+        cashfreePaymentId: string | null;
         gatewayQrId: string | null;
         capturedAt: Date | null;
         capturePropertyId: string | null;
@@ -120,6 +96,51 @@ export declare class PaymentsService {
         paymentLinkId: string | null;
         paymentLinkUrl: string | null;
         paymentLinkExpiresAt: Date | null;
+        cashfreeOrderId: string | null;
+        cashfreeMandateId: string | null;
+        cashfreeChargeDate: Date | null;
+        cashfreeChargeSentAt: Date | null;
+        cashfreeConfirmationAt: Date | null;
+        cashfreePaymentId: string | null;
+        gatewayQrId: string | null;
+        capturedAt: Date | null;
+        capturePropertyId: string | null;
+        capturePlatformFee: number | null;
+        gatewayRefundedAmount: number;
+        razorpayOrderId: string | null;
+        razorpayPaymentId: string | null;
+        razorpaySignature: string | null;
+        recordedBy: string | null;
+    }>;
+    allocateReviewedCapture(payment: {
+        id: string;
+        residentId: string;
+        amount: number;
+    }, reviewerId: string, reason: string): Promise<{
+        id: string;
+        status: import("@prisma/client").$Enums.PaymentStatus;
+        mode: import("@prisma/client").$Enums.PaymentMode;
+        createdAt: Date;
+        updatedAt: Date;
+        organizationId: string;
+        notes: string | null;
+        version: number;
+        residentId: string;
+        amount: number;
+        idempotencyKey: string | null;
+        collectionDate: Date;
+        billingRecordId: string | null;
+        reference: string | null;
+        proofUrl: string | null;
+        paymentLinkId: string | null;
+        paymentLinkUrl: string | null;
+        paymentLinkExpiresAt: Date | null;
+        cashfreeOrderId: string | null;
+        cashfreeMandateId: string | null;
+        cashfreeChargeDate: Date | null;
+        cashfreeChargeSentAt: Date | null;
+        cashfreeConfirmationAt: Date | null;
+        cashfreePaymentId: string | null;
         gatewayQrId: string | null;
         capturedAt: Date | null;
         capturePropertyId: string | null;
@@ -131,6 +152,11 @@ export declare class PaymentsService {
         recordedBy: string | null;
     }>;
     syncGatewayRefund(gatewayPaymentId: string): Promise<void>;
+    reverseGatewayAllocations(payment: {
+        id: string;
+        residentId: string;
+        amount: number;
+    }, gatewayPaymentId: string, refunded: number): Promise<void>;
     private formatReceipt;
     findAll(orgId: string, query: QueryPaymentsDto): Promise<import("../../../common/pagination/index.js").PaginatedResponse<{
         amountRupees: number;
@@ -169,6 +195,12 @@ export declare class PaymentsService {
         paymentLinkId: string | null;
         paymentLinkUrl: string | null;
         paymentLinkExpiresAt: Date | null;
+        cashfreeOrderId: string | null;
+        cashfreeMandateId: string | null;
+        cashfreeChargeDate: Date | null;
+        cashfreeChargeSentAt: Date | null;
+        cashfreeConfirmationAt: Date | null;
+        cashfreePaymentId: string | null;
         gatewayQrId: string | null;
         capturedAt: Date | null;
         capturePropertyId: string | null;

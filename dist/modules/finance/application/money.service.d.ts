@@ -26,9 +26,9 @@ export declare class MoneyService {
         description: string;
         version: number;
         amount: number;
-        billing: string;
         propertyType: import("@prisma/client").$Enums.PropertyType;
         category: string;
+        billing: string;
     }>>;
     savePackage(org: string, user: string, dto: PackageInput, id?: string): Promise<{
         id: string;
@@ -40,9 +40,9 @@ export declare class MoneyService {
         description: string;
         version: number;
         amount: number;
-        billing: string;
         propertyType: import("@prisma/client").$Enums.PropertyType;
         category: string;
+        billing: string;
     }>;
     private duesWhere;
     dues(org: string, q: MoneyQuery): Promise<import("../../../common/pagination/index.js").PaginatedResponse<string | number | boolean | Prisma.JsonObject | Prisma.JsonArray | null>>;
@@ -145,6 +145,12 @@ export declare class MoneyService {
             paymentLinkId: string | null;
             paymentLinkUrl: string | null;
             paymentLinkExpiresAt: Date | null;
+            cashfreeOrderId: string | null;
+            cashfreeMandateId: string | null;
+            cashfreeChargeDate: Date | null;
+            cashfreeChargeSentAt: Date | null;
+            cashfreeConfirmationAt: Date | null;
+            cashfreePaymentId: string | null;
             gatewayQrId: string | null;
             capturedAt: Date | null;
             capturePropertyId: string | null;
@@ -177,6 +183,12 @@ export declare class MoneyService {
             paymentLinkId: string | null;
             paymentLinkUrl: string | null;
             paymentLinkExpiresAt: Date | null;
+            cashfreeOrderId: string | null;
+            cashfreeMandateId: string | null;
+            cashfreeChargeDate: Date | null;
+            cashfreeChargeSentAt: Date | null;
+            cashfreeConfirmationAt: Date | null;
+            cashfreePaymentId: string | null;
             gatewayQrId: string | null;
             capturedAt: Date | null;
             capturePropertyId: string | null;

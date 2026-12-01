@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { CashfreeAutopayService } from '../../src/modules/finance/application/cashfree-autopay.service.js';
 import { MandatesService } from '../../src/modules/finance/application/mandates.service.js';
 
 describe('MandatesService (Rent Autopay Mandates & WhatsApp Invite)', () => {
@@ -6,6 +7,7 @@ describe('MandatesService (Rent Autopay Mandates & WhatsApp Invite)', () => {
   let mockPrisma: any;
   let mockRazorpayAdapter: any;
   let mockWhatsAppAdapter: any;
+  let request: ReturnType<typeof vi.fn>;
 
   const orgId = '00000000-0000-0000-0000-000000000001';
   const userId = '00000000-0000-0000-0000-000000000002';
@@ -25,10 +27,14 @@ describe('MandatesService (Rent Autopay Mandates & WhatsApp Invite)', () => {
           roomId: unitId,
           bedId: '00000000-0000-0000-0000-000000000040',
           firstName: 'Aarav',
+          email: 'aarav@example.test',
           lastName: 'Patel',
           mobile: '9876543210',
           whatsappNumber: '9876543210',
           status: 'ACTIVE',
+          monthlyRent: 2500000,
+          rentalFrequencyMonths: 1,
+          sendWhatsappReminder: true,
           property: { id: propertyId, name: 'Grand PG' },
           room: { id: unitId, roomNumber: '204' },
         }),
@@ -41,6 +47,7 @@ describe('MandatesService (Rent Autopay Mandates & WhatsApp Invite)', () => {
         findUnique: vi.fn(),
         create: vi.fn(),
         update: vi.fn(),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
         findMany: vi.fn(),
         count: vi.fn(),
       },
@@ -69,10 +76,35 @@ describe('MandatesService (Rent Autopay Mandates & WhatsApp Invite)', () => {
       send: vi.fn().mockResolvedValue({ success: true, messageId: 'wa_123' }),
     };
 
+    request = vi.fn(async (_path, { body }) => ({
+      subscription_id: body.subscription_id,
+      subscription_session_id: 'session',
+      subscription_payment_splits: [{ vendor_id: 'vendor', percentage: 97 }],
+    }));
+    const autopay = new CashfreeAutopayService(
+      mockPrisma,
+      {
+        get: (key: string) =>
+          key === 'CASHFREE_AUTOPAY_ENABLED'
+            ? true
+            : 'https://example.com/rent/autopay',
+      } as any,
+      { isConfigured: () => true, request } as any,
+      {
+        quote: vi.fn().mockResolvedValue({
+          payoutAccountId: 'bank',
+          vendorId: 'vendor',
+          ownerAmount: 2425000,
+        }),
+      } as any,
+      {} as any,
+      {} as any,
+    );
     service = new MandatesService(
       mockPrisma as any,
       mockRazorpayAdapter as any,
       mockWhatsAppAdapter as any,
+      autopay,
     );
   });
 
@@ -96,40 +128,32 @@ describe('MandatesService (Rent Autopay Mandates & WhatsApp Invite)', () => {
       userId,
     );
 
-    expect(result.subscriptionId).toBe('sub_rent_456');
-    expect(result.shortUrl).toBe('https://rzp.io/i/auth_mandate_456');
+    expect(result.subscriptionId).toMatch(/^pg_[a-f0-9]{32}$/);
+    expect(result.shortUrl).toMatch(
+      /^https:\/\/example.com\/rent\/autopay#invite=/,
+    );
     expect(result.rentAmountRupees).toBe(25000);
     expect(result.billingDay).toBe(5);
     expect(result.notificationSent).toBe(true);
-
-    // Verify WhatsApp payload
     expect(result.whatsappPayload.to).toBe('9876543210');
     expect(result.whatsappPayload.message).toContain('₹25,000');
-    expect(result.whatsappPayload.message).toContain(
-      'https://rzp.io/i/auth_mandate_456',
-    );
     expect(mockWhatsAppAdapter.send).toHaveBeenCalled();
-
-    // Verify Razorpay plan creation
-    expect(mockRazorpayAdapter.createPlan).toHaveBeenCalledWith({
-      name: expect.stringContaining('204'),
-      amountPaise: 2500000,
-      currency: 'INR',
-      description: expect.any(String),
-      notes: expect.any(Object),
-    });
-
-    expect(result.nextChargeDate.getUTCDate()).toBe(5);
-    expect(result.nextChargeDate.getTime()).toBeGreaterThan(Date.now());
-
-    // Verify subscription creation
-    expect(mockRazorpayAdapter.createSubscription).toHaveBeenCalledWith({
-      planId: 'plan_rent_123',
-      totalCount: 11,
-      customerNotify: 1,
-      startAt: Math.floor(result.nextChargeDate.getTime() / 1000),
-      notes: expect.any(Object),
-    });
+    expect(request).toHaveBeenCalledWith(
+      '/subscriptions',
+      expect.objectContaining({
+        body: expect.objectContaining({
+          plan_details: expect.objectContaining({
+            plan_type: 'ON_DEMAND',
+            plan_max_amount: 25000,
+          }),
+          subscription_payment_splits: [
+            { vendor_id: 'vendor', percentage: 97 },
+          ],
+        }),
+      }),
+    );
+    expect(result.nextChargeDate?.getUTCDate()).toBe(5);
+    expect(result.nextChargeDate!.getTime()).toBeGreaterThan(Date.now());
 
     // Verify database record
     expect(mockPrisma.tenantMandate.create).toHaveBeenCalledWith(
@@ -139,8 +163,7 @@ describe('MandatesService (Rent Autopay Mandates & WhatsApp Invite)', () => {
           tenantId,
           rentAmount: 2500000,
           billingDay: 5,
-          status: 'CREATED',
-          collectionMode: 'AUTOPAY',
+          cashfreeOwnerBasisPoints: 9700,
         }),
       }),
     );
@@ -166,7 +189,7 @@ describe('MandatesService (Rent Autopay Mandates & WhatsApp Invite)', () => {
         orgId,
         userId,
       ),
-    ).rejects.toThrow('An active or pending mandate already exists');
+    ).rejects.toThrow('already has an active or pending mandate');
   });
 
   it('should cancel mandate and set collectionMode to MANUAL_COLLECTION', async () => {

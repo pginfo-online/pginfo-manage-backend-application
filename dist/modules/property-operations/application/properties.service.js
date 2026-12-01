@@ -11,6 +11,7 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
 var PropertiesService_1;
+import { invalidatePropertyLists, propertyListRevisionKey, } from './property-list-cache.js';
 import { Injectable, Logger, Inject, Optional } from '@nestjs/common';
 import { PrismaService } from '../../../platform/database/index.js';
 import { NotFoundError, ConflictError } from '../../../common/errors/index.js';
@@ -27,7 +28,7 @@ let PropertiesService = PropertiesService_1 = class PropertiesService {
         this.redis = redis;
     }
     async getCached(key) {
-        if (!this.redis)
+        if (this.redis?.status !== 'ready')
             return null;
         try {
             const data = await this.redis.get(key);
@@ -38,7 +39,7 @@ let PropertiesService = PropertiesService_1 = class PropertiesService {
         }
     }
     async setCached(key, data, ttlSeconds = 60) {
-        if (!this.redis)
+        if (this.redis?.status !== 'ready')
             return;
         try {
             await this.redis.set(key, JSON.stringify(data), 'EX', ttlSeconds);
@@ -48,13 +49,10 @@ let PropertiesService = PropertiesService_1 = class PropertiesService {
         }
     }
     async invalidatePropertyCache(orgId) {
-        if (!this.redis)
+        if (this.redis?.status !== 'ready')
             return;
         try {
-            const keys = await this.redis.keys(`org:properties:${orgId}*`);
-            if (keys.length > 0) {
-                await this.redis.del(...keys);
-            }
+            await invalidatePropertyLists(this.redis, orgId);
         }
         catch (err) {
             this.logger.warn(`Redis invalidation error: ${err.message}`);
@@ -96,7 +94,10 @@ let PropertiesService = PropertiesService_1 = class PropertiesService {
         return property;
     }
     async findAll(orgId, query) {
-        const cacheKey = `org:properties:${orgId}:${JSON.stringify(query || {})}`;
+        const revision = this.redis?.status === 'ready'
+            ? await this.redis.get(propertyListRevisionKey(orgId)).catch(() => null)
+            : null;
+        const cacheKey = `org:properties:${orgId}:${revision ?? 'initial'}:${JSON.stringify(query || {})}`;
         const cached = await this.getCached(cacheKey);
         if (cached) {
             return cached;
@@ -117,6 +118,32 @@ let PropertiesService = PropertiesService_1 = class PropertiesService {
                 }
                 : {}),
         };
+        if (query.view === 'selector') {
+            const [total, rows] = await Promise.all([
+                this.prisma.property.count({ where }),
+                this.prisma.property.findMany({
+                    where,
+                    select: {
+                        id: true,
+                        name: true,
+                        city: true,
+                        type: true,
+                        _count: {
+                            select: { rooms: { where: { status: { not: 'ARCHIVED' } } } },
+                        },
+                    },
+                    orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+                    skip: (query.page - 1) * query.limit,
+                    take: query.limit,
+                }),
+            ]);
+            const result = buildOffsetResponse(rows.map(({ _count, ...property }) => ({
+                ...property,
+                roomCount: _count.rooms,
+            })), total, query.page, query.limit);
+            await this.setCached(cacheKey, result, 60);
+            return result;
+        }
         const [total, properties] = await Promise.all([
             this.prisma.property.count({ where }),
             this.prisma.property.findMany({

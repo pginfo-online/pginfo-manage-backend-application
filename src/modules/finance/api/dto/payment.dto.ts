@@ -14,7 +14,7 @@ export const recordPaymentSchema = z.object({
   mode: z
     .nativeEnum(PaymentMode)
     .refine(
-      (m) => m !== 'RAZORPAY',
+      (m) => m !== 'RAZORPAY' && m !== 'CASHFREE',
       'Use the verified gateway flow for online payments',
     ),
   collectionDate: calendarDateSchema
@@ -28,35 +28,24 @@ export const recordPaymentSchema = z.object({
 
 export type RecordPaymentDto = z.infer<typeof recordPaymentSchema>;
 
-export const createRazorpayOrderSchema = z.object({
-  residentId: z.string().uuid(),
-  billingRecordId: z.string().uuid().optional(),
-  amount: z.coerce.number().int().positive('Amount in paise').max(2147483647),
-});
-
-export type CreateRazorpayOrderDto = z.infer<typeof createRazorpayOrderSchema>;
-
-export const verifyRazorpayPaymentSchema = z.object({
-  paymentId: z.string().uuid(),
-  razorpayOrderId: z.string().regex(/^order_[A-Za-z0-9]+$/),
-  razorpayPaymentId: z.string().regex(/^pay_[A-Za-z0-9]+$/),
-  razorpaySignature: z.string().regex(/^[a-fA-F0-9]{64}$/),
-});
-
-export type VerifyRazorpayPaymentDto = z.infer<
-  typeof verifyRazorpayPaymentSchema
->;
-
-export const queryPaymentsSchema = z.object({
-  startDate: moneyDate.optional(),
-  endDate: moneyDate.optional(),
-  residentId: z.string().uuid().optional(),
-  propertyId: z.string().uuid().optional(),
-  status: z.nativeEnum(PaymentStatus).optional(),
-  mode: z.nativeEnum(PaymentMode).optional(),
-  search: z.string().trim().max(100).optional(),
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
-});
+export const queryPaymentsSchema = z
+  .object({
+    startDate: moneyDate.optional(),
+    endDate: moneyDate.optional(),
+    residentId: z.string().uuid().optional(),
+    propertyId: z.string().uuid().optional(),
+    status: z.nativeEnum(PaymentStatus).optional(),
+    mode: z.nativeEnum(PaymentMode).optional(),
+    search: z.string().trim().max(100).optional(),
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+  })
+  .refine(
+    ({ startDate, endDate }) => !startDate || !endDate || startDate <= endDate,
+    {
+      path: ['endDate'],
+      message: 'End date must be on or after the start date',
+    },
+  );
 
 export type QueryPaymentsDto = z.infer<typeof queryPaymentsSchema>;

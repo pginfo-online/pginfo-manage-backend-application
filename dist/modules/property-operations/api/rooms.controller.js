@@ -28,6 +28,9 @@ let RoomsController = class RoomsController {
     async findRooms(propertyId, orgId) {
         return this.roomsService.findAll(propertyId, orgId);
     }
+    async floors(propertyId, orgId) {
+        return this.roomsService.floors(propertyId, orgId);
+    }
     async findRoomsPage(propertyId, query, orgId) {
         return this.roomsService.findAll(propertyId, orgId, query);
     }
@@ -83,6 +86,14 @@ __decorate([
     __metadata("design:paramtypes", [String, String]),
     __metadata("design:returntype", Promise)
 ], RoomsController.prototype, "findRooms", null);
+__decorate([
+    Get('properties/:propertyId/room-floors'),
+    __param(0, Param('propertyId', new ParseUUIDPipe())),
+    __param(1, CurrentOrgId()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String]),
+    __metadata("design:returntype", Promise)
+], RoomsController.prototype, "floors", null);
 __decorate([
     Get('properties/:propertyId/rooms-page'),
     ApiOperation({ summary: 'Search and page rooms in a property' }),

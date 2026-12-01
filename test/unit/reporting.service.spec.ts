@@ -182,6 +182,7 @@ describe('DashboardService & ExportService', () => {
         { dimension: 'Total', label: 'Period', amount: 500000n },
       ])
       .mockResolvedValueOnce([{ recent: 1n, week: 0n, older: 0n }])
+      .mockResolvedValueOnce([{ propertyId: 'p1', active: 1, notice: 0, missingId: 1, missingAgreement: 1, missingEmail: 1 }])
       .mockResolvedValueOnce([{ propertyId: 'p1', amount: 500000n }]);
 
     mockPrisma.property.findMany.mockResolvedValue([

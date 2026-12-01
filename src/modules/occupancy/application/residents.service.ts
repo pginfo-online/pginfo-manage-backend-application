@@ -47,23 +47,11 @@ export class ResidentsService {
     orgId: string,
     userId: string,
   ) {
-    const [property, room, bed] = await Promise.all([
+    const [property, bed] = await Promise.all([
       this.prisma.property.findFirst({
         where: { id: dto.propertyId, organizationId: orgId },
         select: { id: true, timezone: true, rentDueDay: true },
       }),
-      dto.roomId
-        ? this.prisma.room.findFirst({
-            where: {
-              id: dto.roomId,
-              propertyId: dto.propertyId,
-              organizationId: orgId,
-              status: { not: 'ARCHIVED' },
-              isDisabledForRent: false,
-            },
-            select: { id: true },
-          })
-        : Promise.resolve(null),
       dto.bedId
         ? this.prisma.bed.findFirst({
             where: {
@@ -93,7 +81,6 @@ export class ResidentsService {
       throw new NotFoundError('Property', dto.propertyId);
     }
 
-    if (dto.roomId && !room) throw new NotFoundError('Room', dto.roomId);
     if (dto.bedId && !bed) throw new NotFoundError('Bed', dto.bedId);
     if (bed && bed.roomId !== dto.roomId) {
       throw new ConflictError(
@@ -123,12 +110,49 @@ export class ResidentsService {
         : 'ACTIVE';
 
     return this.prisma.$transaction(async (tx) => {
+      let reservedForBooking = false;
+      if (dto.bookingId) {
+        const booking = await tx.booking.findFirst({
+          where: { id: dto.bookingId, organizationId: orgId, propertyId: dto.propertyId, status: 'CONFIRMED' },
+          select: { roomId: true, bedId: true },
+        });
+        if (!booking || (booking.roomId && dto.roomId !== booking.roomId) ||
+            (booking.bedId && dto.bedId !== booking.bedId)) {
+          throw new ConflictError('The reservation or its allocation has changed');
+        }
+        const consumed = await tx.booking.updateMany({
+          where: { id: dto.bookingId, organizationId: orgId, status: 'CONFIRMED' },
+          data: { status: 'CHECKED_IN' },
+        });
+        if (!consumed.count) throw new ConflictError('The reservation is no longer confirmed');
+        reservedForBooking = Boolean(booking.bedId);
+      }
+      if (dto.roomId) {
+        await tx.$queryRaw`SELECT id FROM rooms WHERE id = ${dto.roomId}::uuid AND organization_id = ${orgId}::uuid FOR NO KEY UPDATE`;
+        const room = await tx.room.findFirst({
+          where: {
+            id: dto.roomId,
+            propertyId: dto.propertyId,
+            organizationId: orgId,
+            status: { notIn: ['ARCHIVED', 'UNDER_MAINTENANCE'] },
+            isDisabledForRent: false,
+          },
+          select: { id: true },
+        });
+        if (!room)
+          throw new ConflictError('The selected room is no longer available');
+      }
       if (dto.bedId) {
         const claimed = await tx.bed.updateMany({
           where: {
             id: dto.bedId,
             organizationId: orgId,
-            status: 'AVAILABLE',
+            status: reservedForBooking ? 'RESERVED' : 'AVAILABLE',
+            room: {
+              id: dto.roomId,
+              isDisabledForRent: false,
+              status: { not: 'ARCHIVED' },
+            },
             isDisabledForRent: false,
           },
           data: {
@@ -352,6 +376,7 @@ export class ResidentsService {
 
     const where: Prisma.ResidentWhereInput = {
       organizationId: orgId,
+      roomId: query.roomId,
       ...(query.propertyId ? { propertyId: query.propertyId } : {}),
       ...statusFilter,
       ...kycFilter,
@@ -376,7 +401,11 @@ export class ResidentsService {
           : query.sortBy === 'rent'
             ? [{ monthlyRent: dir }, { id: 'asc' }]
             : query.sortBy === 'checkOutDate'
-              ? [{ expectedVacatingDate: dir }, { moveOutDate: dir }, { id: 'asc' }]
+              ? [
+                  { expectedVacatingDate: dir },
+                  { moveOutDate: dir },
+                  { id: 'asc' },
+                ]
               : query.sortBy === 'status'
                 ? [{ status: dir }, { id: 'asc' }]
                 : [{ createdAt: dir }, { id: 'desc' }];
@@ -609,12 +638,15 @@ export class ResidentsService {
     }
 
     return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM residents WHERE id = ${residentId}::uuid AND organization_id = ${orgId}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM rooms WHERE id IN (${dto.roomId}::uuid, ${oldRoomId}::uuid) AND organization_id = ${orgId}::uuid ORDER BY id FOR NO KEY UPDATE`;
       const room = await tx.room.findFirst({
         where: {
           id: dto.roomId,
           organizationId: orgId,
           propertyId,
-          status: { not: 'ARCHIVED' },
+          isDisabledForRent: false,
+          status: { notIn: ['ARCHIVED', 'UNDER_MAINTENANCE'] },
         },
         select: { id: true },
       });
@@ -658,6 +690,7 @@ export class ResidentsService {
             id: dto.bedId,
             roomId: room.id,
             organizationId: orgId,
+            isDisabledForRent: false,
             status: 'AVAILABLE',
           },
           data: { status: 'OCCUPIED' },
@@ -771,6 +804,50 @@ export class ResidentsService {
     }
 
     return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM residents WHERE id IN (${r1.id}::uuid, ${r2.id}::uuid) ORDER BY id FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM rooms WHERE id IN (${r1.roomId}::uuid, ${r2.roomId}::uuid) ORDER BY id FOR NO KEY UPDATE`;
+      await tx.$queryRaw`SELECT id FROM beds WHERE id IN (${r1.bedId}::uuid, ${r2.bedId}::uuid) ORDER BY id FOR NO KEY UPDATE`;
+      const eligible = await tx.bed.count({
+        where: {
+          id: { in: [r1.bedId!, r2.bedId!] },
+          organizationId: orgId,
+          status: 'OCCUPIED',
+          isDisabledForRent: false,
+          room: {
+            isDisabledForRent: false,
+            status: { notIn: ['ARCHIVED', 'UNDER_MAINTENANCE'] },
+          },
+        },
+      });
+      if (eligible !== 2)
+        throw new ConflictError('Both beds must be available for swapping');
+      if (r1.propertyId !== r2.propertyId) {
+        await this.requireAutopayCancelled(
+          tx,
+          orgId,
+          r1.id,
+          'changing property',
+        );
+        await this.requireAutopayCancelled(
+          tx,
+          orgId,
+          r2.id,
+          'changing property',
+        );
+      }
+      // Release both unique bed references inside the transaction before exchanging them.
+      const released = await tx.resident.updateMany({
+        where: {
+          organizationId: orgId,
+          OR: [
+            { id: r1.id, bedId: r1.bedId, version: r1.version },
+            { id: r2.id, bedId: r2.bedId, version: r2.version },
+          ],
+        },
+        data: { bedId: null },
+      });
+      if (released.count !== 2)
+        throw new ConflictError('Tenant allocation has changed');
       const now = new Date();
 
       // Close previous records
@@ -788,7 +865,7 @@ export class ResidentsService {
           {
             organizationId: orgId,
             residentId: r1.id,
-            propertyId: r1.propertyId,
+            propertyId: r2.propertyId,
             roomId: r2.roomId!,
             bedId: r2.bedId!,
             monthlyRent: r1.monthlyRent,
@@ -798,7 +875,7 @@ export class ResidentsService {
           {
             organizationId: orgId,
             residentId: r2.id,
-            propertyId: r2.propertyId,
+            propertyId: r1.propertyId,
             roomId: r1.roomId!,
             bedId: r1.bedId!,
             monthlyRent: r2.monthlyRent,
@@ -812,6 +889,7 @@ export class ResidentsService {
       await tx.resident.update({
         where: { id: r1.id },
         data: {
+          propertyId: r2.propertyId,
           roomId: r2.roomId,
           bedId: r2.bedId,
           version: { increment: 1 },
@@ -821,6 +899,7 @@ export class ResidentsService {
       await tx.resident.update({
         where: { id: r2.id },
         data: {
+          propertyId: r1.propertyId,
           roomId: r1.roomId,
           bedId: r1.bedId,
           version: { increment: 1 },

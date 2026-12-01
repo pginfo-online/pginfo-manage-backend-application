@@ -66,7 +66,7 @@ export class ExportService {
       p.resident.property?.name ?? '',
       Monetary.toRupees(p.amount - (p.gatewayRefundedAmount ?? 0)),
       p.mode,
-      p.razorpayPaymentId ?? p.reference ?? '',
+      p.cashfreePaymentId ?? p.razorpayPaymentId ?? p.reference ?? '',
     ]);
 
     return this.toCsv(headers, rows);

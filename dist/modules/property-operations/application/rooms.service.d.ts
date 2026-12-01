@@ -8,13 +8,14 @@ export declare class RoomsService {
     constructor(prisma: PrismaService, redis?: Redis | undefined);
     private getCached;
     private setCached;
-    invalidateRoomCache(propertyId: string): Promise<void>;
+    invalidateRoomCache(propertyId: string, orgId: string): Promise<void>;
     private logAudit;
     create(propertyId: string, dto: CreateRoomDto, orgId: string, userId: string): Promise<{
         beds: {
             id: string;
             status: import("@prisma/client").$Enums.BedStatus;
             rentAmount: number | null;
+            isDisabledForRent: boolean;
             bedNumber: string;
         }[];
     } & {
@@ -43,7 +44,72 @@ export declare class RoomsService {
         images: string[];
         isVerified: boolean;
     }>;
-    findAll(propertyId: string, orgId: string, query?: QueryRoomsDto): Promise<any>;
+    floors(propertyId: string, organizationId: string): Promise<string[]>;
+    findAll(propertyId: string, orgId: string, query?: QueryRoomsDto): Promise<({
+        beds: {
+            id: string;
+            status: import("@prisma/client").$Enums.BedStatus;
+            isDisabledForRent: boolean;
+            bedNumber: string;
+        }[];
+    } & {
+        id: string;
+        status: import("@prisma/client").$Enums.RoomStatus;
+        createdAt: Date;
+        updatedAt: Date;
+        organizationId: string;
+        description: string | null;
+        amenities: string[];
+        propertyId: string;
+        roomNumber: string;
+        floor: string;
+        sharingType: import("@prisma/client").$Enums.SharingType;
+        rentAmount: number;
+        availableFrom: Date | null;
+        unitType: string;
+        gender: string;
+        remarks: string | null;
+        lockInPeriod: string | null;
+        dailyStayMinPaise: number | null;
+        dailyStayMaxPaise: number | null;
+        areaSqft: number | null;
+        isDisabledForRent: boolean;
+        isPublished: boolean;
+        images: string[];
+        isVerified: boolean;
+    })[] | import("../../../common/pagination/index.js").PaginatedResponse<{
+        beds: {
+            id: string;
+            status: import("@prisma/client").$Enums.BedStatus;
+            isDisabledForRent: boolean;
+            bedNumber: string;
+        }[];
+    } & {
+        id: string;
+        status: import("@prisma/client").$Enums.RoomStatus;
+        createdAt: Date;
+        updatedAt: Date;
+        organizationId: string;
+        description: string | null;
+        amenities: string[];
+        propertyId: string;
+        roomNumber: string;
+        floor: string;
+        sharingType: import("@prisma/client").$Enums.SharingType;
+        rentAmount: number;
+        availableFrom: Date | null;
+        unitType: string;
+        gender: string;
+        remarks: string | null;
+        lockInPeriod: string | null;
+        dailyStayMinPaise: number | null;
+        dailyStayMaxPaise: number | null;
+        areaSqft: number | null;
+        isDisabledForRent: boolean;
+        isPublished: boolean;
+        images: string[];
+        isVerified: boolean;
+    }>>;
     findById(id: string, orgId: string): Promise<{
         property: {
             id: string;
@@ -110,6 +176,7 @@ export declare class RoomsService {
         beds: {
             id: string;
             status: import("@prisma/client").$Enums.BedStatus;
+            isDisabledForRent: boolean;
             bedNumber: string;
         }[];
     } & {
@@ -174,6 +241,7 @@ export declare class RoomsService {
         beds: {
             id: string;
             status: import("@prisma/client").$Enums.BedStatus;
+            isDisabledForRent: boolean;
             bedNumber: string;
         }[];
     } & {
@@ -206,6 +274,7 @@ export declare class RoomsService {
         beds: {
             id: string;
             status: import("@prisma/client").$Enums.BedStatus;
+            isDisabledForRent: boolean;
             bedNumber: string;
         }[];
     } & {

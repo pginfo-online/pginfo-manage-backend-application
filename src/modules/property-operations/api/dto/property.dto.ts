@@ -38,6 +38,7 @@ export const updatePropertySchema = createPropertySchema.partial().extend({
 export type UpdatePropertyDto = z.infer<typeof updatePropertySchema>;
 
 export const queryPropertiesSchema = z.object({
+  view: z.literal('selector').optional(),
   search: z.string().optional(),
   status: z.nativeEnum(PropertyStatus).optional(),
   type: z.nativeEnum(PropertyType).optional(),

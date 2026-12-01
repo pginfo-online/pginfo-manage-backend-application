@@ -11,6 +11,8 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
 var BillingProcessor_1;
+import { CashfreeAutopayService } from '../modules/finance/application/cashfree-autopay.service.js';
+import { CashfreeRentService } from '../modules/finance/application/cashfree-rent.service.js';
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { BillingService } from '../modules/finance/application/billing.service.js';
@@ -20,15 +22,21 @@ export const BILLING_QUEUE = 'billing-queue';
 let BillingProcessor = BillingProcessor_1 = class BillingProcessor extends WorkerHost {
     billingService;
     prisma;
+    cashfreeRent;
+    cashfreeAutopay;
     queue;
     logger = new Logger(BillingProcessor_1.name);
-    constructor(billingService, prisma, queue) {
+    constructor(billingService, prisma, cashfreeRent, cashfreeAutopay, queue) {
         super();
         this.billingService = billingService;
         this.prisma = prisma;
+        this.cashfreeRent = cashfreeRent;
+        this.cashfreeAutopay = cashfreeAutopay;
         this.queue = queue;
     }
     async onApplicationBootstrap() {
+        await this.queue.upsertJobScheduler('cashfree-autopay', { every: 60 * 60_000 }, { name: 'schedule-cashfree-charges' });
+        await this.queue.upsertJobScheduler('cashfree-rent-reconciliation', { every: 5 * 60_000 }, { name: 'reconcile-cashfree' });
         await this.queue.upsertJobScheduler('property-rent-daily', { pattern: '15 0 * * *', tz: 'Asia/Kolkata' }, { name: 'schedule-property-rent' });
     }
     async enqueuePropertyDues(runAt) {
@@ -65,6 +73,10 @@ let BillingProcessor = BillingProcessor_1 = class BillingProcessor extends Worke
     async process(job) {
         this.logger.log(`Processing background billing job: ${job.name} (ID: ${job.id})`);
         switch (job.name) {
+            case 'schedule-cashfree-charges':
+                return this.cashfreeAutopay.run();
+            case 'reconcile-cashfree':
+                return this.cashfreeRent.reconcileBatch();
             case 'schedule-property-rent':
                 return this.enqueuePropertyDues(new Date());
             case 'generate-monthly-dues': {
@@ -129,9 +141,11 @@ let BillingProcessor = BillingProcessor_1 = class BillingProcessor extends Worke
 };
 BillingProcessor = BillingProcessor_1 = __decorate([
     Processor(BILLING_QUEUE),
-    __param(2, InjectQueue(BILLING_QUEUE)),
+    __param(4, InjectQueue(BILLING_QUEUE)),
     __metadata("design:paramtypes", [BillingService,
-        PrismaService, Function])
+        PrismaService,
+        CashfreeRentService,
+        CashfreeAutopayService, Function])
 ], BillingProcessor);
 export { BillingProcessor };
 //# sourceMappingURL=billing.processor.js.map

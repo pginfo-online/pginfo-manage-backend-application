@@ -1,3 +1,7 @@
+import {
+  invalidatePropertyLists,
+  propertyListRevisionKey,
+} from './property-list-cache.js';
 import { Injectable, Logger, Inject, Optional } from '@nestjs/common';
 import { PrismaService } from '../../../platform/database/index.js';
 import { NotFoundError, ConflictError } from '../../../common/errors/index.js';
@@ -22,7 +26,7 @@ export class PropertiesService {
   ) {}
 
   private async getCached<T>(key: string): Promise<T | null> {
-    if (!this.redis) return null;
+    if (this.redis?.status !== 'ready') return null;
     try {
       const data = await this.redis.get(key);
       return data ? (JSON.parse(data) as T) : null;
@@ -36,7 +40,7 @@ export class PropertiesService {
     data: any,
     ttlSeconds = 60,
   ): Promise<void> {
-    if (!this.redis) return;
+    if (this.redis?.status !== 'ready') return;
     try {
       await this.redis.set(key, JSON.stringify(data), 'EX', ttlSeconds);
     } catch (err: any) {
@@ -45,12 +49,9 @@ export class PropertiesService {
   }
 
   async invalidatePropertyCache(orgId: string): Promise<void> {
-    if (!this.redis) return;
+    if (this.redis?.status !== 'ready') return;
     try {
-      const keys = await this.redis.keys(`org:properties:${orgId}*`);
-      if (keys.length > 0) {
-        await this.redis.del(...keys);
-      }
+      await invalidatePropertyLists(this.redis, orgId);
     } catch (err: any) {
       this.logger.warn(`Redis invalidation error: ${err.message}`);
     }
@@ -118,7 +119,11 @@ export class PropertiesService {
    * Lists all properties in an organization with filters and pagination.
    */
   async findAll(orgId: string, query: QueryPropertiesDto) {
-    const cacheKey = `org:properties:${orgId}:${JSON.stringify(query || {})}`;
+    const revision =
+      this.redis?.status === 'ready'
+        ? await this.redis.get(propertyListRevisionKey(orgId)).catch(() => null)
+        : null;
+    const cacheKey = `org:properties:${orgId}:${revision ?? 'initial'}:${JSON.stringify(query || {})}`;
     const cached = await this.getCached<any>(cacheKey);
     if (cached) {
       return cached;
@@ -140,6 +145,38 @@ export class PropertiesService {
           }
         : {}),
     };
+
+    if (query.view === 'selector') {
+      const [total, rows] = await Promise.all([
+        this.prisma.property.count({ where }),
+        this.prisma.property.findMany({
+          where,
+          select: {
+            id: true,
+            name: true,
+            city: true,
+            type: true,
+            _count: {
+              select: { rooms: { where: { status: { not: 'ARCHIVED' } } } },
+            },
+          },
+          orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+          skip: (query.page - 1) * query.limit,
+          take: query.limit,
+        }),
+      ]);
+      const result = buildOffsetResponse(
+        rows.map(({ _count, ...property }) => ({
+          ...property,
+          roomCount: _count.rooms,
+        })),
+        total,
+        query.page,
+        query.limit,
+      );
+      await this.setCached(cacheKey, result, 60);
+      return result;
+    }
 
     const [total, properties] = await Promise.all([
       this.prisma.property.count({ where }),

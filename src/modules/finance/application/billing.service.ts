@@ -25,6 +25,7 @@ export class BillingService {
     dto: GenerateMonthlyDuesDto,
     orgId: string,
     userId?: string,
+    residentId?: string,
   ) {
     // One INSERT ... SELECT replaces a resident scan and two round trips per
     // resident. Both unique constraints remain the concurrency authority.
@@ -52,6 +53,7 @@ export class BillingService {
           AND cycle.months_since_start % r.rental_frequency_months = 0
           AND r.organization_id=${orgId}::uuid AND r.status IN ('ACTIVE','NOTICE_PERIOD')
           ${dto.propertyId ? Prisma.sql`AND r.property_id=${dto.propertyId}::uuid` : Prisma.empty}
+          ${residentId ? Prisma.sql`AND r.id=${residentId}::uuid` : Prisma.empty}
       ), inserted AS (
         INSERT INTO billing_records (id,organization_id,resident_id,property_id,type,status,amount,billing_month,billing_year,due_date,period_start,period_end,description,idempotency_key,updated_at)
         SELECT gen_random_uuid(),organization_id,id,property_id,'RENT','ISSUED',monthly_rent * rental_frequency_months,${dto.billingMonth},${dto.billingYear},

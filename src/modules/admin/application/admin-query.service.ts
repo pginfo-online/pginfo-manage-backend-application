@@ -927,6 +927,7 @@ export class AdminQueryService {
             OR: [
               { reference: { contains: query.search, mode: 'insensitive' } },
               { razorpayPaymentId: { contains: query.search } },
+              { cashfreePaymentId: { contains: query.search } },
               {
                 resident: {
                   firstName: { contains: query.search, mode: 'insensitive' },
@@ -965,7 +966,9 @@ export class AdminQueryService {
           reference: true,
           proofUrl: true,
           razorpayOrderId: true,
+          cashfreeOrderId: true,
           razorpayPaymentId: true,
+          cashfreePaymentId: true,
           recordedBy: true,
           version: true,
           createdAt: true,
@@ -1009,7 +1012,9 @@ export class AdminQueryService {
         notes: true,
         proofUrl: true,
         razorpayOrderId: true,
+        cashfreeOrderId: true,
         razorpayPaymentId: true,
+        cashfreePaymentId: true,
         recordedBy: true,
         idempotencyKey: true,
         version: true,

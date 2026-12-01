@@ -1,3 +1,5 @@
+import { CashfreeAutopayService } from '../modules/finance/application/cashfree-autopay.service.js';
+import { CashfreeRentService } from '../modules/finance/application/cashfree-rent.service.js';
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger, type OnApplicationBootstrap } from '@nestjs/common';
 import type { Job, Queue } from 'bullmq';
@@ -32,6 +34,8 @@ export class BillingProcessor
   constructor(
     private readonly billingService: BillingService,
     private readonly prisma: PrismaService,
+    private readonly cashfreeRent: CashfreeRentService,
+    private readonly cashfreeAutopay: CashfreeAutopayService,
     @InjectQueue(BILLING_QUEUE)
     private readonly queue: Queue<GenerateMonthlyDuesJobData>,
   ) {
@@ -39,6 +43,16 @@ export class BillingProcessor
   }
 
   async onApplicationBootstrap() {
+    await this.queue.upsertJobScheduler(
+      'cashfree-autopay',
+      { every: 60 * 60_000 },
+      { name: 'schedule-cashfree-charges' },
+    );
+    await this.queue.upsertJobScheduler(
+      'cashfree-rent-reconciliation',
+      { every: 5 * 60_000 },
+      { name: 'reconcile-cashfree' },
+    );
     await this.queue.upsertJobScheduler(
       'property-rent-daily',
       { pattern: '15 0 * * *', tz: 'Asia/Kolkata' },
@@ -91,6 +105,10 @@ export class BillingProcessor
     );
 
     switch (job.name) {
+      case 'schedule-cashfree-charges':
+        return this.cashfreeAutopay.run();
+      case 'reconcile-cashfree':
+        return this.cashfreeRent.reconcileBatch();
       case 'schedule-property-rent':
         return this.enqueuePropertyDues(new Date());
       case 'generate-monthly-dues': {

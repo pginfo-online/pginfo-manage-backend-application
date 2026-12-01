@@ -11,6 +11,9 @@ export interface SendWhatsAppOptions {
   rentReminder?: { residentName: string; balance: string };
   templateName?: string;
   templateParams?: Record<string, string>;
+  bodyParameters?: string[];
+  templateLanguage?: string;
+  urlButtonParameter?: string;
 }
 
 export interface NotificationResult {

@@ -100,6 +100,7 @@ describe('Money payment consistency', () => {
         findFirst: vi.fn().mockResolvedValue(null),
         update: vi.fn(),
       },
+      paymentAllocation: { createMany: vi.fn() },
       rentInvoice: { updateMany: vi.fn() },
       auditLog: { create: vi.fn() },
     };
@@ -114,6 +115,16 @@ describe('Money payment consistency', () => {
     expect(db.$executeRaw.mock.calls[0][0].sql).toContain(
       'b.version=v.version',
     );
+    expect(db.paymentAllocation.createMany).toHaveBeenCalledWith({
+      data: [
+        {
+          paymentId: 'payment-1',
+          billingRecordId: billId,
+          amount: input().amount,
+          dueBeforePayment: 10000,
+        },
+      ],
+    });
     expect(db.auditLog.create).toHaveBeenCalledOnce();
   });
   it('applies an eligible discount exactly once in the same transaction', async () => {

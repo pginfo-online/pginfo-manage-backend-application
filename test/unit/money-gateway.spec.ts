@@ -28,6 +28,7 @@ describe('Money gateway safety', () => {
           .mockImplementation(({ data }) => ({ ...data, id: 'payment' })),
       },
       billingRecord: {
+        fields: { paidAmount: {} },
         aggregate: vi
           .fn()
           .mockResolvedValue({ _sum: { amount: 0, paidAmount: 0 } }),
@@ -120,80 +121,90 @@ describe('Money gateway safety', () => {
   });
 });
 
-describe('Expiring Money payment links', () => {
-  it('fails clearly when gateway or webhook configuration is missing', async () => {
-    const money = {
-      paymentContext: vi.fn().mockResolvedValue({
-        totalDues: 100,
-        bills: [{ propertyId: 'property' }],
-        resident: { property: { name: 'Fixture' } },
-      }),
-    };
+describe('Cashfree money payment links', () => {
+  it('fails when Cashfree is unconfigured without touching the ledger', async () => {
+    const money = { paymentContext: vi.fn() };
     const gateway = {
-      canCreateMoneyLinks: vi.fn().mockReturnValue(false),
-      createPaymentLink: vi.fn(),
+      isLinkConfigured: vi.fn().mockReturnValue(false),
+      createLink: vi.fn(),
     };
     const service = new MoneyLinksService(
       {} as any,
       gateway as any,
       money as any,
+      {} as any,
+      { get: vi.fn().mockReturnValue('link') } as any,
     );
     await expect(service.create('resident', 'org', 'user')).rejects.toThrow(
-      'Configure Razorpay',
+      'Cashfree rent collection is not configured',
     );
-    expect(gateway.createPaymentLink).not.toHaveBeenCalled();
+    expect(money.paymentContext).not.toHaveBeenCalled();
+    expect(gateway.createLink).not.toHaveBeenCalled();
   });
-  it('creates a durable intent and disables automatic customer notifications', async () => {
-    const intent = {
-      id: 'intent',
-      amount: 100,
-      paymentLinkExpiresAt: new Date(Date.now() + 1800000),
+
+  it('persists a single immutable split before contacting Cashfree', async () => {
+    const split = {
+      payoutAccountId: 'bank',
+      ownerAmount: 970000,
+      commissionAmount: 30000,
+      vendorId: 'vendor',
     };
     const db: any = {
-      resident: {},
       $queryRaw: vi.fn(),
       billingRecord: {
+        fields: { paidAmount: {} },
         aggregate: vi
           .fn()
-          .mockResolvedValue({ _sum: { amount: 100, paidAmount: 0 } }),
+          .mockResolvedValue({ _sum: { amount: 1000000, paidAmount: 0 } }),
       },
       payment: {
         findFirst: vi.fn().mockResolvedValue(null),
-        create: vi.fn().mockResolvedValue(intent),
-        update: vi.fn(),
+        create: vi.fn(({ data }) => ({ ...data, cashfreeSplit: split })),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       },
       auditLog: { create: vi.fn() },
     };
     db.$transaction = vi.fn((fn) => fn(db));
     const gateway = {
-      canCreateMoneyLinks: vi.fn().mockReturnValue(true),
-      createPaymentLink: vi.fn().mockResolvedValue({
-        paymentLinkId: 'plink_1',
-        shortUrl: 'https://rzp.io/i/test',
-      }),
+      isLinkConfigured: vi.fn().mockReturnValue(true),
+      createLink: vi.fn(async ({ id }) => ({
+        link_id: id,
+        link_url: 'https://payments.cashfree.com/links/test',
+        link_status: 'ACTIVE',
+        link_currency: 'INR',
+        link_amount: 10000,
+        order_splits: [{ vendor_id: 'vendor', amount: 9700 }],
+      })),
     };
     const money = {
       paymentContext: vi.fn().mockResolvedValue({
-        totalDues: 100,
+        totalDues: 1000000,
         bills: [{ propertyId: 'property' }],
-        resident: {
-          firstName: 'Fixture',
-          mobile: '9999999999',
-          property: { name: 'Fixture' },
-        },
+        resident: { firstName: 'Fixture', mobile: '9999999999' },
       }),
     };
-    const service = new MoneyLinksService(db, gateway as any, money as any);
-    expect((await service.create('resident', 'org', 'user')).paymentLink).toBe(
-      'https://rzp.io/i/test',
+    const service = new MoneyLinksService(
+      db,
+      gateway as any,
+      money as any,
+      { quote: vi.fn().mockResolvedValue(split) } as any,
+      { get: vi.fn().mockReturnValue('link') } as any,
     );
-    expect(gateway.createPaymentLink).toHaveBeenCalledWith(
+    const result = await service.create('resident', 'org', 'user');
+    expect(result.paymentLink).toBe('https://payments.cashfree.com/links/test');
+    expect(db.payment.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        notify: false,
-        requireConfigured: true,
-        referenceId: 'intent',
-        notes: expect.objectContaining({ moneyPaymentId: 'intent' }),
+        data: expect.objectContaining({
+          mode: 'CASHFREE',
+          cashfreeSplit: { create: split },
+        }),
       }),
+    );
+    expect(db.payment.create.mock.invocationCallOrder[0]).toBeLessThan(
+      gateway.createLink.mock.invocationCallOrder[0]!,
+    );
+    expect(gateway.createLink).toHaveBeenCalledWith(
+      expect.objectContaining({ id: result.paymentId, ownerAmount: 970000 }),
     );
   });
 });
@@ -245,5 +256,29 @@ describe('Authoritative Money link webhook routing', () => {
         update: expect.objectContaining({ status: 'SUCCESS', error: null }),
       }),
     );
+  });
+});
+
+describe('Rent commission policies', () => {
+  it('preserves the gross amount for percentage, fixed, and exempt rules', async () => {
+    const { calculateRentSplit } =
+      await import('../../src/modules/finance/domain/rent-commission.js');
+    expect(
+      calculateRentSplit(1000000, { type: 'PERCENTAGE', value: 300 }),
+    ).toEqual({ commissionAmount: 30000, ownerAmount: 970000 });
+    expect(
+      calculateRentSplit(10005, { type: 'PERCENTAGE', value: 1000 }),
+    ).toEqual({ commissionAmount: 1001, ownerAmount: 9004 });
+    expect(calculateRentSplit(10005, { type: 'FIXED', value: 300 })).toEqual({
+      commissionAmount: 300,
+      ownerAmount: 9705,
+    });
+    expect(calculateRentSplit(10005, { type: 'EXEMPT', value: 0 })).toEqual({
+      commissionAmount: 0,
+      ownerAmount: 10005,
+    });
+    expect(() =>
+      calculateRentSplit(10005, { type: 'FIXED', value: 10005 }),
+    ).toThrow('positive owner share');
   });
 });

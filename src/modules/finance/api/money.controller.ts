@@ -14,6 +14,7 @@ import {
 import type { Response } from 'express';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { MoneyService } from '../application/money.service.js';
+import { RentNotificationsService } from '../application/rent-notifications.service.js';
 import { MoneyLinksService } from '../application/money-links.service.js';
 import { ZodValidationPipe } from '../../../common/validation/index.js';
 import {
@@ -49,6 +50,7 @@ export class MoneyController {
   constructor(
     private readonly money: MoneyService,
     private readonly links: MoneyLinksService,
+    private readonly rentNotifications: RentNotificationsService,
   ) {}
   @Post('residents/:id/payment-link')
   createLink(
@@ -58,6 +60,16 @@ export class MoneyController {
   ) {
     return this.links.create(id, org, user);
   }
+  @Post('residents/:id/payment-link/whatsapp')
+  async sendPaymentLink(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentOrgId() org: string,
+    @CurrentUserId() user: string,
+  ) {
+    const link = await this.links.create(id, org, user);
+    return this.rentNotifications.sendLink(link, org, user);
+  }
+
   @Post('residents/:id/payment-qr')
   createQr(
     @Param('id', new ParseUUIDPipe()) id: string,

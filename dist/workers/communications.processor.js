@@ -7,21 +7,34 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
+var __param = (this && this.__param) || function (paramIndex, decorator) {
+    return function (target, key) { decorator(target, key, paramIndex); }
+};
 var CommunicationsProcessor_1;
-import { Processor, WorkerHost } from '@nestjs/bullmq';
+import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
+import { TenancyTemplatesService } from '../modules/communications/application/tenancy-templates.service.js';
 import { AnnouncementsService } from '../modules/communications/application/announcements.service.js';
 export const COMMUNICATIONS_QUEUE = 'communications-queue';
 let CommunicationsProcessor = CommunicationsProcessor_1 = class CommunicationsProcessor extends WorkerHost {
     announcementsService;
+    tenancyTemplates;
+    queue;
     logger = new Logger(CommunicationsProcessor_1.name);
-    constructor(announcementsService) {
+    constructor(announcementsService, tenancyTemplates, queue) {
         super();
         this.announcementsService = announcementsService;
+        this.tenancyTemplates = tenancyTemplates;
+        this.queue = queue;
+    }
+    async onApplicationBootstrap() {
+        await this.queue.upsertJobScheduler('whatsapp-tenancy-templates', { pattern: '0 10 * * *', tz: 'Asia/Kolkata' }, { name: 'send-tenancy-templates' });
     }
     async process(job) {
         this.logger.log(`Processing background communication job: ${job.name} (ID: ${job.id})`);
         switch (job.name) {
+            case 'send-tenancy-templates':
+                return this.tenancyTemplates.run();
             case 'send-announcement': {
                 const data = job.data;
                 return this.announcementsService.send(data.announcementId, data.organizationId, data.userId);
@@ -42,7 +55,9 @@ let CommunicationsProcessor = CommunicationsProcessor_1 = class CommunicationsPr
 };
 CommunicationsProcessor = CommunicationsProcessor_1 = __decorate([
     Processor(COMMUNICATIONS_QUEUE),
-    __metadata("design:paramtypes", [AnnouncementsService])
+    __param(2, InjectQueue(COMMUNICATIONS_QUEUE)),
+    __metadata("design:paramtypes", [AnnouncementsService,
+        TenancyTemplatesService, Function])
 ], CommunicationsProcessor);
 export { CommunicationsProcessor };
 //# sourceMappingURL=communications.processor.js.map

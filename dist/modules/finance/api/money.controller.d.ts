@@ -1,20 +1,27 @@
 import type { Response } from 'express';
 import { MoneyService } from '../application/money.service.js';
+import { RentNotificationsService } from '../application/rent-notifications.service.js';
 import { MoneyLinksService } from '../application/money-links.service.js';
 import { type MoneyQuery, type PackageInput, type OfferInput, type MoneyPayment } from './dto/money.dto.js';
 export declare class MoneyController {
     private readonly money;
     private readonly links;
-    constructor(money: MoneyService, links: MoneyLinksService);
+    private readonly rentNotifications;
+    constructor(money: MoneyService, links: MoneyLinksService, rentNotifications: RentNotificationsService);
     createLink(id: string, org: string, user: string): Promise<{
+        qrImageUrl?: string | undefined;
+        paymentId: string;
         paymentLink: string;
         amount: number;
-        expiresAt: Date | null;
+        expiresAt: Date;
     }>;
+    sendPaymentLink(id: string, org: string, user: string): Promise<import("../../communications/domain/notification.interfaces.js").NotificationResult>;
     createQr(id: string, org: string, user: string): Promise<{
-        qrImageUrl: string;
+        qrImageUrl?: string | undefined;
+        paymentId: string;
+        paymentLink: string;
         amount: number;
-        expiresAt: Date | null;
+        expiresAt: Date;
     }>;
     properties(org: string, q: MoneyQuery): Promise<import("../../../common/pagination/index.js").PaginatedResponse<{
         id: string;
@@ -37,9 +44,9 @@ export declare class MoneyController {
         description: string;
         version: number;
         amount: number;
-        billing: string;
         propertyType: import("@prisma/client").$Enums.PropertyType;
         category: string;
+        billing: string;
     }>>;
     createPackage(org: string, user: string, dto: PackageInput): Promise<{
         id: string;
@@ -51,9 +58,9 @@ export declare class MoneyController {
         description: string;
         version: number;
         amount: number;
-        billing: string;
         propertyType: import("@prisma/client").$Enums.PropertyType;
         category: string;
+        billing: string;
     }>;
     updatePackage(id: string, org: string, user: string, dto: PackageInput): Promise<{
         id: string;
@@ -65,9 +72,9 @@ export declare class MoneyController {
         description: string;
         version: number;
         amount: number;
-        billing: string;
         propertyType: import("@prisma/client").$Enums.PropertyType;
         category: string;
+        billing: string;
     }>;
     dues(org: string, q: MoneyQuery): Promise<import("../../../common/pagination/index.js").PaginatedResponse<string | number | boolean | import("@prisma/client/runtime/library").JsonObject | import("@prisma/client/runtime/library").JsonArray | null>>;
     summary(org: string, q: MoneyQuery): Promise<{
@@ -209,6 +216,12 @@ export declare class MoneyController {
             paymentLinkId: string | null;
             paymentLinkUrl: string | null;
             paymentLinkExpiresAt: Date | null;
+            cashfreeOrderId: string | null;
+            cashfreeMandateId: string | null;
+            cashfreeChargeDate: Date | null;
+            cashfreeChargeSentAt: Date | null;
+            cashfreeConfirmationAt: Date | null;
+            cashfreePaymentId: string | null;
             gatewayQrId: string | null;
             capturedAt: Date | null;
             capturePropertyId: string | null;
@@ -241,6 +254,12 @@ export declare class MoneyController {
             paymentLinkId: string | null;
             paymentLinkUrl: string | null;
             paymentLinkExpiresAt: Date | null;
+            cashfreeOrderId: string | null;
+            cashfreeMandateId: string | null;
+            cashfreeChargeDate: Date | null;
+            cashfreeChargeSentAt: Date | null;
+            cashfreeConfirmationAt: Date | null;
+            cashfreePaymentId: string | null;
             gatewayQrId: string | null;
             capturedAt: Date | null;
             capturePropertyId: string | null;

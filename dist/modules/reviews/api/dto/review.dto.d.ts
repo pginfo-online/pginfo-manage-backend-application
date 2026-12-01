@@ -128,8 +128,8 @@ export declare const submitResponseSchema: z.ZodObject<{
     }>>;
     comments: z.ZodOptional<z.ZodString>;
 }, "strip", z.ZodTypeAny, {
-    residentName: string;
     surveyId: string;
+    residentName: string;
     score: number;
     propertyId?: string | undefined;
     roomNumber?: string | undefined;
@@ -142,8 +142,8 @@ export declare const submitResponseSchema: z.ZodObject<{
         maintenance?: number | undefined;
     } | undefined;
 }, {
-    residentName: string;
     surveyId: string;
+    residentName: string;
     score: number;
     propertyId?: string | undefined;
     roomNumber?: string | undefined;

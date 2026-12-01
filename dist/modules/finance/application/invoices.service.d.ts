@@ -22,12 +22,12 @@ export declare class InvoicesService {
         mandate: {
             landlordPayoutAccount: {
                 businessName: string;
-                beneficiaryName: string;
                 razorpayAccountId: string;
+                beneficiaryName: string;
             } | null;
             id: string;
             status: import("@prisma/client").$Enums.MandateStatus;
-            razorpaySubscriptionId: string;
+            razorpaySubscriptionId: string | null;
             mandateChannel: import("@prisma/client").$Enums.MandateChannel;
         } | null;
     } & {

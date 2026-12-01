@@ -1,11 +1,10 @@
-import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../platform/database/index.js';
 import { RazorpayAdapter } from '../infrastructure/razorpay.adapter.js';
 import {
   NotFoundError,
   UnauthorizedError,
   ConflictError,
-  ValidationError,
 } from '../../../common/errors/index.js';
 import { buildOffsetResponse } from '../../../common/pagination/index.js';
 import { dateKeyInTimeZone } from '../../../common/time/property-date.js';
@@ -13,8 +12,6 @@ import { paymentPropertyScope } from '../domain/collection-lines.js';
 import { Monetary } from '../domain/monetary.js';
 import type {
   RecordPaymentDto,
-  CreateRazorpayOrderDto,
-  VerifyRazorpayPaymentDto,
   QueryPaymentsDto,
 } from '../api/dto/payment.dto.js';
 import { Prisma } from '@prisma/client';
@@ -96,168 +93,6 @@ export class PaymentsService {
   }
 
   /**
-   * Creates a Razorpay payment order on the server.
-   */
-  async createRazorpayOrder(
-    dto: CreateRazorpayOrderDto,
-    orgId: string,
-    userId: string,
-  ) {
-    const resident = await this.prisma.resident.findFirst({
-      where: { id: dto.residentId, organizationId: orgId },
-    });
-
-    if (!resident) {
-      throw new NotFoundError('Resident', dto.residentId);
-    }
-    if (!this.razorpayAdapter.canCreateMoneyLinks())
-      throw new ServiceUnavailableException(
-        'Razorpay collection is unavailable',
-      );
-    const balances = await this.prisma.billingRecord.groupBy({
-      by: ['propertyId'],
-      where: {
-        residentId: resident.id,
-        organizationId: orgId,
-        id: dto.billingRecordId,
-        status: { in: ['ISSUED', 'DUE', 'PARTIALLY_PAID', 'OVERDUE'] },
-      },
-      _sum: { amount: true, paidAmount: true },
-    });
-    const payable = balances.filter(
-      (row) => (row._sum.amount ?? 0) > (row._sum.paidAmount ?? 0),
-    );
-    if (payable.length !== 1)
-      throw new ValidationError('Choose one property with outstanding dues');
-    const [balance] = payable;
-    if (
-      dto.amount >
-      (balance!._sum.amount ?? 0) - (balance!._sum.paidAmount ?? 0)
-    )
-      throw new ConflictError('Order amount exceeds current dues');
-    const payment = await this.prisma.payment.create({
-      data: {
-        organizationId: orgId,
-        residentId: resident.id,
-        billingRecordId: dto.billingRecordId,
-        amount: dto.amount,
-        status: 'PENDING',
-        mode: 'RAZORPAY',
-        notes: 'Razorpay Checkout',
-        collectionDate: new Date(),
-        capturePropertyId: balance!.propertyId,
-        recordedBy: userId,
-      },
-    });
-    // The provider's order receipt can recover an intent whose creation response was lost.
-    const order = await this.razorpayAdapter.createOrder(
-      dto.amount,
-      payment.id,
-      {
-        residentId: resident.id,
-        organizationId: orgId,
-        moneyPaymentId: payment.id,
-      },
-    );
-    if (
-      order.amount !== dto.amount ||
-      order.currency !== 'INR' ||
-      order.receipt !== payment.id
-    )
-      throw new ServiceUnavailableException(
-        'Razorpay returned an unexpected payment order',
-      );
-    await this.prisma.payment.update({
-      where: { id: payment.id },
-      data: { razorpayOrderId: order.orderId },
-    });
-
-    return {
-      paymentId: payment.id,
-      razorpayOrderId: order.orderId,
-      amountPaise: dto.amount,
-      amountRupees: Monetary.toRupees(dto.amount),
-      currency: 'INR',
-    };
-  }
-
-  /**
-   * Cryptographically verifies Razorpay payment signature and confirms payment.
-   */
-  async verifyRazorpayPayment(
-    dto: VerifyRazorpayPaymentDto,
-    orgId: string,
-    userId: string,
-  ) {
-    const payment = await this.prisma.payment.findFirst({
-      where: { id: dto.paymentId, organizationId: orgId },
-      include: { resident: { include: { property: true } } },
-    });
-
-    if (!payment) {
-      throw new NotFoundError('Payment', dto.paymentId);
-    }
-
-    if (payment.razorpayOrderId !== dto.razorpayOrderId)
-      throw new UnauthorizedError(
-        'Payment does not belong to this gateway order',
-      );
-
-    const isSignatureValid = this.razorpayAdapter.verifyPaymentSignature(
-      dto.razorpayOrderId,
-      dto.razorpayPaymentId,
-      dto.razorpaySignature,
-    );
-
-    if (!isSignatureValid)
-      throw new UnauthorizedError('Invalid payment signature');
-    if (payment.status === 'CONFIRMED') {
-      if (payment.razorpayPaymentId !== dto.razorpayPaymentId)
-        throw new ConflictError(
-          'Payment already confirmed with a different gateway reference',
-        );
-      return this.getReceipt(payment.id, orgId);
-    }
-
-    const captured = await this.razorpayAdapter.fetchPayment(
-      dto.razorpayPaymentId,
-    );
-    if (
-      captured.order_id !== payment.razorpayOrderId ||
-      captured.amount !== payment.amount ||
-      captured.currency !== 'INR'
-    )
-      throw new UnauthorizedError(
-        'Gateway payment does not match the stored order',
-      );
-    if (captured.status !== 'captured')
-      throw new ConflictError(
-        'Payment is awaiting capture; its status will update automatically',
-      );
-    const result = await this.captureOnlinePayment({
-      orderId: captured.order_id,
-      gatewayPaymentId: captured.id,
-      amount: captured.amount,
-      currency: captured.currency,
-    });
-    if (result?.status === 'DISPUTED')
-      throw new ConflictError(
-        'Payment received; the balance changed and requires reconciliation',
-      );
-    await this.prisma.auditLog.create({
-      data: {
-        organizationId: orgId,
-        userId,
-        action: 'payment.razorpay_verified',
-        entityType: 'Payment',
-        entityId: payment.id,
-        metadata: { razorpayPaymentId: captured.id, amount: captured.amount },
-      },
-    });
-    return this.getReceipt(payment.id, orgId);
-  }
-
-  /**
    * Allocates payment amount to either targeted billing record or across unpaid bills FIFO.
    */
   private async allocatePayment(
@@ -266,7 +101,8 @@ export class PaymentsService {
     amount: number,
     targetBillingRecordId?: string | null,
     paymentId?: string,
-    collectionType: 'MANUAL_COLLECTION' | 'FALLBACK_LINK' = 'MANUAL_COLLECTION',
+    collectionType:
+      'MANUAL_COLLECTION' | 'FALLBACK_LINK' | 'AUTOPAY' = 'MANUAL_COLLECTION',
     paidAt = new Date(),
     propertyId?: string | null,
   ) {
@@ -294,6 +130,7 @@ export class PaymentsService {
       paymentId: string;
       billingRecordId: string;
       amount: number;
+      dueBeforePayment: number;
     }[] = [];
     const settled: string[] = [];
     for (const bill of records) {
@@ -314,6 +151,7 @@ export class PaymentsService {
           paymentId,
           billingRecordId: bill.id,
           amount: allocated,
+          dueBeforePayment: bill.amount - bill.paidAmount,
         });
       if (status === 'PAID') settled.push(bill.id);
     }
@@ -349,6 +187,8 @@ export class PaymentsService {
   /** Called only after signature verification by the authoritative webhook. */
   async captureOnlinePayment(input: {
     orderId?: string;
+    cashfreeIntentId?: string;
+    channel?: 'AUTOPAY' | 'FALLBACK_LINK';
     linkId?: string;
     qrId?: string;
     capturedAt?: Date;
@@ -357,7 +197,14 @@ export class PaymentsService {
     amount: number;
     currency?: string;
   }) {
-    if (!input.orderId && !input.linkId && !input.qrId) return;
+    if (
+      !input.orderId &&
+      !input.linkId &&
+      !input.qrId &&
+      !input.cashfreeIntentId
+    )
+      return;
+    const cashfree = Boolean(input.cashfreeIntentId);
     const capturedAt = input.capturedAt ?? new Date();
     const instrument = input.qrId
       ? { gatewayQrId: input.qrId }
@@ -375,13 +222,21 @@ export class PaymentsService {
         ? { paymentLinkId: null, notes: 'Money payment link' }
         : { razorpayOrderId: null, notes: 'Razorpay Checkout' };
     const payment = await this.prisma.payment.findFirst({
-      where: {
-        mode: 'RAZORPAY',
-        OR: [
-          instrument,
-          ...(validReference ? [{ id: input.referenceId, ...recovery }] : []),
-        ],
-      },
+      where: cashfree
+        ? {
+            mode: 'CASHFREE',
+            id: input.cashfreeIntentId,
+            cashfreeSplit: { isNot: null },
+          }
+        : {
+            mode: 'RAZORPAY',
+            OR: [
+              instrument,
+              ...(validReference
+                ? [{ id: input.referenceId, ...recovery }]
+                : []),
+            ],
+          },
       include: {
         resident: {
           select: { property: { select: { id: true, timezone: true } } },
@@ -405,8 +260,9 @@ export class PaymentsService {
       });
       if (
         (input.orderId &&
-          current.razorpayOrderId &&
-          current.razorpayOrderId !== input.orderId) ||
+          (cashfree ? current.cashfreeOrderId : current.razorpayOrderId) &&
+          (cashfree ? current.cashfreeOrderId : current.razorpayOrderId) !==
+            input.orderId) ||
         (input.linkId &&
           current.paymentLinkId &&
           current.paymentLinkId !== input.linkId) ||
@@ -419,9 +275,21 @@ export class PaymentsService {
         );
 
       const previous = await tx.payment.findUnique({
-        where: { razorpayPaymentId: input.gatewayPaymentId },
+        where: cashfree
+          ? { cashfreePaymentId: input.gatewayPaymentId }
+          : { razorpayPaymentId: input.gatewayPaymentId },
       });
-      if (previous) return previous;
+      if (previous) {
+        if (
+          cashfree &&
+          previous.id !== current.id &&
+          previous.reference !== current.id
+        )
+          throw new ConflictError(
+            'The Cashfree capture already belongs to another payment intent',
+          );
+        return previous;
+      }
 
       const property =
         current.capturePropertyId &&
@@ -443,11 +311,16 @@ export class PaymentsService {
         collectionDate,
         capturePropertyId:
           current.capturePropertyId ?? payment.resident?.property.id,
-        capturePlatformFee: 0,
-        razorpayPaymentId: input.gatewayPaymentId,
+        ...(cashfree
+          ? { cashfreePaymentId: input.gatewayPaymentId }
+          : {
+              capturePlatformFee: 0,
+              razorpayPaymentId: input.gatewayPaymentId,
+            }),
       };
       if (
         current.razorpayPaymentId ||
+        current.cashfreePaymentId ||
         ['CONFIRMED', 'DISPUTED', 'REFUNDED'].includes(current.status)
       ) {
         const extra = await tx.payment.create({
@@ -456,7 +329,7 @@ export class PaymentsService {
             organizationId: current.organizationId,
             residentId: current.residentId,
             amount: input.amount,
-            mode: 'RAZORPAY',
+            mode: current.mode,
             status: 'DISPUTED',
             reference: current.id,
             notes:
@@ -511,7 +384,8 @@ export class PaymentsService {
           current.amount,
           current.billingRecordId,
           current.id,
-          input.linkId ? 'FALLBACK_LINK' : 'MANUAL_COLLECTION',
+          input.channel ??
+            (input.linkId ? 'FALLBACK_LINK' : 'MANUAL_COLLECTION'),
           capturedAt,
           capture.capturePropertyId,
         );
@@ -521,7 +395,11 @@ export class PaymentsService {
           status,
           ...capture,
           amount: input.amount,
-          ...(input.orderId ? { razorpayOrderId: input.orderId } : {}),
+          ...(input.orderId
+            ? cashfree
+              ? { cashfreeOrderId: input.orderId }
+              : { razorpayOrderId: input.orderId }
+            : {}),
           ...(input.linkId ? { paymentLinkId: input.linkId } : {}),
           ...(input.qrId ? { gatewayQrId: input.qrId } : {}),
           version: { increment: 1 },
@@ -566,6 +444,15 @@ export class PaymentsService {
         'The gateway payment is not eligible for due allocation',
       );
 
+    return this.allocateReviewedCapture(payment, reviewerId, reason);
+  }
+
+  async allocateReviewedCapture(
+    payment: { id: string; residentId: string; amount: number },
+    reviewerId: string,
+    reason: string,
+  ) {
+    const { id } = payment;
     return this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM residents WHERE id=${payment.residentId}::uuid FOR UPDATE`;
       await tx.$queryRaw`SELECT id FROM payments WHERE id=${id}::uuid FOR UPDATE`;
@@ -577,15 +464,18 @@ export class PaymentsService {
       if (
         current.status !== 'DISPUTED' ||
         current.gatewayRefundedAmount > 0 ||
+        current.amount !== payment.amount ||
         current._count.allocations > 0 ||
         !current.capturePropertyId
       )
         throw new ConflictError(
           'The payment cannot be applied to current dues',
         );
-      const collectionType = current.paymentLinkId
-        ? 'FALLBACK_LINK'
-        : 'MANUAL_COLLECTION';
+      const collectionType = current.cashfreeMandateId
+        ? 'AUTOPAY'
+        : current.paymentLinkId
+          ? 'FALLBACK_LINK'
+          : 'MANUAL_COLLECTION';
       await this.allocatePayment(
         tx,
         current.residentId,
@@ -637,6 +527,22 @@ export class PaymentsService {
         'Gateway refund balance is not ready for reconciliation',
       );
 
+    return this.reverseGatewayAllocations(payment, gatewayPaymentId, refunded);
+  }
+
+  async reverseGatewayAllocations(
+    payment: { id: string; residentId: string; amount: number },
+    gatewayPaymentId: string,
+    refunded: number,
+  ) {
+    if (
+      !Number.isSafeInteger(refunded) ||
+      refunded <= 0 ||
+      refunded > payment.amount
+    )
+      throw new ConflictError(
+        'Gateway refund balance is outside the original payment amount',
+      );
     await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM residents WHERE id=${payment.residentId}::uuid FOR UPDATE`;
       await tx.$queryRaw`SELECT id FROM payments WHERE id=${payment.id}::uuid FOR UPDATE`;
@@ -734,11 +640,13 @@ export class PaymentsService {
       collectionDate: Date;
       reference?: string | null;
       razorpayPaymentId?: string | null;
+      cashfreePaymentId?: string | null;
       createdAt: Date;
       capturedAt?: Date | null;
       gatewayRefundedAmount?: number;
       allocations?: {
         amount: number;
+        dueBeforePayment?: number | null;
         billingRecord: { type: string; description: string | null };
       }[];
     },
@@ -760,18 +668,27 @@ export class PaymentsService {
       amountFormatted: Monetary.formatINR(payment.amount),
       mode: payment.mode,
       collectionDate: payment.collectionDate,
-      reference: payment.razorpayPaymentId ?? payment.reference ?? null,
+      reference:
+        payment.cashfreePaymentId ??
+        payment.razorpayPaymentId ??
+        payment.reference ??
+        null,
       refundedAmountPaise: payment.gatewayRefundedAmount ?? 0,
       refundedAmountFormatted: Monetary.formatINR(
         payment.gatewayRefundedAmount ?? 0,
       ),
       allocations:
-        payment.allocations?.map(({ amount, billingRecord }) => ({
-          type: billingRecord.type,
-          description: billingRecord.description,
-          amountPaise: amount,
-          amountFormatted: Monetary.formatINR(amount),
-        })) ?? [],
+        payment.allocations?.map(
+          ({ amount, dueBeforePayment, billingRecord }) => ({
+            type: billingRecord.type,
+            description: billingRecord.description,
+            amountPaise: amount,
+            amountFormatted: Monetary.formatINR(amount),
+            duePaise: dueBeforePayment ?? null,
+            balancePaise:
+              dueBeforePayment == null ? null : dueBeforePayment - amount,
+          }),
+        ) ?? [],
       resident: {
         id: resident.id,
         name: `${resident.firstName} ${resident.lastName ?? ''}`.trim(),
@@ -803,11 +720,18 @@ export class PaymentsService {
       ...(query.search
         ? {
             resident: {
-              OR: [
-                { firstName: { contains: query.search, mode: 'insensitive' } },
-                { lastName: { contains: query.search, mode: 'insensitive' } },
-                { mobile: { contains: query.search } },
-              ],
+              AND: query.search.split(/\s+/).map((term) => ({
+                OR: [
+                  { firstName: { contains: term, mode: 'insensitive' } },
+                  { lastName: { contains: term, mode: 'insensitive' } },
+                  { mobile: { contains: term } },
+                  {
+                    room: {
+                      roomNumber: { contains: term, mode: 'insensitive' },
+                    },
+                  },
+                ],
+              })),
             },
           }
         : {}),
@@ -820,10 +744,13 @@ export class PaymentsService {
         skip: (query.page - 1) * query.limit,
         take: query.limit,
         orderBy: [{ collectionDate: 'desc' }, { id: 'desc' }],
+        omit: { razorpaySignature: true, idempotencyKey: true },
         include: {
+          billingRecord: { select: { propertyId: true } },
           resident: {
             select: {
               id: true,
+              propertyId: true,
               firstName: true,
               lastName: true,
               mobile: true,
@@ -836,8 +763,31 @@ export class PaymentsService {
       }),
     ]);
 
-    const formatted = payments.map((p) => ({
+    const capturedProperties = [
+      ...new Set(
+        payments.flatMap((payment) => {
+          const propertyId =
+            payment.capturePropertyId ?? payment.billingRecord?.propertyId;
+          return propertyId && propertyId !== payment.resident.propertyId
+            ? [propertyId]
+            : [];
+        }),
+      ),
+    ];
+    const historical = capturedProperties.length
+      ? await this.prisma.property.findMany({
+          where: { organizationId: orgId, id: { in: capturedProperties } },
+          select: { id: true, name: true },
+        })
+      : [];
+    const byId = new Map(
+      historical.map((property) => [property.id, property.name]),
+    );
+    const formatted = payments.map(({ billingRecord, ...p }) => ({
       ...p,
+      collectionProperty:
+        byId.get(p.capturePropertyId ?? billingRecord?.propertyId ?? '') ??
+        p.resident.property?.name,
       amountRupees: Monetary.toRupees(p.amount),
       amountFormatted: Monetary.formatINR(p.amount),
       netAmountPaise: p.amount - p.gatewayRefundedAmount,
@@ -853,11 +803,14 @@ export class PaymentsService {
     const payment = await this.prisma.payment.findFirst({
       where: { id: paymentId, organizationId: orgId, status: 'CONFIRMED' },
       include: {
-        billingRecord: { select: { propertyId: true } },
+        billingRecord: {
+          select: { propertyId: true, type: true, description: true },
+        },
         allocations: {
           orderBy: { billingRecordId: 'asc' },
           select: {
             amount: true,
+            dueBeforePayment: true,
             billingRecord: { select: { type: true, description: true } },
           },
         },
@@ -881,12 +834,51 @@ export class PaymentsService {
       propertyId && propertyId !== payment.resident.propertyId
         ? await this.prisma.property.findFirst({
             where: { id: propertyId, organizationId: orgId },
-            select: { name: true },
           })
         : null;
-    return this.formatReceipt(payment, {
-      ...payment.resident,
-      property: historicalProperty ?? payment.resident.property,
-    });
+    const isCurrentProperty =
+      !propertyId || propertyId === payment.resident.propertyId;
+    const property = isCurrentProperty
+      ? payment.resident.property
+      : historicalProperty;
+    const receipt = this.formatReceipt(
+      {
+        ...payment,
+        allocations:
+          payment.allocations.length || !payment.billingRecord
+            ? payment.allocations
+            : [
+                {
+                  amount: payment.amount,
+                  billingRecord: payment.billingRecord,
+                },
+              ],
+      },
+      { ...payment.resident, property },
+    );
+    return {
+      ...receipt,
+      recordedManually: Boolean(payment.recordedBy),
+      billing: {
+        timezone: property?.timezone ?? 'Asia/Kolkata',
+        address: [
+          property?.addressLine1,
+          property?.addressLine2,
+          property?.city,
+          property?.state,
+          property?.pincode,
+        ]
+          .filter(Boolean)
+          .join(', '),
+        manager: property?.ownerName ?? null,
+        phone: property?.contactPhone ?? null,
+        unit: isCurrentProperty
+          ? [payment.resident.room?.roomNumber, payment.resident.bed?.bedNumber]
+              .filter(Boolean)
+              .join(' / ')
+          : null,
+        fixedRentPaise: isCurrentProperty ? payment.resident.monthlyRent : null,
+      },
+    };
   }
 }

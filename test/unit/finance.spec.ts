@@ -37,30 +37,14 @@ describe('RazorpayAdapter HMAC Signature Verification', () => {
     adapter = new RazorpayAdapter(mockConfig as any);
   });
 
-  it('should verify correct payment signature', () => {
-    const orderId = 'order_ABC123';
-    const paymentId = 'pay_XYZ789';
-
-    // Generate expected signature
-    const crypto = require('crypto');
-    const validSignature = crypto
-      .createHmac('sha256', 'test_secret_key_123')
-      .update(`${orderId}|${paymentId}`)
+  it('authenticates the exact signed bytes for legacy capture events', () => {
+    const raw = '{"event":"payment.captured"}';
+    const signature = require('node:crypto')
+      .createHmac('sha256', 'test_webhook_secret_123')
+      .update(raw)
       .digest('hex');
-
-    const isValid = adapter.verifyPaymentSignature(
-      orderId,
-      paymentId,
-      validSignature,
-    );
-    expect(isValid).toBe(true);
-
-    const isInvalid = adapter.verifyPaymentSignature(
-      orderId,
-      paymentId,
-      'tampered_signature',
-    );
-    expect(isInvalid).toBe(false);
+    expect(adapter.verifyWebhookSignature(raw, signature)).toBe(true);
+    expect(adapter.verifyWebhookSignature(raw + ' ', signature)).toBe(false);
   });
 });
 

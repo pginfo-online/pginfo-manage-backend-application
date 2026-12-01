@@ -131,6 +131,7 @@ export declare const updatePropertySchema: z.ZodObject<{
 }>;
 export type UpdatePropertyDto = z.infer<typeof updatePropertySchema>;
 export declare const queryPropertiesSchema: z.ZodObject<{
+    view: z.ZodOptional<z.ZodLiteral<"selector">>;
     search: z.ZodOptional<z.ZodString>;
     status: z.ZodOptional<z.ZodNativeEnum<{
         ACTIVE: "ACTIVE";
@@ -155,11 +156,13 @@ export declare const queryPropertiesSchema: z.ZodObject<{
     search?: string | undefined;
     type?: "PG" | "HOSTEL" | "CO_LIVING" | "FLAT" | "APARTMENT" | "RK" | "OTHER" | undefined;
     status?: "ACTIVE" | "INACTIVE" | "ARCHIVED" | "UNDER_MAINTENANCE" | undefined;
+    view?: "selector" | undefined;
 }, {
     search?: string | undefined;
     type?: "PG" | "HOSTEL" | "CO_LIVING" | "FLAT" | "APARTMENT" | "RK" | "OTHER" | undefined;
     status?: "ACTIVE" | "INACTIVE" | "ARCHIVED" | "UNDER_MAINTENANCE" | undefined;
     limit?: number | undefined;
     page?: number | undefined;
+    view?: "selector" | undefined;
 }>;
 export type QueryPropertiesDto = z.infer<typeof queryPropertiesSchema>;

@@ -4,6 +4,13 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
     else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
     return c > 3 && r && Object.defineProperty(target, key, r), r;
 };
+import { CashfreeAutopayService } from './application/cashfree-autopay.service.js';
+import { CashfreeCheckoutController } from './api/cashfree-checkout.controller.js';
+import { CashfreeWebhookController } from '../../interfaces/webhooks/cashfree.controller.js';
+import { CashfreeAdapter } from './infrastructure/cashfree.adapter.js';
+import { RentSplitsService } from './application/rent-splits.service.js';
+import { RentNotificationsService } from './application/rent-notifications.service.js';
+import { CashfreeRentService } from './application/cashfree-rent.service.js';
 import { Module } from '@nestjs/common';
 import { BankAccountCipher } from './infrastructure/bank-account-cipher.js';
 import { BillingController } from './api/billing.controller.js';
@@ -36,9 +43,16 @@ FinanceModule = __decorate([
             MandatesController,
             InvoicesController,
             RazorpayWebhookController,
+            CashfreeWebhookController,
+            CashfreeCheckoutController,
         ],
         providers: [
             BankAccountCipher,
+            CashfreeAdapter,
+            RentSplitsService,
+            CashfreeRentService,
+            CashfreeAutopayService,
+            RentNotificationsService,
             MoneyLinksService,
             MoneyService,
             BillingService,
@@ -51,6 +65,10 @@ FinanceModule = __decorate([
         ],
         exports: [
             BankAccountCipher,
+            CashfreeAdapter,
+            RentSplitsService,
+            CashfreeRentService,
+            CashfreeAutopayService,
             BillingService,
             PaymentsService,
             PayoutsService,

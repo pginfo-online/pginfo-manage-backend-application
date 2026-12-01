@@ -1,41 +1,9 @@
 import { PaymentsService } from '../application/payments.service.js';
-import { type RecordPaymentDto, type CreateRazorpayOrderDto, type VerifyRazorpayPaymentDto, type QueryPaymentsDto } from './dto/payment.dto.js';
+import { type RecordPaymentDto, type QueryPaymentsDto } from './dto/payment.dto.js';
 export declare class PaymentsController {
     private readonly paymentsService;
     constructor(paymentsService: PaymentsService);
     recordPayment(dto: RecordPaymentDto, orgId: string, userId: string): Promise<{
-        receiptNumber: string;
-        paymentId: string;
-        amountPaise: number;
-        amountRupees: number;
-        amountFormatted: string;
-        mode: string;
-        collectionDate: Date;
-        reference: string | null;
-        refundedAmountPaise: number;
-        refundedAmountFormatted: string;
-        allocations: {
-            type: string;
-            description: string | null;
-            amountPaise: number;
-            amountFormatted: string;
-        }[];
-        resident: {
-            id: string;
-            name: string;
-            mobile: string;
-            property: string;
-        };
-        issuedAt: Date;
-    }>;
-    createRazorpayOrder(dto: CreateRazorpayOrderDto, orgId: string, userId: string): Promise<{
-        paymentId: string;
-        razorpayOrderId: string;
-        amountPaise: number;
-        amountRupees: number;
-        currency: string;
-    }>;
-    verifyRazorpayPayment(dto: VerifyRazorpayPaymentDto, orgId: string, userId: string): Promise<{
         receiptNumber: string;
         paymentId: string;
         amountPaise: number;
@@ -97,6 +65,12 @@ export declare class PaymentsController {
         paymentLinkId: string | null;
         paymentLinkUrl: string | null;
         paymentLinkExpiresAt: Date | null;
+        cashfreeOrderId: string | null;
+        cashfreeMandateId: string | null;
+        cashfreeChargeDate: Date | null;
+        cashfreeChargeSentAt: Date | null;
+        cashfreeConfirmationAt: Date | null;
+        cashfreePaymentId: string | null;
         gatewayQrId: string | null;
         capturedAt: Date | null;
         capturePropertyId: string | null;

@@ -413,7 +413,7 @@ export class DashboardService {
         ), period AS (
           SELECT s.amount, s.mode, s.status, COALESCE(s.category, 'Unallocated') AS category,
             COALESCE(NULLIF(concat_ws(' ', u.first_name, u.last_name), ''),
-              CASE WHEN s.mode = 'RAZORPAY' THEN 'Online' ELSE 'Unspecified' END) AS recorded_by
+              CASE WHEN s.mode IN ('RAZORPAY', 'CASHFREE') THEN 'Online' ELSE 'Unspecified' END) AS recorded_by
           FROM scoped s
           LEFT JOIN users u ON u.id = s.recorded_by
           WHERE s.collection_date >= ${startKey}::date AND s.collection_date < ${endKey}::date
@@ -459,7 +459,8 @@ export class DashboardService {
 
     const totalBilled = Number(billing?.totalBilled ?? 0);
     const monthBilled = Number(billing?.periodBilled ?? 0);
-    const unpaid = (key: keyof BillingTotals) => Math.max(0, Number(billing?.[key] ?? 0));
+    const unpaid = (key: keyof BillingTotals) =>
+      Math.max(0, Number(billing?.[key] ?? 0));
     const monthOutstanding = unpaid('periodOutstanding');
     const totalFor = (label: string) =>
       Number(
@@ -630,7 +631,9 @@ export class DashboardService {
               isDisabledForRent: true,
               residents: {
                 where: {
-                  status: { in: ['ACTIVE', 'NOTICE_PERIOD', 'PENDING_MOVE_IN'] },
+                  status: {
+                    in: ['ACTIVE', 'NOTICE_PERIOD', 'PENDING_MOVE_IN'],
+                  },
                 },
                 select: { id: true, status: true },
               },
@@ -642,21 +645,22 @@ export class DashboardService {
           },
         },
       }),
-      this.prisma.resident.findMany({
-        where: {
-          organizationId: orgId,
-          status: { in: ['ACTIVE', 'NOTICE_PERIOD', 'PENDING_MOVE_IN'] },
-          ...(propertyId ? { propertyId } : {}),
-        },
-        select: {
-          id: true,
-          propertyId: true,
-          status: true,
-          idProofUrl: true,
-          agreementUrl: true,
-          email: true,
-        },
-      }),
+      this.prisma.$queryRaw<Array<{
+        propertyId: string; active: number; notice: number;
+        missingId: number; missingAgreement: number; missingEmail: number;
+      }>>`
+        SELECT property_id AS "propertyId",
+          COUNT(*) FILTER (WHERE status IN ('ACTIVE','NOTICE_PERIOD'))::int AS active,
+          COUNT(*) FILTER (WHERE status = 'NOTICE_PERIOD')::int AS notice,
+          COUNT(*) FILTER (WHERE NULLIF(id_proof_url, '') IS NULL)::int AS "missingId",
+          COUNT(*) FILTER (WHERE NULLIF(agreement_url, '') IS NULL)::int AS "missingAgreement",
+          COUNT(*) FILTER (WHERE NULLIF(email, '') IS NULL)::int AS "missingEmail"
+        FROM residents
+        WHERE organization_id = ${orgId}::uuid
+          AND status IN ('ACTIVE','NOTICE_PERIOD','PENDING_MOVE_IN')
+          ${propertyId ? Prisma.sql`AND property_id = ${propertyId}::uuid` : Prisma.empty}
+        GROUP BY property_id
+      `,
       this.prisma.booking.groupBy({
         by: ['propertyId'],
         where: {
@@ -837,21 +841,11 @@ export class DashboardService {
     let tenantsWithoutEmail = 0;
 
     for (const res of residentsCompliance) {
-      if (res.status === 'ACTIVE' || res.status === 'NOTICE_PERIOD') {
-        activeTenantsByProp.set(
-          res.propertyId,
-          (activeTenantsByProp.get(res.propertyId) ?? 0) + 1,
-        );
-      }
-      if (res.status === 'NOTICE_PERIOD') {
-        evictionByProp.set(
-          res.propertyId,
-          (evictionByProp.get(res.propertyId) ?? 0) + 1,
-        );
-      }
-      if (!res.idProofUrl) tenantsWithoutIdProof += 1;
-      if (!res.agreementUrl) tenantsWithoutAgreement += 1;
-      if (!res.email) tenantsWithoutEmail += 1;
+      activeTenantsByProp.set(res.propertyId, res.active);
+      evictionByProp.set(res.propertyId, res.notice);
+      tenantsWithoutIdProof += res.missingId;
+      tenantsWithoutAgreement += res.missingAgreement;
+      tenantsWithoutEmail += res.missingEmail;
     }
 
     const bookingsByPropMap = new Map(

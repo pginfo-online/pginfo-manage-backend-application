@@ -13,6 +13,9 @@ export interface SendWhatsAppOptions {
     };
     templateName?: string;
     templateParams?: Record<string, string>;
+    bodyParameters?: string[];
+    templateLanguage?: string;
+    urlButtonParameter?: string;
 }
 export interface NotificationResult {
     success: boolean;

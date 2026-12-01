@@ -1,43 +1,54 @@
 import {
   Injectable,
   BadRequestException,
+  BadGatewayException,
   ConflictException,
   ServiceUnavailableException,
+  NotFoundException,
 } from '@nestjs/common';
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
+import { ConfigService } from '@nestjs/config';
+import type { EnvConfig } from '../../../config/index.js';
+import QRCode from 'qrcode';
 import { PrismaService } from '../../../platform/database/index.js';
-import { RazorpayAdapter } from '../infrastructure/razorpay.adapter.js';
+import {
+  CashfreeAdapter,
+  CashfreeApiError,
+  cashfreePaise,
+  type CashfreeOrder,
+} from '../infrastructure/cashfree.adapter.js';
 import { MoneyService } from './money.service.js';
+import { RentSplitsService } from './rent-splits.service.js';
 
 @Injectable()
 export class MoneyLinksService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly gateway: RazorpayAdapter,
+    private readonly gateway: CashfreeAdapter,
     private readonly money: MoneyService,
+    private readonly splits: RentSplitsService,
+    private readonly config: ConfigService<EnvConfig, true>,
   ) {}
-  create(
-    residentId: string,
-    org: string,
-    user?: string,
-  ): Promise<{ paymentLink: string; amount: number; expiresAt: Date | null }>;
-  create(
-    residentId: string,
-    org: string,
-    user: string,
-    kind: 'qr',
-  ): Promise<{ qrImageUrl: string; amount: number; expiresAt: Date | null }>;
+
   async create(
     residentId: string,
     org: string,
     user?: string,
     kind: 'link' | 'qr' = 'link',
   ) {
-    const notes = kind === 'link' ? 'Money payment link' : 'Money payment QR';
+    if (!this.gateway.isLinkConfigured())
+      throw new ServiceUnavailableException(
+        'Cashfree rent collection is not configured',
+      );
+    const orderCheckout =
+      this.config.get('CASHFREE_RENT_CHECKOUT_MODE') === 'order';
+    if (orderCheckout && !this.config.get('CASHFREE_RENT_CHECKOUT_URL'))
+      throw new ServiceUnavailableException(
+        'Cashfree checkout URL is not configured',
+      );
     const context = await this.money.paymentContext(residentId, org);
     if (context.totalDues <= 0)
       throw new BadRequestException('This tenant has no outstanding dues');
-    if (context.totalDues > 2147483647)
-      throw new BadRequestException('Split this balance into smaller payments');
     const properties = [
       ...new Set(context.bills.map((bill) => bill.propertyId)),
     ];
@@ -46,10 +57,6 @@ export class MoneyLinksService {
         'Online collection requires outstanding dues for a single property',
       );
     const propertyId = properties[0]!;
-    if (!this.gateway.canCreateMoneyLinks())
-      throw new ServiceUnavailableException(
-        'Configure Razorpay API credentials and webhook secret to create payment links',
-      );
     const payment = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM residents WHERE id=${residentId}::uuid AND organization_id=${org}::uuid FOR UPDATE`;
       const balance = await tx.billingRecord.aggregate({
@@ -58,6 +65,7 @@ export class MoneyLinksService {
           organizationId: org,
           propertyId,
           status: { in: ['ISSUED', 'DUE', 'PARTIALLY_PAID', 'OVERDUE'] },
+          amount: { gt: tx.billingRecord.fields.paidAmount },
         },
         _sum: { amount: true, paidAmount: true },
       });
@@ -66,123 +74,292 @@ export class MoneyLinksService {
         context.totalDues
       )
         throw new ConflictException(
-          'Dues changed; reload the balance before creating a payment link',
+          'Dues changed. Reload the balance before creating a payment link',
         );
       const pending = await tx.payment.findFirst({
         where: {
           organizationId: org,
           residentId,
-          amount: context.totalDues,
           status: 'PENDING',
-          notes,
+          mode: { in: ['CASHFREE', 'RAZORPAY'] },
           OR: [
-            { capturePropertyId: propertyId },
-            { capturePropertyId: null, resident: { propertyId } },
+            { paymentLinkExpiresAt: { gt: new Date() } },
+            { cashfreeMandateId: { not: null } },
           ],
-          paymentLinkExpiresAt: { gt: new Date() },
         },
+        include: { cashfreeSplit: true },
         orderBy: { createdAt: 'desc' },
       });
       if (pending) {
-        if (!pending.paymentLinkUrl)
+        if (
+          pending.cashfreeMandateId ||
+          !pending.cashfreeSplit ||
+          pending.amount !== context.totalDues ||
+          pending.capturePropertyId !== propertyId
+        )
           throw new ConflictException(
-            'Payment link is being prepared; retry shortly',
+            'An earlier payment link is still open for this tenant',
           );
         return pending;
       }
-      return tx.payment.create({
+      const quote = await this.splits.quote(
+        tx,
+        org,
+        propertyId,
+        context.totalDues,
+      );
+      const id = randomUUID();
+      const row = await tx.payment.create({
         data: {
+          id,
           organizationId: org,
           residentId,
           capturePropertyId: propertyId,
           amount: context.totalDues,
-          mode: 'RAZORPAY',
+          mode: 'CASHFREE',
           status: 'PENDING',
           collectionDate: new Date(),
-          notes,
+          notes: 'Cashfree rent payment link',
           recordedBy: user,
-          paymentLinkExpiresAt: new Date(Date.now() + 30 * 60000),
+          ...(orderCheckout ? { cashfreeOrderId: id } : { paymentLinkId: id }),
+          paymentLinkExpiresAt: new Date(Date.now() + 30 * 60_000),
+          cashfreeSplit: { create: quote },
         },
-      });
-    });
-    const result = (url: string, expiresAt: Date | null) => ({
-      ...(kind === 'qr' ? { qrImageUrl: url } : { paymentLink: url }),
-      amount: payment.amount,
-      expiresAt,
-    });
-    if (payment.paymentLinkUrl)
-      return result(payment.paymentLinkUrl, payment.paymentLinkExpiresAt);
-    if (kind === 'qr') {
-      const qr = await this.gateway.createCollectionQr(
-        payment.amount,
-        Math.floor(payment.paymentLinkExpiresAt!.getTime() / 1000),
-        payment.id,
-      );
-      await this.prisma.$transaction(async (tx) => {
-        await tx.payment.update({
-          where: { id: payment.id },
-          data: {
-            gatewayQrId: qr.id,
-            paymentLinkUrl: qr.imageUrl,
-            paymentLinkExpiresAt: qr.expiresAt,
-          },
-        });
-        await tx.auditLog.create({
-          data: {
-            organizationId: org,
-            userId: user,
-            action: 'money.payment_qr.create',
-            entityType: 'Payment',
-            entityId: payment.id,
-            metadata: { qrId: qr.id, amount: payment.amount },
-          },
-        });
-      });
-      return result(qr.imageUrl, qr.expiresAt);
-    }
-    // Keep the durable pending intent on a network error: the signed paid webhook
-    // can still reconcile a provider link whose creation response was lost.
-    const link = await this.gateway.createPaymentLink({
-      amountPaise: payment.amount,
-      description: 'PGInfo outstanding accommodation dues',
-      customer: {
-        name: [context.resident.firstName, context.resident.lastName]
-          .filter(Boolean)
-          .join(' '),
-        contact: context.resident.mobile,
-      },
-      notes: { moneyPaymentId: payment.id, organizationId: org, residentId },
-      referenceId: payment.id,
-      expireBy: Math.floor(payment.paymentLinkExpiresAt!.getTime() / 1000),
-      notify: false,
-      requireConfigured: true,
-    });
-    await this.prisma.$transaction(async (tx) => {
-      await tx.payment.update({
-        where: { id: payment.id },
-        data: {
-          paymentLinkId: link.paymentLinkId,
-          paymentLinkUrl: link.shortUrl,
-        },
+        include: { cashfreeSplit: true },
       });
       await tx.auditLog.create({
         data: {
           organizationId: org,
           userId: user,
-          action: 'money.payment_link.create',
+          action: 'cashfree.payment_link.requested',
           entityType: 'Payment',
-          entityId: payment.id,
+          entityId: id,
           metadata: {
-            amount: payment.amount,
-            paymentLinkId: link.paymentLinkId,
+            amount: row.amount,
+            commissionAmount: quote.commissionAmount,
+            ownerAmount: quote.ownerAmount,
           },
         },
       });
+      return row;
     });
-    return {
-      paymentLink: link.shortUrl,
-      amount: payment.amount,
-      expiresAt: payment.paymentLinkExpiresAt,
+    const expiresAt = payment.paymentLinkExpiresAt!;
+    if (expiresAt <= new Date())
+      throw new ConflictException(
+        'This link has expired. Generate a new link.',
+      );
+    const split = payment.cashfreeSplit!;
+    const contact = {
+      name: [context.resident.firstName, context.resident.lastName]
+        .filter(Boolean)
+        .join(' '),
+      phone: context.resident.mobile,
+      expiresAt,
     };
+    if (!payment.paymentLinkId && payment.cashfreeOrderId) {
+      const checkout = new URL(this.config.get('CASHFREE_RENT_CHECKOUT_URL'));
+      checkout.hash = '';
+      const order = payment.paymentLinkUrl
+        ? await this.gateway.getOrder(payment.cashfreeOrderId)
+        : await this.gateway
+            .createOrder({
+              id: payment.cashfreeOrderId,
+              residentId,
+              amount: payment.amount,
+              vendorId: split.vendorId,
+              ownerAmount: split.ownerAmount,
+              checkoutUrl: checkout.href,
+              ...contact,
+            })
+            .catch((error: unknown) => {
+              if (
+                !(error instanceof CashfreeApiError) ||
+                ![400, 409].includes(error.providerStatus)
+              )
+                throw error;
+              return this.gateway
+                .getOrder(payment.cashfreeOrderId!)
+                .catch(() => {
+                  throw error;
+                });
+            });
+      this.verifyOrder(order, payment.cashfreeOrderId, payment.amount, split);
+      if (order.order_status !== 'ACTIVE' || !order.payment_session_id)
+        throw new ConflictException(
+          'Cashfree is no longer accepting payments for this checkout',
+        );
+      checkout.hash = 'invite=' + payment.id + '.' + this.sign(payment.id);
+      return this.saveCheckout(payment, checkout.href, expiresAt, kind);
+    }
+    const link = payment.paymentLinkUrl
+      ? await this.gateway.getLink(payment.id)
+      : await this.gateway
+          .createLink({
+            id: payment.id,
+            amount: payment.amount,
+            vendorId: split.vendorId,
+            ownerAmount: split.ownerAmount,
+            ...contact,
+          })
+          .catch((error: unknown) => {
+            if (
+              !(error instanceof CashfreeApiError) ||
+              ![400, 409].includes(error.providerStatus)
+            )
+              throw error;
+            return this.gateway.getLink(payment.id).catch(() => {
+              throw error;
+            });
+          });
+    if (
+      link.link_id !== payment.id ||
+      link.link_currency !== 'INR' ||
+      cashfreePaise(link.link_amount) !== payment.amount ||
+      !link.order_splits?.some(
+        (entry) =>
+          entry.vendor_id === split.vendorId &&
+          entry.amount !== undefined &&
+          cashfreePaise(entry.amount) === split.ownerAmount,
+      )
+    ) {
+      throw new BadGatewayException(
+        'Cashfree did not confirm the expected payment link and owner split',
+      );
+    }
+    if (link.link_status !== 'ACTIVE')
+      throw new ConflictException(
+        'Cashfree is no longer accepting payments for this link',
+      );
+    const hosted = URL.parse(link.link_url);
+    if (
+      !hosted ||
+      hosted.protocol !== 'https:' ||
+      hosted.username ||
+      hosted.password
+    )
+      throw new BadGatewayException('Cashfree returned an invalid payment URL');
+    return this.saveCheckout(payment, hosted.href, expiresAt, kind);
+  }
+
+  private async saveCheckout(
+    payment: { id: string; amount: number },
+    url: string,
+    expiresAt: Date,
+    kind: 'link' | 'qr',
+  ) {
+    if (expiresAt <= new Date())
+      throw new ConflictException(
+        'This link has expired. Generate a new link.',
+      );
+    const saved = await this.prisma.payment.updateMany({
+      where: { id: payment.id, status: 'PENDING' },
+      data: { paymentLinkUrl: url },
+    });
+    if (!saved.count)
+      throw new ConflictException(
+        'Checkout is no longer pending. Reload the tenant balance.',
+      );
+    return {
+      paymentId: payment.id,
+      paymentLink: url,
+      amount: payment.amount,
+      expiresAt,
+      ...(kind === 'qr'
+        ? {
+            qrImageUrl: await QRCode.toDataURL(url, {
+              width: 400,
+              margin: 4,
+              errorCorrectionLevel: 'M',
+            }),
+          }
+        : {}),
+    };
+  }
+
+  private sign(paymentId: string) {
+    return createHmac('sha256', this.config.get('JWT_SECRET'))
+      .update('pginfo:cashfree:checkout:' + paymentId)
+      .digest('base64url');
+  }
+
+  async checkout(token: string) {
+    const [id, signature] = token.split('.');
+    if (
+      !id ||
+      !signature ||
+      !timingSafeEqual(Buffer.from(signature), Buffer.from(this.sign(id)))
+    )
+      throw new NotFoundException('Payment checkout unavailable');
+
+    const payment = await this.prisma.payment.findFirst({
+      where: {
+        id,
+        mode: 'CASHFREE',
+        cashfreeOrderId: { not: null },
+        paymentLinkId: null,
+        cashfreeMandateId: null,
+        paymentLinkUrl: { not: null },
+      },
+      select: {
+        status: true,
+        amount: true,
+        cashfreeOrderId: true,
+        paymentLinkExpiresAt: true,
+        cashfreeSplit: true,
+      },
+    });
+    if (!payment?.cashfreeOrderId || !payment.cashfreeSplit)
+      throw new NotFoundException('Payment checkout unavailable');
+
+    const result = {
+      mode: this.config.get('CASHFREE_ENVIRONMENT'),
+      rentAmount: payment.amount,
+    };
+    if (payment.status === 'CONFIRMED')
+      return { ...result, status: 'PAID', session: null };
+    if (
+      payment.status !== 'PENDING' ||
+      !payment.paymentLinkExpiresAt ||
+      payment.paymentLinkExpiresAt <= new Date()
+    )
+      return { ...result, status: 'EXPIRED', session: null };
+
+    const order = await this.gateway.getOrder(payment.cashfreeOrderId);
+    this.verifyOrder(
+      order,
+      payment.cashfreeOrderId,
+      payment.amount,
+      payment.cashfreeSplit,
+    );
+    return {
+      ...result,
+      status: order.order_status,
+      session:
+        order.order_status === 'ACTIVE'
+          ? (order.payment_session_id ?? null)
+          : null,
+    };
+  }
+
+  private verifyOrder(
+    order: CashfreeOrder,
+    id: string,
+    amount: number,
+    split: { vendorId: string; ownerAmount: number },
+  ) {
+    if (
+      order.order_id !== id ||
+      order.order_currency !== 'INR' ||
+      cashfreePaise(order.order_amount) !== amount ||
+      !order.order_splits?.some(
+        (entry) =>
+          entry.vendor_id === split.vendorId &&
+          entry.amount !== undefined &&
+          cashfreePaise(entry.amount) === split.ownerAmount,
+      )
+    )
+      throw new BadGatewayException(
+        'Cashfree did not confirm the expected checkout and owner split',
+      );
   }
 }

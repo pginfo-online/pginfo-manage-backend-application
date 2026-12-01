@@ -228,6 +228,8 @@ export class MoneyService {
           'resident',jsonb_build_object('id',r.id,'firstName',r.first_name,'lastName',r.last_name,
             'mobile',r.mobile,'whatsappNumber',r.whatsapp_number,'parentName',r.parent_name,
             'parentPhone',r.parent_phone,'propertyId',r.property_id,
+            'sendWhatsappReminder',r.send_whatsapp_reminder,
+            'status',r.status,
             'property',jsonb_build_object('name',p.name),'room',jsonb_build_object('roomNumber',room.room_number),
             'bed',jsonb_build_object('bedNumber',bed.bed_number))
         ) ORDER BY ${ordering},g.id ASC)
@@ -501,6 +503,7 @@ export class MoneyService {
       // Apply discounts only to bill capacity left after the explicit cash breakup.
       let remainingDiscount = discount;
       const paymentData: Prisma.PaymentCreateManyInput[] = [];
+      const dueBeforePayment = new Map<string, number>();
       const updates: Prisma.Sql[] = [];
       const invoiceBills: string[] = [];
       for (const bill of bills) {
@@ -523,7 +526,8 @@ export class MoneyService {
         );
         if (cash && status === 'PAID' && bill._count.rentInvoices > 0)
           invoiceBills.push(bill.id);
-        if (cash)
+        if (cash) {
+          dueBeforePayment.set(bill.id, amount - bill.paidAmount);
           paymentData.push({
             organizationId: org,
             residentId: dto.residentId,
@@ -538,6 +542,7 @@ export class MoneyService {
             recordedBy: user,
             idempotencyKey: prefix + bill.id,
           });
+        }
       }
       if (remainingDiscount > 0)
         throw new ConflictError(
@@ -555,6 +560,14 @@ export class MoneyService {
         );
       const payments = await tx.payment.createManyAndReturn({
         data: paymentData,
+      });
+      await tx.paymentAllocation.createMany({
+        data: payments.map((payment) => ({
+          paymentId: payment.id,
+          billingRecordId: payment.billingRecordId!,
+          amount: payment.amount,
+          dueBeforePayment: dueBeforePayment.get(payment.billingRecordId!),
+        })),
       });
       if (invoiceBills.length)
         await tx.rentInvoice.updateMany({
@@ -669,16 +682,24 @@ export class MoneyService {
     });
   }
   async reminder(id: string, org: string) {
-    const { resident, totalDues } = await this.paymentContext(id, org);
+    const { resident, totalDues, bills } = await this.paymentContext(id, org);
+    const propertyId = bills[0]?.propertyId;
     const pending =
-      totalDues > 0
+      totalDues > 0 &&
+      propertyId &&
+      bills.every((bill) => bill.propertyId === propertyId)
         ? await this.prisma.payment.findFirst({
             where: {
               organizationId: org,
               residentId: id,
               status: 'PENDING',
+              mode: 'CASHFREE',
+              capturePropertyId: propertyId,
               amount: totalDues,
-              paymentLinkId: { not: null },
+              OR: [
+                { paymentLinkId: { not: null } },
+                { cashfreeOrderId: { not: null }, cashfreeMandateId: null },
+              ],
               paymentLinkUrl: { not: null },
               paymentLinkExpiresAt: { gt: new Date() },
             },

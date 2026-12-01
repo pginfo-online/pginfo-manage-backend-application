@@ -1,3 +1,4 @@
+import { AdminCashfreeController } from './api/admin-cashfree.controller.js';
 import { Module } from '@nestjs/common';
 import { FinanceModule } from '../finance/finance.module.js';
 import { AdminCollectionsService } from './application/admin-collections.service.js';
@@ -20,6 +21,7 @@ import { AdminGovernanceService } from './application/admin-governance.service.j
     AdminDashboardController,
     AdminPlatformController,
     AdminFinanceController,
+    AdminCashfreeController,
     AdminGovernanceController,
   ],
   providers: [

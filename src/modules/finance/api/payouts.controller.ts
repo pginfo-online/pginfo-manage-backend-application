@@ -16,9 +16,14 @@ import {
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
+import { z } from 'zod';
+import { RentSplitsService } from '../application/rent-splits.service.js';
+import { CashfreeRentService } from '../application/cashfree-rent.service.js';
 import { PayoutsService } from '../application/payouts.service.js';
 import {
   onboardOwnerSchema,
+  cashfreeVendorSchema,
+  type CashfreeVendorDto,
   queryPayoutAccountsSchema,
   type OnboardOwnerDto,
   type QueryPayoutAccountsDto,
@@ -40,7 +45,54 @@ import {
 @UseGuards(JwtAuthGuard, RequireOrgGuard, OrgRolesGuard)
 @ApiBearerAuth('JWT')
 export class PayoutsController {
-  constructor(private readonly payoutsService: PayoutsService) {}
+  constructor(
+    private readonly payoutsService: PayoutsService,
+    private readonly rentSplits: RentSplitsService,
+    private readonly rent: CashfreeRentService,
+  ) {}
+
+  @Post('accounts/:id/cashfree')
+  @RequireOrgRoles('OWNER', 'ADMIN')
+  onboardCashfree(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(cashfreeVendorSchema)) dto: CashfreeVendorDto,
+    @CurrentOrgId() orgId: string,
+    @CurrentUserId() userId: string,
+  ) {
+    return this.rentSplits.onboard(id, orgId, userId, dto);
+  }
+
+  @Post('accounts/:id/cashfree/refresh')
+  @RequireOrgRoles('OWNER', 'ADMIN')
+  refreshCashfree(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentOrgId() orgId: string,
+    @CurrentUserId() userId: string,
+  ) {
+    return this.rentSplits.refresh(id, orgId, userId);
+  }
+
+  @Get('cashfree/commission')
+  @RequireOrgRoles('OWNER', 'ADMIN')
+  async commission(@CurrentOrgId() orgId: string) {
+    const policy = await this.rentSplits.commission(orgId);
+    return {
+      policy: policy ? { type: policy.type, value: policy.value } : null,
+    };
+  }
+
+  @Get('cashfree/collections')
+  @RequireOrgRoles('OWNER', 'ADMIN')
+  collections(
+    @CurrentOrgId() orgId: string,
+    @Query(
+      'page',
+      new ZodValidationPipe(z.coerce.number().int().min(1).default(1)),
+    )
+    page: number,
+  ) {
+    return this.rent.report({ organizationId: orgId, page, limit: 20 });
+  }
 
   @Post('onboard-owner')
   @HttpCode(HttpStatus.CREATED)

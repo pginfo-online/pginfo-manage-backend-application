@@ -7,34 +7,35 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
-import { Injectable, BadRequestException, ConflictException, ServiceUnavailableException, } from '@nestjs/common';
+import { Injectable, BadRequestException, BadGatewayException, ConflictException, ServiceUnavailableException, } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../../platform/database/index.js';
-import { RazorpayAdapter } from '../infrastructure/razorpay.adapter.js';
+import { CashfreeAdapter, CashfreeApiError, cashfreePaise, } from '../infrastructure/cashfree.adapter.js';
 import { MoneyService } from './money.service.js';
+import { RentSplitsService } from './rent-splits.service.js';
 let MoneyLinksService = class MoneyLinksService {
     prisma;
     gateway;
     money;
-    constructor(prisma, gateway, money) {
+    splits;
+    constructor(prisma, gateway, money, splits) {
         this.prisma = prisma;
         this.gateway = gateway;
         this.money = money;
+        this.splits = splits;
     }
     async create(residentId, org, user, kind = 'link') {
-        const notes = kind === 'link' ? 'Money payment link' : 'Money payment QR';
+        if (!this.gateway.isConfigured())
+            throw new ServiceUnavailableException('Cashfree rent collection is not configured');
         const context = await this.money.paymentContext(residentId, org);
         if (context.totalDues <= 0)
             throw new BadRequestException('This tenant has no outstanding dues');
-        if (context.totalDues > 2147483647)
-            throw new BadRequestException('Split this balance into smaller payments');
         const properties = [
             ...new Set(context.bills.map((bill) => bill.propertyId)),
         ];
         if (properties.length !== 1)
             throw new BadRequestException('Online collection requires outstanding dues for a single property');
         const propertyId = properties[0];
-        if (!this.gateway.canCreateMoneyLinks())
-            throw new ServiceUnavailableException('Configure Razorpay API credentials and webhook secret to create payment links');
         const payment = await this.prisma.$transaction(async (tx) => {
             await tx.$queryRaw `SELECT id FROM residents WHERE id=${residentId}::uuid AND organization_id=${org}::uuid FOR UPDATE`;
             const balance = await tx.billingRecord.aggregate({
@@ -48,122 +49,127 @@ let MoneyLinksService = class MoneyLinksService {
             });
             if ((balance._sum.amount ?? 0) - (balance._sum.paidAmount ?? 0) !==
                 context.totalDues)
-                throw new ConflictException('Dues changed; reload the balance before creating a payment link');
+                throw new ConflictException('Dues changed. Reload the balance before creating a payment link');
             const pending = await tx.payment.findFirst({
                 where: {
                     organizationId: org,
                     residentId,
-                    amount: context.totalDues,
                     status: 'PENDING',
-                    notes,
+                    mode: { in: ['CASHFREE', 'RAZORPAY'] },
                     OR: [
-                        { capturePropertyId: propertyId },
-                        { capturePropertyId: null, resident: { propertyId } },
+                        { paymentLinkExpiresAt: { gt: new Date() } },
+                        { cashfreeMandateId: { not: null } },
                     ],
-                    paymentLinkExpiresAt: { gt: new Date() },
                 },
+                include: { cashfreeSplit: true },
                 orderBy: { createdAt: 'desc' },
             });
             if (pending) {
-                if (!pending.paymentLinkUrl)
-                    throw new ConflictException('Payment link is being prepared; retry shortly');
+                if (pending.cashfreeMandateId ||
+                    !pending.cashfreeSplit ||
+                    pending.amount !== context.totalDues ||
+                    pending.capturePropertyId !== propertyId)
+                    throw new ConflictException('An earlier payment link is still open for this tenant');
                 return pending;
             }
-            return tx.payment.create({
+            const quote = await this.splits.quote(tx, org, propertyId, context.totalDues);
+            const id = randomUUID();
+            const row = await tx.payment.create({
                 data: {
+                    id,
                     organizationId: org,
                     residentId,
                     capturePropertyId: propertyId,
                     amount: context.totalDues,
-                    mode: 'RAZORPAY',
+                    mode: 'CASHFREE',
                     status: 'PENDING',
                     collectionDate: new Date(),
-                    notes,
+                    notes: 'Cashfree rent payment link',
                     recordedBy: user,
-                    paymentLinkExpiresAt: new Date(Date.now() + 30 * 60000),
+                    paymentLinkId: id,
+                    paymentLinkExpiresAt: new Date(Date.now() + 30 * 60_000),
+                    cashfreeSplit: { create: quote },
                 },
-            });
-        });
-        const result = (url, expiresAt) => ({
-            ...(kind === 'qr' ? { qrImageUrl: url } : { paymentLink: url }),
-            amount: payment.amount,
-            expiresAt,
-        });
-        if (payment.paymentLinkUrl)
-            return result(payment.paymentLinkUrl, payment.paymentLinkExpiresAt);
-        if (kind === 'qr') {
-            const qr = await this.gateway.createCollectionQr(payment.amount, Math.floor(payment.paymentLinkExpiresAt.getTime() / 1000), payment.id);
-            await this.prisma.$transaction(async (tx) => {
-                await tx.payment.update({
-                    where: { id: payment.id },
-                    data: {
-                        gatewayQrId: qr.id,
-                        paymentLinkUrl: qr.imageUrl,
-                        paymentLinkExpiresAt: qr.expiresAt,
-                    },
-                });
-                await tx.auditLog.create({
-                    data: {
-                        organizationId: org,
-                        userId: user,
-                        action: 'money.payment_qr.create',
-                        entityType: 'Payment',
-                        entityId: payment.id,
-                        metadata: { qrId: qr.id, amount: payment.amount },
-                    },
-                });
-            });
-            return result(qr.imageUrl, qr.expiresAt);
-        }
-        const link = await this.gateway.createPaymentLink({
-            amountPaise: payment.amount,
-            description: 'PGInfo outstanding accommodation dues',
-            customer: {
-                name: [context.resident.firstName, context.resident.lastName]
-                    .filter(Boolean)
-                    .join(' '),
-                contact: context.resident.mobile,
-            },
-            notes: { moneyPaymentId: payment.id, organizationId: org, residentId },
-            referenceId: payment.id,
-            expireBy: Math.floor(payment.paymentLinkExpiresAt.getTime() / 1000),
-            notify: false,
-            requireConfigured: true,
-        });
-        await this.prisma.$transaction(async (tx) => {
-            await tx.payment.update({
-                where: { id: payment.id },
-                data: {
-                    paymentLinkId: link.paymentLinkId,
-                    paymentLinkUrl: link.shortUrl,
-                },
+                include: { cashfreeSplit: true },
             });
             await tx.auditLog.create({
                 data: {
                     organizationId: org,
                     userId: user,
-                    action: 'money.payment_link.create',
+                    action: 'cashfree.payment_link.requested',
                     entityType: 'Payment',
-                    entityId: payment.id,
+                    entityId: id,
                     metadata: {
-                        amount: payment.amount,
-                        paymentLinkId: link.paymentLinkId,
+                        amount: row.amount,
+                        commissionAmount: quote.commissionAmount,
+                        ownerAmount: quote.ownerAmount,
                     },
                 },
             });
+            return row;
         });
+        const expiresAt = payment.paymentLinkExpiresAt;
+        const split = payment.cashfreeSplit;
+        const link = payment.paymentLinkUrl
+            ? await this.gateway.getLink(payment.id)
+            : await this.gateway
+                .createLink({
+                id: payment.id,
+                amount: payment.amount,
+                vendorId: split.vendorId,
+                ownerAmount: split.ownerAmount,
+                name: [context.resident.firstName, context.resident.lastName]
+                    .filter(Boolean)
+                    .join(' '),
+                phone: context.resident.mobile,
+                expiresAt,
+            })
+                .catch((error) => {
+                if (!(error instanceof CashfreeApiError) ||
+                    ![400, 409].includes(error.providerStatus))
+                    throw error;
+                return this.gateway.getLink(payment.id).catch(() => {
+                    throw error;
+                });
+            });
+        if (link.link_id !== payment.id ||
+            link.link_currency !== 'INR' ||
+            cashfreePaise(link.link_amount) !== payment.amount ||
+            !link.order_splits?.some((entry) => entry.vendor_id === split.vendorId &&
+                entry.amount !== undefined &&
+                cashfreePaise(entry.amount) === split.ownerAmount)) {
+            throw new BadGatewayException('Cashfree did not confirm the expected payment link and owner split');
+        }
+        if (link.link_status !== 'ACTIVE')
+            throw new ConflictException('Cashfree is no longer accepting payments for this link');
+        const hosted = URL.parse(link.link_url);
+        if (!hosted ||
+            hosted.protocol !== 'https:' ||
+            hosted.username ||
+            hosted.password)
+            throw new BadGatewayException('Cashfree returned an invalid payment URL');
+        await this.prisma.payment.updateMany({
+            where: { id: payment.id, paymentLinkUrl: null },
+            data: { paymentLinkUrl: hosted.href },
+        });
+        if (kind === 'qr' &&
+            !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(link.link_qrcode ?? ''))
+            throw new BadGatewayException('Cashfree did not provide a payment QR code');
         return {
-            paymentLink: link.shortUrl,
+            paymentId: payment.id,
+            paymentLink: hosted.href,
             amount: payment.amount,
-            expiresAt: payment.paymentLinkExpiresAt,
+            expiresAt,
+            ...(kind === 'qr' ? { qrImageUrl: link.link_qrcode } : {}),
         };
     }
 };
 MoneyLinksService = __decorate([
     Injectable(),
     __metadata("design:paramtypes", [PrismaService,
-        RazorpayAdapter,
-        MoneyService])
+        CashfreeAdapter,
+        MoneyService,
+        RentSplitsService])
 ], MoneyLinksService);
 export { MoneyLinksService };
 //# sourceMappingURL=money-links.service.js.map

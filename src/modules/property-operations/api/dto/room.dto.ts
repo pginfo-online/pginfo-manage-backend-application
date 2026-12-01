@@ -106,6 +106,12 @@ export const updateBedSchema = z.object({
 export type UpdateBedDto = z.infer<typeof updateBedSchema>;
 
 export const queryRoomsSchema = z.object({
+  inventory: z.literal('true').optional(),
+  renting: z.enum(['ACTIVE', 'DISABLED', 'UNPUBLISHED']).optional(),
+  occupancy: z.enum(['EMPTY', 'PARTIAL', 'FULL', 'OCCUPIED']).optional(),
+  verified: z.literal('false').optional(),
+  order: z.enum(['roomNumber', 'status', 'rentAmount']).optional(),
+  direction: z.enum(['asc', 'desc']).optional(),
   search: z.string().trim().max(100).optional(),
   status: z.nativeEnum(RoomStatus).optional(),
   sharingType: z.nativeEnum(SharingType).optional(),

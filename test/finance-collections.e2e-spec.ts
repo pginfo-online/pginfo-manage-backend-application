@@ -93,27 +93,7 @@ describe('Central Razorpay collections and manual payout (e2e)', () => {
         token('FINANCE_ADMIN'),
         token('ANALYST'),
       ]);
-    vi.spyOn(gateway, 'canCreateMoneyLinks').mockReturnValue(true);
-    vi.spyOn(gateway, 'createOrder').mockImplementation(
-      async (amount, receipt) => ({
-        orderId: providerId('order'),
-        amount,
-        currency: 'INR',
-        receipt,
-      }),
-    );
-    vi.spyOn(gateway, 'createPaymentLink').mockImplementation(async () => ({
-      paymentLinkId: providerId('plink'),
-      shortUrl: 'https://rzp.io/example',
-      status: 'created',
-    }));
-    vi.spyOn(gateway, 'createCollectionQr').mockImplementation(
-      async (_amount, expiresAt) => ({
-        id: providerId('qr'),
-        imageUrl: 'https://rzp.io/example-qr',
-        expiresAt: new Date(expiresAt * 1000),
-      }),
-    );
+
   });
 
   afterAll(async () => {
@@ -152,6 +132,17 @@ describe('Central Razorpay collections and manual payout (e2e)', () => {
     return { resident, bill };
   }
 
+  function legacyIntent(residentId: string, amount: number, fields: {
+    notes: string; billingRecordId?: string; paymentLinkId?: string; gatewayQrId?: string;
+  }) {
+    return db.payment.create({
+      data: {
+        organizationId, residentId, capturePropertyId: propertyId, collectionDate: new Date(today),
+        amount, mode: 'RAZORPAY', status: 'PENDING', ...fields,
+      },
+    });
+  }
+
   function signedWebhook(
     event: string,
     payload: object,
@@ -186,13 +177,7 @@ describe('Central Razorpay collections and manual payout (e2e)', () => {
       .set('X-Razorpay-Signature', 'ff'.repeat(32))
       .send({ event: 'payment_link.paid', payload: {} })
       .expect(401);
-    await request(app.getHttpServer())
-      .post(`/api/v1/money/residents/${resident.id}/payment-link`)
-      .set('Authorization', `Bearer ${ownerToken}`)
-      .expect(201);
-    const intent = await db.payment.findFirstOrThrow({
-      where: { residentId: resident.id },
-    });
+    const intent = await legacyIntent(resident.id, 12000, { notes: 'Money payment link', paymentLinkId: providerId('plink') });
     const paymentId = providerId('pay');
     const payload = {
       payment_link: {
@@ -293,17 +278,7 @@ describe('Central Razorpay collections and manual payout (e2e)', () => {
 
   it('records QR captures and reverses a partial provider refund exactly once', async () => {
     const { resident, bill } = await createDue(8000);
-    const qr = await request(app.getHttpServer())
-      .post(`/api/v1/money/residents/${resident.id}/payment-qr`)
-      .set('Authorization', `Bearer ${ownerToken}`)
-      .expect(201);
-    expect(qr.body).toMatchObject({
-      qrImageUrl: expect.any(String),
-      amount: 8000,
-    });
-    const intent = await db.payment.findFirstOrThrow({
-      where: { residentId: resident.id },
-    });
+    const intent = await legacyIntent(resident.id, 8000, { notes: 'Money payment QR', gatewayQrId: providerId('qr') });
     const paymentId = providerId('pay');
     await signedWebhook('qr_code.credited', {
       qr_code: { entity: { id: intent.gatewayQrId } },
@@ -342,32 +317,15 @@ describe('Central Razorpay collections and manual payout (e2e)', () => {
 
   it('moves mismatched Checkout captures to review, then applies verified funds to dues once', async () => {
     const { resident, bill } = await createDue(9000);
-    const checkout = await request(app.getHttpServer())
+    await request(app.getHttpServer())
       .post('/api/v1/payments/razorpay/order')
       .set('Authorization', `Bearer ${ownerToken}`)
       .send({ residentId: resident.id, billingRecordId: bill.id, amount: 5000 })
-      .expect(201);
-    const localId = checkout.body.paymentId;
-    const orderId = checkout.body.razorpayOrderId;
+      .expect(404);
+    const intent = await legacyIntent(resident.id, 5000, { billingRecordId: bill.id, notes: 'Razorpay Checkout' });
+    const localId = intent.id;
+    const orderId = providerId('order');
     const gatewayPaymentId = providerId('pay');
-    await request(app.getHttpServer())
-      .post('/api/v1/payments/razorpay/verify')
-      .set('Authorization', `Bearer ${ownerToken}`)
-      .send({
-        paymentId: localId,
-        razorpayOrderId: orderId,
-        razorpayPaymentId: gatewayPaymentId,
-        razorpaySignature: 'aa'.repeat(32),
-      })
-      .expect(401);
-    expect(
-      await db.payment.findUnique({ where: { id: localId } }),
-    ).toMatchObject({ status: 'PENDING' });
-    // Recover from an order creation response that did not reach the database.
-    await db.payment.update({
-      where: { id: localId },
-      data: { razorpayOrderId: null },
-    });
     await signedWebhook('order.paid', {
       order: { entity: { id: orderId, status: 'paid', receipt: localId } },
       payment: {
@@ -428,7 +386,6 @@ describe('Central Razorpay collections and manual payout (e2e)', () => {
         rentAmount: 15000,
       },
     });
-    const transfer = vi.spyOn(gateway, 'transferPayment');
     await signedWebhook('subscription.charged', {
       subscription: { entity: { id: subscriptionId, status: 'active' } },
       payment: {
@@ -440,7 +397,6 @@ describe('Central Razorpay collections and manual payout (e2e)', () => {
         },
       },
     }).expect(200);
-    expect(transfer).not.toHaveBeenCalled();
     expect(
       await db.tenantMandate.findUnique({ where: { id: mandate.id } }),
     ).toMatchObject({ status: 'ACTIVE', paidCount: 1 });

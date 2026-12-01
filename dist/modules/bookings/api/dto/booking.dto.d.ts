@@ -16,6 +16,7 @@ export declare const createBookingSchema: z.ZodObject<{
         BANK_TRANSFER: "BANK_TRANSFER";
         CHEQUE: "CHEQUE";
         RAZORPAY: "RAZORPAY";
+        CASHFREE: "CASHFREE";
         OTHER: "OTHER";
     }>>;
     paymentRef: z.ZodOptional<z.ZodString>;
@@ -25,7 +26,7 @@ export declare const createBookingSchema: z.ZodObject<{
     guestMobile: string;
     tokenAmount: number;
     expectedMoveIn: Date;
-    paymentMode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY";
+    paymentMode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE";
     roomId?: string | undefined;
     bedId?: string | undefined;
     notes?: string | undefined;
@@ -43,7 +44,7 @@ export declare const createBookingSchema: z.ZodObject<{
     guestEmail?: string | undefined;
     tokenAmount?: number | undefined;
     expiryDate?: string | undefined;
-    paymentMode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
+    paymentMode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
     paymentRef?: string | undefined;
 }>;
 export type CreateBookingDto = z.infer<typeof createBookingSchema>;

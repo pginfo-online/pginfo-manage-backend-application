@@ -19,7 +19,10 @@ const openingBalanceSchema = z
     description: z.string().trim().max(500).optional(),
     collectedAmount: z.number().int().min(0).default(0),
     collectionDate: dateOnly.optional(),
-    collectionMode: z.nativeEnum(PaymentMode).default('OTHER'),
+    collectionMode: z
+        .nativeEnum(PaymentMode)
+        .refine((mode) => mode !== 'CASHFREE' && mode !== 'RAZORPAY', 'Use the verified gateway flow for online payments')
+        .default('OTHER'),
 })
     .refine((value) => value.amount > 0 || value.collectedAmount > 0, {
     message: 'Enter a due or collection amount',
@@ -28,6 +31,7 @@ const openingBalanceSchema = z
     message: 'Collection cannot exceed this due',
 });
 export const createResidentSchema = z.object({
+    bookingId: z.string().uuid().optional(),
     onboardingKey: z.string().uuid().optional(),
     propertyId: z.string().uuid(),
     roomId: z.string().uuid().optional(),
@@ -98,7 +102,7 @@ export const createResidentSchema = z.object({
 export const updateResidentSchema = z.object({
     firstName: z.string().min(1).trim().optional(),
     lastName: z.string().trim().optional(),
-    email: z.string().email().optional(),
+    email: z.string().email().nullable().optional(),
     mobile: z
         .string()
         .regex(/^[6-9]\d{9}$/)
@@ -106,7 +110,7 @@ export const updateResidentSchema = z.object({
     whatsappNumber: z
         .string()
         .regex(/^[6-9]\d{9}$/)
-        .optional(),
+        .nullable().optional(),
     alternatePhone: z
         .string()
         .regex(/^[6-9]\d{9}$/)
@@ -126,13 +130,13 @@ export const updateResidentSchema = z.object({
         .optional(),
     noticePeriodDays: z.number().int().min(0).max(365).optional(),
     agreementPeriodMonths: z.number().int().min(1).max(120).optional(),
-    emergencyContact: z.string().optional(),
-    permanentAddress: z.string().trim().optional(),
-    parentName: z.string().trim().optional(),
+    emergencyContact: z.string().nullable().optional(),
+    permanentAddress: z.string().trim().nullable().optional(),
+    parentName: z.string().trim().nullable().optional(),
     parentPhone: z
         .string()
         .regex(/^[6-9]\d{9}$/)
-        .optional(),
+        .nullable().optional(),
     idProofUrl: z.string().url().optional(),
     agreementUrl: z.string().url().optional(),
     profession: z.nativeEnum(Profession).optional(),
@@ -148,7 +152,7 @@ export const updateResidentSchema = z.object({
         .regex(/^\d{4}-\d{2}-\d{2}$/)
         .optional()
         .transform((d) => (d ? new Date(d) : undefined)),
-    rentDueDay: z.coerce.number().int().min(1).max(28).optional(),
+    rentDueDay: z.coerce.number().int().min(1).max(28).nullable().optional(),
     notes: z.string().optional(),
 });
 export const reallocateResidentSchema = z.object({
@@ -172,6 +176,7 @@ export const moveOutSchema = z.object({
     notes: z.string().optional(),
 });
 export const queryResidentsSchema = z.object({
+    roomId: z.string().uuid().optional(),
     propertyId: z.string().uuid().optional(),
     status: z.nativeEnum(ResidentStatus).optional(),
     kycStatus: z.enum(['ALL', 'UPLOADED', 'PENDING']).optional(),
@@ -183,7 +188,15 @@ export const queryResidentsSchema = z.object({
         .enum(['ALL', 'LAST_7_DAYS', 'LAST_30_DAYS', 'THIS_MONTH'])
         .optional(),
     sortBy: z
-        .enum(['name', 'room', 'rent', 'checkOutDate', 'status', 'createdAt', 'dues'])
+        .enum([
+        'name',
+        'room',
+        'rent',
+        'checkOutDate',
+        'status',
+        'createdAt',
+        'dues',
+    ])
         .optional(),
     sortOrder: z.enum(['asc', 'desc']).default('desc'),
     search: z.string().trim().max(120).optional(),

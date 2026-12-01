@@ -1,23 +1,28 @@
 import { PrismaService } from '../../../platform/database/index.js';
 import { RazorpayAdapter } from '../infrastructure/razorpay.adapter.js';
+import { CashfreeAutopayService } from './cashfree-autopay.service.js';
 import { type WhatsAppAdapter } from '../../communications/domain/notification.interfaces.js';
 import type { CreateMandateDto, QueryMandatesDto } from '../api/dto/mandate.dto.js';
 export declare class MandatesService {
     private readonly prisma;
     private readonly razorpayAdapter;
-    private readonly whatsappAdapter?;
+    private readonly whatsappAdapter;
+    private readonly cashfree;
     private readonly logger;
-    constructor(prisma: PrismaService, razorpayAdapter: RazorpayAdapter, whatsappAdapter?: WhatsAppAdapter | undefined);
+    constructor(prisma: PrismaService, razorpayAdapter: RazorpayAdapter, whatsappAdapter: WhatsAppAdapter | undefined, cashfree: CashfreeAutopayService);
     createMandate(dto: CreateMandateDto, orgId: string, userId: string): Promise<{
+        notificationSent: boolean;
+        notificationError: string | null;
+        notificationMessageId: string | null;
         mandateId: string;
-        subscriptionId: string;
+        subscriptionId: string | null;
         status: import("@prisma/client").$Enums.MandateStatus;
         shortUrl: string;
         rentAmountPaise: number;
         rentAmountRupees: number;
         billingDay: number;
         tenureMonths: number;
-        nextChargeDate: Date;
+        nextChargeDate: Date | null;
         whatsappPayload: {
             to: string;
             message: string;
@@ -32,9 +37,6 @@ export declare class MandatesService {
             };
             authorizationUrl: string;
         };
-        notificationSent: boolean;
-        notificationError: string | null;
-        notificationMessageId: string | null;
     }>;
     resendInvite(id: string, orgId: string, userId: string): Promise<{
         notificationSent: boolean;
@@ -50,8 +52,8 @@ export declare class MandatesService {
         landlordPayoutAccount: {
             id: string;
             businessName: string;
-            beneficiaryName: string;
             razorpayAccountId: string;
+            beneficiaryName: string;
         } | null;
         unit: {
             id: string;
@@ -107,7 +109,11 @@ export declare class MandatesService {
         unitId: string | null;
         landlordPayoutAccountId: string | null;
         razorpayPlanId: string | null;
-        razorpaySubscriptionId: string;
+        razorpaySubscriptionId: string | null;
+        cashfreeSubscriptionId: string | null;
+        cashfreeInviteHash: string | null;
+        cashfreeEndsAt: Date | null;
+        cashfreeOwnerBasisPoints: number | null;
         razorpayCustomerId: string | null;
         razorpayTokenId: string | null;
         mandateChannel: import("@prisma/client").$Enums.MandateChannel;
@@ -154,7 +160,11 @@ export declare class MandatesService {
         unitId: string | null;
         landlordPayoutAccountId: string | null;
         razorpayPlanId: string | null;
-        razorpaySubscriptionId: string;
+        razorpaySubscriptionId: string | null;
+        cashfreeSubscriptionId: string | null;
+        cashfreeInviteHash: string | null;
+        cashfreeEndsAt: Date | null;
+        cashfreeOwnerBasisPoints: number | null;
         razorpayCustomerId: string | null;
         razorpayTokenId: string | null;
         mandateChannel: import("@prisma/client").$Enums.MandateChannel;
@@ -186,7 +196,11 @@ export declare class MandatesService {
         unitId: string | null;
         landlordPayoutAccountId: string | null;
         razorpayPlanId: string | null;
-        razorpaySubscriptionId: string;
+        razorpaySubscriptionId: string | null;
+        cashfreeSubscriptionId: string | null;
+        cashfreeInviteHash: string | null;
+        cashfreeEndsAt: Date | null;
+        cashfreeOwnerBasisPoints: number | null;
         razorpayCustomerId: string | null;
         razorpayTokenId: string | null;
         mandateChannel: import("@prisma/client").$Enums.MandateChannel;

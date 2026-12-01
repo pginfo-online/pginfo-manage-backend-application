@@ -4,7 +4,7 @@ export declare class BillingService {
     private readonly prisma;
     private readonly logger;
     constructor(prisma: PrismaService);
-    generateMonthlyDues(dto: GenerateMonthlyDuesDto, orgId: string, userId?: string): Promise<{
+    generateMonthlyDues(dto: GenerateMonthlyDuesDto, orgId: string, userId?: string, residentId?: string): Promise<{
         billingMonth: number;
         billingYear: number;
         generatedCount: number;

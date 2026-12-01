@@ -95,6 +95,38 @@ describe('AnnouncementsService', () => {
     expect(mockEmail.send).toHaveBeenCalled();
   });
 
+  it('reports which template Meta rejected during a bulk rent reminder', async () => {
+    mockPrisma.billingRecord.groupBy.mockResolvedValue([
+      {
+        residentId: 'res-1',
+        _sum: { amount: 800000, paidAmount: 0 },
+        _min: { dueDate: new Date('2025-01-01T00:00:00.000Z') },
+      },
+    ]);
+    mockWhatsApp.send.mockResolvedValue({
+      success: false,
+      error: 'WhatsApp provider rejected the message (HTTP 400, code 131008)',
+    });
+
+    const result = await service.sendRentReminders(
+      { channel: 'WHATSAPP', residentIds: ['res-1'] },
+      'org-1',
+      'user-1',
+    );
+
+    expect(result.whatsapp).toEqual({ accepted: 0, failed: 1, skipped: 0 });
+    expect(result.whatsappError).toBe(
+      'WhatsApp provider rejected the message (HTTP 400, code 131008) for template rent_overdue',
+    );
+    expect(mockPrisma.auditLog.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        metadata: expect.objectContaining({
+          whatsappError: result.whatsappError,
+        }),
+      }),
+    });
+  });
+
   it('uses the approved WhatsApp template with the saved mandate authorization link', async () => {
     const [resident] = await mockPrisma.resident.findMany();
     resident.propertyId = 'property-1';

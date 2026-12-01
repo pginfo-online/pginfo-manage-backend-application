@@ -50,3 +50,29 @@ export const queryPayoutAccountsSchema = z.object({
 });
 
 export type QueryPayoutAccountsDto = z.infer<typeof queryPayoutAccountsSchema>;
+
+export const cashfreeVendorSchema = z
+  .object({
+    pan: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z]{5}\d{4}[A-Z]$/, 'Enter a valid PAN'),
+    account_type: z.enum(['INDIVIDUAL', 'BUSINESS']),
+    business_type: z
+      .string({ required_error: 'Select a Cashfree line of business' })
+      .trim()
+      .min(2, 'Select a Cashfree line of business')
+      .max(100),
+    gst: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z0-9]{3}$/, 'Enter a valid GSTIN')
+      .optional(),
+  })
+  .refine(({ pan, gst }) => !gst || gst.slice(2, 12) === pan, {
+    path: ['gst'],
+    message: 'The GSTIN must be registered to the PAN entered above',
+  });
+export type CashfreeVendorDto = z.infer<typeof cashfreeVendorSchema>;

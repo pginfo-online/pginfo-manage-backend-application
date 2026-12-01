@@ -1,0 +1,754 @@
+import {
+  BadGatewayException,
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import type { MandateStatus, TenantMandate } from '@prisma/client';
+import type { EnvConfig } from '../../../config/index.js';
+import { PrismaService } from '../../../platform/database/index.js';
+import { dateKeyInTimeZone } from '../../../common/time/property-date.js';
+import {
+  CashfreeAdapter,
+  CashfreeApiError,
+  cashfreePaise,
+} from '../infrastructure/cashfree.adapter.js';
+import type { CreateMandateDto } from '../api/dto/mandate.dto.js';
+import { BillingService } from './billing.service.js';
+import { PaymentsService } from './payments.service.js';
+import { RentSplitsService } from './rent-splits.service.js';
+
+const open = ['ISSUED', 'DUE', 'PARTIALLY_PAID', 'OVERDUE'] as const;
+const ongoing = [
+  'CREATED',
+  'PENDING',
+  'AUTHENTICATED',
+  'ACTIVE',
+  'PAUSED',
+] as const;
+const terminal = ['REVOKED', 'COMPLETED', 'EXPIRED'];
+const mandateStatus = new Map<string, MandateStatus>([
+  ['INITIALIZED', 'CREATED'],
+  ['BANK_APPROVAL_PENDING', 'PENDING'],
+  ['ACTIVE', 'ACTIVE'],
+  ['ON_HOLD', 'PAUSED'],
+  ['PAUSED', 'PAUSED'],
+  ['COMPLETED', 'COMPLETED'],
+  ['EXPIRED', 'EXPIRED'],
+  ['LINK_EXPIRED', 'EXPIRED'],
+  ['CARD_EXPIRED', 'EXPIRED'],
+  ['CANCELLED', 'REVOKED'],
+  ['CUSTOMER_CANCELLED', 'REVOKED'],
+]);
+interface Subscription {
+  subscription_id: string;
+  subscription_status: string;
+  subscription_session_id?: string;
+  subscription_payment_splits?: { vendor_id: string; percentage: number }[];
+}
+interface Charge {
+  subscription_id: string;
+  payment_id: string;
+  payment_type: string;
+  payment_status: string;
+  cf_order_id?: string;
+  cf_payment_id?: string;
+  payment_amount: number;
+  payment_initiated_date?: string;
+  payment_currency?: string;
+}
+
+@Injectable()
+export class CashfreeAutopayService {
+  private readonly logger = new Logger(CashfreeAutopayService.name);
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: ConfigService<EnvConfig, true>,
+    private readonly gateway: CashfreeAdapter,
+    private readonly splits: RentSplitsService,
+    private readonly payments: PaymentsService,
+    private readonly billing: BillingService,
+  ) {}
+
+  private enabled() {
+    return (
+      this.gateway.isConfigured() &&
+      this.config.get('CASHFREE_AUTOPAY_ENABLED') &&
+      this.config.get('CASHFREE_AUTOPAY_CHECKOUT_URL')
+    );
+  }
+
+  private fetch(id: string) {
+    return this.gateway.request<Subscription>(
+      '/subscriptions/' + encodeURIComponent(id),
+    );
+  }
+
+  async create(dto: CreateMandateDto, orgId: string, actor: string) {
+    if (!this.enabled())
+      throw new ServiceUnavailableException(
+        'Cashfree AutoPay is unavailable. Use a payment link for rent.',
+      );
+    const now = new Date();
+    const cutoff = new Date(now.getTime() + 2 * 86400_000);
+    const { saved, tenant, vendorId } = await this.prisma.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM residents WHERE id=${dto.tenantId}::uuid AND organization_id=${orgId}::uuid FOR UPDATE`;
+        const tenant = await tx.resident.findFirst({
+          where: { id: dto.tenantId, organizationId: orgId },
+          include: { property: true, room: true },
+        });
+        if (!tenant) throw new NotFoundException('Tenant not found');
+        if (!tenant.email)
+          throw new BadRequestException(
+            'Add a valid tenant email before requesting Cashfree AutoPay.',
+          );
+        if (
+          !['ACTIVE', 'NOTICE_PERIOD'].includes(tenant.status) ||
+          tenant.rentalFrequencyMonths !== 1 ||
+          tenant.monthlyRent !== dto.rentAmount ||
+          (dto.unitId && dto.unitId !== tenant.roomId)
+        )
+          throw new ConflictException(
+            'AutoPay requires the current monthly rent and assigned room for an active resident',
+          );
+
+        const existing = await tx.tenantMandate.findFirst({
+          where: { tenantId: tenant.id, status: { in: [...ongoing] } },
+        });
+        if (
+          existing &&
+          (!existing.cashfreeSubscriptionId ||
+            existing.gatewayStatusAt ||
+            existing.status !== 'CREATED' ||
+            existing.propertyId !== tenant.propertyId ||
+            existing.rentAmount !== dto.rentAmount ||
+            existing.tenureMonths !== dto.tenureMonths ||
+            existing.billingDay !== dto.billingDay ||
+            existing.mandateChannel !== dto.mandateChannel)
+        )
+          throw new ConflictException(
+            'This tenant already has an active or pending mandate',
+          );
+
+        const quote = await this.splits.quote(
+          tx,
+          orgId,
+          tenant.propertyId,
+          dto.rentAmount,
+        );
+        const scaled = quote.ownerAmount * 10000;
+        if (scaled % dto.rentAmount)
+          throw new ConflictException(
+            'Cashfree cannot represent this owner split exactly for AutoPay. Use a payment link.',
+          );
+        const ownerBasisPoints = scaled / dto.rentAmount;
+        if (ownerBasisPoints < 1 || ownerBasisPoints > 10000)
+          throw new ConflictException(
+            'This split is unavailable for AutoPay. Use a payment link.',
+          );
+        if (existing) {
+          if (
+            existing.landlordPayoutAccountId !== quote.payoutAccountId ||
+            existing.cashfreeOwnerBasisPoints !== ownerBasisPoints
+          )
+            throw new ConflictException(
+              'The owner split changed. Review the pending mandate before continuing.',
+            );
+          return { saved: existing, tenant, vendorId: quote.vendorId };
+        }
+        const [year, month, day] = dateKeyInTimeZone(cutoff, 'Asia/Kolkata')
+          .split('-')
+          .map(Number);
+        const first = new Date(
+          Date.UTC(
+            year!,
+            month! - (day! <= dto.billingDay ? 1 : 0),
+            dto.billingDay,
+          ),
+        );
+        const expires = new Date(
+          Date.UTC(
+            first.getUTCFullYear(),
+            first.getUTCMonth() + dto.tenureMonths,
+            dto.billingDay,
+          ),
+        );
+        const token = randomBytes(32).toString('base64url');
+        const shortUrl = new URL(
+          this.config.get('CASHFREE_AUTOPAY_CHECKOUT_URL'),
+        );
+        shortUrl.hash = 'invite=' + token;
+        const id = randomUUID();
+        const subscriptionId = 'pg_' + id.replaceAll('-', '');
+        const saved = await tx.tenantMandate.create({
+          data: {
+            id,
+            organizationId: orgId,
+            tenantId: tenant.id,
+            propertyId: tenant.propertyId,
+            unitId: tenant.roomId,
+            bedId: tenant.bedId,
+            landlordPayoutAccountId: quote.payoutAccountId,
+            cashfreeSubscriptionId: subscriptionId,
+            cashfreeInviteHash: createHash('sha256')
+              .update(token)
+              .digest('hex'),
+            cashfreeOwnerBasisPoints: ownerBasisPoints,
+            cashfreeEndsAt: expires,
+            shortUrl: shortUrl.href,
+            rentAmount: dto.rentAmount,
+            billingDay: dto.billingDay,
+            tenureMonths: dto.tenureMonths,
+            totalCount: dto.tenureMonths,
+            nextChargeDate: first,
+            mandateChannel: dto.mandateChannel,
+            createdAt: now,
+          },
+        });
+        await tx.auditLog.create({
+          data: {
+            organizationId: orgId,
+            userId: actor,
+            action: 'cashfree.mandate.requested',
+            entityType: 'TenantMandate',
+            entityId: id,
+            metadata: {
+              subscriptionId,
+              ownerBasisPoints,
+              rentAmount: dto.rentAmount,
+              billingDay: dto.billingDay,
+            },
+          },
+        });
+        return { saved, tenant, vendorId: quote.vendorId };
+      },
+    );
+    const sessionExpiry = new Date(saved.createdAt.getTime() + 2 * 86400_000);
+    const subscriptionId = saved.cashfreeSubscriptionId!;
+    const ownerBasisPoints = saved.cashfreeOwnerBasisPoints!;
+    if (sessionExpiry <= new Date()) {
+      await this.prisma.tenantMandate.updateMany({
+        where: { id: saved.id, status: 'CREATED', gatewayStatusAt: null },
+        data: { status: 'EXPIRED', nextChargeDate: null },
+      });
+      throw new ConflictException(
+        'The pending AutoPay invitation expired. Start a new setup.',
+      );
+    }
+    const returnUrl = new URL(saved.shortUrl!);
+    returnUrl.search = '';
+    returnUrl.hash = '';
+    const subscription = await this.gateway
+      .request<Subscription>('/subscriptions', {
+        key: saved.id,
+        body: {
+          subscription_id: subscriptionId,
+          customer_details: {
+            customer_name: [tenant.firstName, tenant.lastName]
+              .filter(Boolean)
+              .join(' '),
+            customer_phone: tenant.mobile.slice(-10),
+            customer_email: tenant.email!,
+          },
+          plan_details: {
+            plan_name: 'PGInfo monthly rent',
+            plan_type: 'ON_DEMAND',
+            plan_currency: 'INR',
+            plan_max_amount: saved.rentAmount / 100,
+          },
+          authorization_details: {
+            authorization_amount: saved.mandateChannel === 'EMANDATE' ? 0 : 1,
+            authorization_amount_refund: true,
+            payment_methods: [
+              { UPI: 'upi', EMANDATE: 'enach', CARD: 'card' }[
+                saved.mandateChannel
+              ],
+            ],
+          },
+          subscription_meta: {
+            return_url: returnUrl.href,
+            session_id_expiry: sessionExpiry.toISOString(),
+          },
+          subscription_expiry_time: saved.cashfreeEndsAt!.toISOString(),
+          subscription_payment_splits: [
+            { vendor_id: vendorId, percentage: ownerBasisPoints / 100 },
+          ],
+        },
+      })
+      .catch(async (error: unknown) => {
+        if (
+          error instanceof CashfreeApiError &&
+          error.providerCode === 'profile_inactive'
+        ) {
+          await this.prisma.tenantMandate.updateMany({
+            where: { id: saved.id, status: 'CREATED', gatewayStatusAt: null },
+            data: {
+              status: 'EXPIRED',
+              nextChargeDate: null,
+              failureReason: 'Cashfree Subscriptions profile is inactive',
+            },
+          });
+          throw new ServiceUnavailableException(
+            'Cashfree Subscriptions is inactive. Ask Cashfree to activate the merchant profile, or collect with a payment link.',
+          );
+        }
+        if (
+          !(error instanceof CashfreeApiError) ||
+          ![400, 409].includes(error.providerStatus)
+        )
+          throw error;
+        return this.fetch(subscriptionId).catch(() => {
+          throw error;
+        });
+      });
+    if (
+      subscription.subscription_id !== subscriptionId ||
+      !subscription.subscription_session_id ||
+      !subscription.subscription_payment_splits?.some(
+        (split) =>
+          split.vendor_id === vendorId &&
+          Math.round(split.percentage * 100) === ownerBasisPoints,
+      )
+    )
+      throw new BadGatewayException(
+        'Cashfree did not confirm the expected mandate and vendor split',
+      );
+    const confirmed = await this.prisma.tenantMandate.updateMany({
+      where: { id: saved.id, status: 'CREATED', gatewayStatusAt: null },
+      data: { gatewayStatusAt: new Date() },
+    });
+    if (!confirmed.count)
+      throw new ConflictException(
+        'The mandate changed during setup. Check its current status.',
+      );
+    return { saved, tenant };
+  }
+
+  async checkout(token: string) {
+    const row = await this.prisma.tenantMandate.findUnique({
+      where: {
+        cashfreeInviteHash: createHash('sha256').update(token).digest('hex'),
+      },
+      select: {
+        cashfreeSubscriptionId: true,
+        gatewayStatusAt: true,
+        createdAt: true,
+        status: true,
+        propertyId: true,
+        tenant: {
+          select: {
+            status: true,
+            propertyId: true,
+            monthlyRent: true,
+            rentalFrequencyMonths: true,
+          },
+        },
+        rentAmount: true,
+        billingDay: true,
+        property: { select: { name: true } },
+      },
+    });
+    if (!row?.cashfreeSubscriptionId || !row.gatewayStatusAt || !this.enabled())
+      throw new NotFoundException('AutoPay invitation unavailable');
+    if (
+      row.tenant &&
+      (!['ACTIVE', 'NOTICE_PERIOD'].includes(row.tenant.status) ||
+        row.tenant.propertyId !== row.propertyId ||
+        row.tenant.monthlyRent !== row.rentAmount ||
+        row.tenant.rentalFrequencyMonths !== 1)
+    )
+      throw new NotFoundException('AutoPay invitation unavailable');
+    const subscription = await this.fetch(row.cashfreeSubscriptionId);
+    if (subscription.subscription_id !== row.cashfreeSubscriptionId)
+      throw new BadGatewayException(
+        'Cashfree responded with a different subscription',
+      );
+    return {
+      mode: this.config.get('CASHFREE_ENVIRONMENT'),
+      status: subscription.subscription_status,
+      session:
+        row.status === 'CREATED' &&
+        row.createdAt.getTime() + 2 * 86400_000 > Date.now() &&
+        subscription.subscription_status === 'INITIALIZED'
+          ? (subscription.subscription_session_id ?? null)
+          : null,
+      rentAmount: row.rentAmount,
+      billingDay: row.billingDay,
+      property: row.property.name,
+    };
+  }
+
+  async synchronize(id: string) {
+    const row = await this.prisma.tenantMandate.findUnique({
+      where: { cashfreeSubscriptionId: id },
+    });
+    if (
+      !row ||
+      !row.gatewayStatusAt ||
+      terminal.includes(row.status) ||
+      (row.status === 'PAUSED' && row.failureReason)
+    )
+      return;
+    const remote = await this.fetch(id);
+    const status = mandateStatus.get(remote.subscription_status);
+    if (remote.subscription_id !== id || !status) return;
+    await this.prisma.tenantMandate.updateMany({
+      where: {
+        id: row.id,
+        gatewayStatusAt: row.gatewayStatusAt,
+        nextChargeDate: row.nextChargeDate,
+        status: { notIn: ['REVOKED', 'COMPLETED', 'EXPIRED'] },
+      },
+      data: {
+        status,
+        gatewayStatusAt: new Date(),
+        ...(terminal.includes(status) ? { nextChargeDate: null } : {}),
+      },
+    });
+  }
+
+  async cancel(row: TenantMandate) {
+    const providerId = row.cashfreeSubscriptionId!;
+    const result = await this.gateway
+      .request<Subscription>(
+        '/subscriptions/' + encodeURIComponent(providerId) + '/manage',
+        { key: row.id, body: { action: 'CANCEL' } },
+      )
+      .catch(() => this.fetch(providerId));
+    if (
+      result.subscription_id !== providerId ||
+      !['CANCELLED', 'CUSTOMER_CANCELLED'].includes(result.subscription_status)
+    )
+      throw new ServiceUnavailableException(
+        'Cashfree has not confirmed mandate cancellation',
+      );
+  }
+
+  async reconcileCharge(id: string) {
+    const row = await this.prisma.payment.findUnique({
+      where: { id },
+      include: { cashfreeMandate: true },
+    });
+    if (
+      !row?.cashfreeMandate?.cashfreeSubscriptionId ||
+      row.cashfreePaymentId ||
+      !row.cashfreeChargeDate
+    )
+      return;
+    const subscription = row.cashfreeMandate.cashfreeSubscriptionId;
+    let charge: Charge;
+    try {
+      charge = await this.gateway.request<Charge>(
+        '/subscriptions/' +
+          encodeURIComponent(subscription) +
+          '/payments/' +
+          id,
+      );
+    } catch (error) {
+      if (
+        !(error instanceof CashfreeApiError) ||
+        ![400, 404].includes(error.providerStatus) ||
+        row.cashfreeChargeSentAt
+      )
+        throw error;
+      const today = dateKeyInTimeZone(new Date(), 'Asia/Kolkata');
+      const date = row.cashfreeChargeDate.toISOString().slice(0, 10);
+      if (
+        !this.enabled() ||
+        row.status !== 'PENDING' ||
+        row.cashfreeMandate.status !== 'ACTIVE' ||
+        date <= today
+      ) {
+        await this.prisma.payment.updateMany({
+          where: { id, status: 'PENDING', cashfreeChargeSentAt: null },
+          data: { status: 'FAILED' },
+        });
+        return;
+      }
+      charge = await this.gateway.request<Charge>('/subscriptions/pay', {
+        key: id,
+        body: {
+          subscription_id: subscription,
+          payment_id: id,
+          payment_type: 'CHARGE',
+          payment_amount: row.amount / 100,
+          payment_schedule_date: date + 'T12:00:00+05:30',
+          payment_remarks: 'PGInfo monthly rent',
+        },
+      });
+    }
+    if (
+      charge.subscription_id !== subscription ||
+      charge.payment_id !== id ||
+      charge.payment_type !== 'CHARGE'
+    )
+      throw new BadGatewayException(
+        'Cashfree returned an unexpected subscription payment',
+      );
+    await this.prisma.payment.updateMany({
+      where: { id, cashfreeChargeSentAt: null },
+      data: { cashfreeChargeSentAt: new Date() },
+    });
+    if (['FAILED', 'CANCELLED'].includes(charge.payment_status)) {
+      await this.prisma.payment.updateMany({
+        where: { id, status: 'PENDING' },
+        data: { status: 'FAILED', version: { increment: 1 } },
+      });
+    } else if (charge.payment_status === 'SUCCESS') {
+      if (
+        !charge.cf_order_id ||
+        !charge.cf_payment_id ||
+        (charge.payment_currency && charge.payment_currency !== 'INR')
+      )
+        throw new BadGatewayException(
+          'Cashfree has not supplied subscription capture references',
+        );
+      const capturedAt = new Date();
+      if (Number.isNaN(capturedAt.getTime()))
+        throw new BadGatewayException(
+          'Cashfree returned an invalid capture date',
+        );
+      await this.payments.captureOnlinePayment({
+        cashfreeIntentId: id,
+        orderId: String(charge.cf_order_id),
+        gatewayPaymentId: String(charge.cf_payment_id),
+        amount: cashfreePaise(charge.payment_amount),
+        currency: 'INR',
+        capturedAt,
+        channel: 'AUTOPAY',
+      });
+      await this.prisma.tenantMandate.update({
+        where: { id: row.cashfreeMandate.id },
+        data: {
+          paidCount: await this.prisma.payment.count({
+            where: {
+              cashfreeMandateId: row.cashfreeMandate.id,
+              cashfreePaymentId: { not: null },
+            },
+          }),
+        },
+      });
+    }
+  }
+
+  async run() {
+    if (!this.enabled()) return;
+    await this.prisma.tenantMandate.updateMany({
+      where: {
+        cashfreeSubscriptionId: { not: null },
+        status: { in: [...ongoing] },
+        OR: [
+          { cashfreeEndsAt: { lt: new Date() } },
+          {
+            status: 'CREATED',
+            gatewayStatusAt: null,
+            createdAt: { lt: new Date(Date.now() - 2 * 86400_000) },
+          },
+        ],
+      },
+      data: { status: 'EXPIRED', nextChargeDate: null },
+    });
+    const today = dateKeyInTimeZone(new Date(), 'Asia/Kolkata');
+    const horizon = new Date(today + 'T00:00:00Z');
+    horizon.setUTCDate(horizon.getUTCDate() + 2);
+    let after: string | undefined;
+    for (;;) {
+      const batch: {
+        id: string;
+        cashfreeSubscriptionId: string | null;
+        organizationId: string;
+        tenantId: string;
+        propertyId: string;
+        nextChargeDate: Date | null;
+      }[] = await this.prisma.tenantMandate.findMany({
+        where: {
+          id: { gt: after },
+          cashfreeSubscriptionId: { not: null },
+          status: { in: [...ongoing] },
+          nextChargeDate: { lte: horizon },
+        },
+        orderBy: { id: 'asc' },
+        take: 50,
+        select: {
+          id: true,
+          cashfreeSubscriptionId: true,
+          organizationId: true,
+          tenantId: true,
+          propertyId: true,
+          nextChargeDate: true,
+        },
+      });
+      if (!batch.length) break;
+      for (const row of batch) {
+        try {
+          await this.synchronize(row.cashfreeSubscriptionId!);
+          const cycle = row.nextChargeDate;
+          if (cycle && cycle.toISOString().slice(0, 10) > today) {
+            const resident = await this.prisma.tenantMandate.findFirst({
+              where: {
+                id: row.id,
+                status: 'ACTIVE',
+                tenant: {
+                  propertyId: row.propertyId,
+                  status: { in: ['ACTIVE', 'NOTICE_PERIOD'] },
+                },
+              },
+              select: { id: true },
+            });
+            if (resident)
+              await this.billing.generateMonthlyDues(
+                {
+                  propertyId: row.propertyId,
+                  billingYear: cycle.getUTCFullYear(),
+                  billingMonth: cycle.getUTCMonth() + 1,
+                },
+                row.organizationId,
+                undefined,
+                row.tenantId,
+              );
+          }
+          const chargeId = await this.reserve(row.id, today);
+          if (chargeId) await this.reconcileCharge(chargeId);
+        } catch {
+          this.logger.warn(
+            'Cashfree AutoPay needs review for mandate ' + row.id,
+          );
+        }
+      }
+      after = batch.at(-1)!.id;
+    }
+  }
+
+  private async reserve(id: string, today: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const before = await tx.tenantMandate.findUniqueOrThrow({
+        where: { id },
+        select: { tenantId: true },
+      });
+      await tx.$queryRaw`SELECT id FROM residents WHERE id=${before.tenantId}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM tenant_mandates WHERE id=${id}::uuid FOR UPDATE`;
+      const mandate = await tx.tenantMandate.findUniqueOrThrow({
+        where: { id },
+        include: { tenant: true, landlordPayoutAccount: true },
+      });
+      const date = mandate.nextChargeDate;
+      if (mandate.status !== 'ACTIVE' || !date) return;
+      const { tenant } = mandate;
+      const month = date.getUTCMonth();
+      const year = date.getUTCFullYear();
+      const upcoming = new Date(Date.UTC(year, month + 1, mandate.billingDay));
+      const nextChargeDate =
+        mandate.cashfreeEndsAt && upcoming < mandate.cashfreeEndsAt
+          ? upcoming
+          : null;
+      const advance = () =>
+        tx.tenantMandate.update({
+          where: { id },
+          data: { nextChargeDate },
+        });
+      if (
+        !['ACTIVE', 'NOTICE_PERIOD'].includes(tenant.status) ||
+        tenant.propertyId !== mandate.propertyId ||
+        tenant.monthlyRent !== mandate.rentAmount ||
+        tenant.rentalFrequencyMonths !== 1 ||
+        (tenant.moveOutDate && tenant.moveOutDate <= date)
+      ) {
+        await tx.tenantMandate.update({
+          where: { id },
+          data: {
+            status: 'PAUSED',
+            failureReason: 'Tenancy or rent changed. Review the mandate.',
+            nextChargeDate: null,
+          },
+        });
+        return;
+      }
+      if (date.toISOString().slice(0, 10) <= today) {
+        await advance();
+        return;
+      }
+      if (
+        await tx.payment.findFirst({
+          where: {
+            residentId: tenant.id,
+            status: 'PENDING',
+            OR: [
+              {
+                paymentLinkExpiresAt: { gt: new Date() },
+                mode: { in: ['CASHFREE', 'RAZORPAY'] },
+              },
+              { cashfreeMandateId: { not: null } },
+            ],
+          },
+          select: { id: true },
+        })
+      )
+        return;
+      const bill = await tx.billingRecord.findUnique({
+        where: {
+          residentId_type_billingMonth_billingYear: {
+            residentId: tenant.id,
+            type: 'RENT',
+            billingMonth: month + 1,
+            billingYear: year,
+          },
+        },
+      });
+      if (
+        !bill ||
+        bill.propertyId !== mandate.propertyId ||
+        !open.some((status) => status === bill.status) ||
+        bill.amount - bill.paidAmount !== mandate.rentAmount ||
+        (bill.periodStart && bill.periodStart > date)
+      )
+        return;
+      const quote = await this.splits.quote(
+        tx,
+        mandate.organizationId,
+        mandate.propertyId,
+        mandate.rentAmount,
+      );
+      if (
+        quote.payoutAccountId !== mandate.landlordPayoutAccountId ||
+        quote.vendorId !== mandate.landlordPayoutAccount?.cashfreeVendorId ||
+        quote.ownerAmount * 10000 !==
+          mandate.rentAmount * (mandate.cashfreeOwnerBasisPoints ?? 0)
+      ) {
+        await tx.tenantMandate.update({
+          where: { id },
+          data: {
+            status: 'PAUSED',
+            failureReason:
+              'Commission or settlement account changed. Set up a new mandate.',
+            nextChargeDate: null,
+          },
+        });
+        return;
+      }
+      const payment = await tx.payment.create({
+        data: {
+          organizationId: mandate.organizationId,
+          residentId: mandate.tenantId,
+          billingRecordId: bill.id,
+          capturePropertyId: mandate.propertyId,
+          collectionDate: date,
+          cashfreeMandateId: id,
+          cashfreeChargeDate: date,
+          amount: mandate.rentAmount,
+          mode: 'CASHFREE',
+          status: 'PENDING',
+          notes: 'Cashfree rent AutoPay',
+          cashfreeSplit: { create: quote },
+        },
+      });
+      await advance();
+      return payment.id;
+    });
+  }
+}

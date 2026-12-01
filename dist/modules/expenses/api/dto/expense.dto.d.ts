@@ -10,6 +10,7 @@ export declare const createExpenseSchema: z.ZodObject<{
         BANK_TRANSFER: "BANK_TRANSFER";
         CHEQUE: "CHEQUE";
         RAZORPAY: "RAZORPAY";
+        CASHFREE: "CASHFREE";
         OTHER: "OTHER";
     }>;
     paidBy: z.ZodOptional<z.ZodString>;
@@ -20,7 +21,7 @@ export declare const createExpenseSchema: z.ZodObject<{
 }, "strip", z.ZodTypeAny, {
     description: string;
     propertyId: string;
-    paymentMode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY";
+    paymentMode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE";
     amount: number;
     categoryId: string;
     expenseDate: Date;
@@ -31,7 +32,7 @@ export declare const createExpenseSchema: z.ZodObject<{
 }, {
     description: string;
     propertyId: string;
-    paymentMode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY";
+    paymentMode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE";
     amount: number;
     categoryId: string;
     notes?: string | undefined;
@@ -52,6 +53,7 @@ export declare const updateExpenseSchema: z.ZodObject<{
         BANK_TRANSFER: "BANK_TRANSFER";
         CHEQUE: "CHEQUE";
         RAZORPAY: "RAZORPAY";
+        CASHFREE: "CASHFREE";
         OTHER: "OTHER";
     }>>;
     paidBy: z.ZodOptional<z.ZodOptional<z.ZodString>>;
@@ -63,7 +65,7 @@ export declare const updateExpenseSchema: z.ZodObject<{
     description?: string | undefined;
     propertyId?: string | undefined;
     notes?: string | undefined;
-    paymentMode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
+    paymentMode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
     amount?: number | undefined;
     categoryId?: string | undefined;
     expenseDate?: Date | undefined;
@@ -74,7 +76,7 @@ export declare const updateExpenseSchema: z.ZodObject<{
     description?: string | undefined;
     propertyId?: string | undefined;
     notes?: string | undefined;
-    paymentMode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
+    paymentMode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
     amount?: number | undefined;
     categoryId?: string | undefined;
     expenseDate?: string | undefined;
@@ -100,6 +102,7 @@ export declare const queryExpensesSchema: z.ZodObject<{
         BANK_TRANSFER: "BANK_TRANSFER";
         CHEQUE: "CHEQUE";
         RAZORPAY: "RAZORPAY";
+        CASHFREE: "CASHFREE";
         OTHER: "OTHER";
     }>>;
     search: z.ZodOptional<z.ZodString>;
@@ -112,7 +115,7 @@ export declare const queryExpensesSchema: z.ZodObject<{
     page: number;
     search?: string | undefined;
     propertyId?: string | undefined;
-    paymentMode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
+    paymentMode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
     startDate?: Date | undefined;
     endDate?: Date | undefined;
     categoryId?: string | undefined;
@@ -121,7 +124,7 @@ export declare const queryExpensesSchema: z.ZodObject<{
     limit?: number | undefined;
     page?: number | undefined;
     propertyId?: string | undefined;
-    paymentMode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
+    paymentMode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
     categoryId?: string | undefined;

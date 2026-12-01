@@ -46,6 +46,19 @@ export const envSchema = z.object({
     CLOUDINARY_CLOUD_NAME: z.string().optional().default(''),
     CLOUDINARY_API_KEY: z.string().optional().default(''),
     CLOUDINARY_API_SECRET: z.string().optional().default(''),
+    CASHFREE_KEY_ID: z.string().trim().default(''),
+    CASHFREE_KEY_SECRET: z.string().trim().default(''),
+    CASHFREE_ENVIRONMENT: z.enum(['', 'sandbox', 'production']).default(''),
+    CASHFREE_AUTOPAY_ENABLED: z
+        .enum(['true', 'false'])
+        .default('false')
+        .transform((value) => value === 'true'),
+    CASHFREE_AUTOPAY_CHECKOUT_URL: z
+        .union([z.literal(''), z.string().url().startsWith('https://')])
+        .default(''),
+    CASHFREE_WEBHOOK_URL: z
+        .union([z.literal(''), z.string().url().startsWith('https://')])
+        .default(''),
     RAZORPAY_KEY_ID: z.string().optional().default(''),
     RAZORPAY_KEY_SECRET: z.string().optional().default(''),
     RAZORPAY_WEBHOOK_SECRET: z.string().optional().default(''),
@@ -67,6 +80,13 @@ export const envSchema = z.object({
         .string()
         .trim()
         .regex(/^[a-z0-9_]*$/)
+        .default(''),
+    META_WHATSAPP_TENANCY_TEMPLATES_ENABLED: z
+        .enum(['true', 'false'])
+        .default('false')
+        .transform((value) => value === 'true'),
+    META_WHATSAPP_PAYMENT_LINK_BUTTON_PREFIX: z
+        .union([z.literal(''), z.string().url().startsWith('https://')])
         .default(''),
     META_WHATSAPP_ACCESS_TOKEN: z.string().trim().default(''),
     META_WHATSAPP_PHONE_NUMBER_ID: z.string().trim().regex(/^\d*$/).default(''),

@@ -1,8 +1,105 @@
+import { RentSplitsService } from '../application/rent-splits.service.js';
+import { CashfreeRentService } from '../application/cashfree-rent.service.js';
 import { PayoutsService } from '../application/payouts.service.js';
-import { type OnboardOwnerDto, type QueryPayoutAccountsDto } from './dto/payout.dto.js';
+import { type CashfreeVendorDto, type OnboardOwnerDto, type QueryPayoutAccountsDto } from './dto/payout.dto.js';
 export declare class PayoutsController {
     private readonly payoutsService;
-    constructor(payoutsService: PayoutsService);
+    private readonly rentSplits;
+    private readonly rent;
+    constructor(payoutsService: PayoutsService, rentSplits: RentSplitsService, rent: CashfreeRentService);
+    onboardCashfree(id: string, dto: CashfreeVendorDto, orgId: string, userId: string): Promise<{
+        id: string;
+        cashfreeVendorId: string | null;
+        cashfreeVendorStatus: string | null;
+    }>;
+    refreshCashfree(id: string, orgId: string, userId: string): Promise<{
+        id: string;
+        cashfreeVendorId: string | null;
+        cashfreeVendorStatus: string | null;
+    }>;
+    commission(orgId: string): Promise<{
+        policy: {
+            type: import("@prisma/client").$Enums.RentCommissionType;
+            value: number;
+        } | null;
+    }>;
+    collections(orgId: string, page: number): Promise<{
+        summary: {
+            payments: (import("@prisma/client").Prisma.PickEnumerable<import("@prisma/client").Prisma.PaymentGroupByOutputType, "status"[]> & {
+                _count: number;
+                _sum: {
+                    amount: number | null;
+                    gatewayRefundedAmount: number | null;
+                };
+            })[];
+            splits: (import("@prisma/client").Prisma.PickEnumerable<import("@prisma/client").Prisma.CashfreeRentSplitGroupByOutputType, "status"[]> & {
+                _count: number;
+                _sum: {
+                    commissionAmount: number | null;
+                    ownerAmount: number | null;
+                    settledAmount: number | null;
+                };
+            })[];
+            refunds: (import("@prisma/client").Prisma.PickEnumerable<import("@prisma/client").Prisma.CashfreeRentRefundGroupByOutputType, "status"[]> & {
+                _count: number;
+                _sum: {
+                    amount: number | null;
+                    ownerAmount: number | null;
+                };
+            })[];
+            bankSettlements: {
+                status: string;
+                amount: number;
+                count: number;
+            }[];
+        };
+        data: {
+            resident: {
+                firstName: string;
+            };
+            id: string;
+            status: import("@prisma/client").$Enums.PaymentStatus;
+            createdAt: Date;
+            organizationId: string;
+            notes: string | null;
+            amount: number;
+            paymentLinkId: string | null;
+            paymentLinkExpiresAt: Date | null;
+            cashfreeOrderId: string | null;
+            cashfreeMandateId: string | null;
+            cashfreePaymentId: string | null;
+            capturedAt: Date | null;
+            gatewayRefundedAmount: number;
+            cashfreeSplit: {
+                status: import("@prisma/client").$Enums.RentSettlementStatus;
+                paymentId: string;
+                payoutAccountId: string;
+                vendorId: string;
+                commissionType: import("@prisma/client").$Enums.RentCommissionType;
+                commissionValue: number;
+                commissionAmount: number;
+                ownerAmount: number;
+                settlementId: string | null;
+                settledAmount: number | null;
+                reconciledAt: Date | null;
+            } | null;
+            cashfreeRefunds: {
+                id: string;
+                status: string;
+                createdAt: Date;
+                amount: number;
+                ownerAmount: number | null;
+            }[];
+        }[];
+        meta: {
+            total: number;
+            limit: number;
+            hasMore: boolean;
+            nextCursor?: string;
+            page?: number;
+            totalPages?: number;
+        };
+    }>;
     onboardOwner(dto: OnboardOwnerDto, orgId: string, userId: string): Promise<{
         id: string;
         businessName: string;
@@ -42,9 +139,11 @@ export declare class PayoutsController {
         businessName: string;
         businessType: string;
         ifscCode: string;
-        beneficiaryName: string;
-        accountNumberMasked: string;
         razorpayAccountId: string;
+        cashfreeVendorId: string | null;
+        cashfreeVendorStatus: string | null;
+        accountNumberMasked: string;
+        beneficiaryName: string;
     }>>;
     getActiveAccount(propertyId: string | undefined, orgId: string): Promise<{
         id: string;
@@ -61,8 +160,10 @@ export declare class PayoutsController {
         businessName: string;
         businessType: string;
         ifscCode: string;
-        beneficiaryName: string;
-        accountNumberMasked: string;
         razorpayAccountId: string;
+        cashfreeVendorId: string | null;
+        cashfreeVendorStatus: string | null;
+        accountNumberMasked: string;
+        beneficiaryName: string;
     }>;
 }
