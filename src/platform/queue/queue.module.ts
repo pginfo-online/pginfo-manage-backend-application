@@ -1,7 +1,10 @@
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
 import { ConfigService } from '@nestjs/config';
-import type { EnvConfig } from '../../config/index.js';
+import {
+  buildRedisConnectionOptions,
+  type EnvConfig,
+} from '../../config/index.js';
 
 /**
  * Queue module providing BullMQ integration backed by Redis.
@@ -15,13 +18,7 @@ import type { EnvConfig } from '../../config/index.js';
   imports: [
     BullModule.forRootAsync({
       useFactory: (config: ConfigService<EnvConfig, true>) => ({
-        connection: {
-          host: config.get('REDIS_HOST'),
-          port: config.get('REDIS_PORT'),
-          password: config.get('REDIS_PASSWORD') || undefined,
-          tls: config.get('REDIS_TLS_ENABLED') ? {} : undefined,
-          maxRetriesPerRequest: null,
-        },
+        connection: buildRedisConnectionOptions(config),
         defaultJobOptions: {
           removeOnComplete: {
             count: 1000, // Keep last 1000 completed jobs

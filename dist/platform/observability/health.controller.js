@@ -7,18 +7,26 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
-import { Controller, Get } from '@nestjs/common';
-import { HealthCheck, HealthCheckService, PrismaHealthIndicator, } from '@nestjs/terminus';
+var __param = (this && this.__param) || function (paramIndex, decorator) {
+    return function (target, key) { decorator(target, key, paramIndex); }
+};
+import { Controller, Get, Inject, Optional } from '@nestjs/common';
+import { HealthCheck, HealthCheckService, HealthIndicatorService, PrismaHealthIndicator, } from '@nestjs/terminus';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { PrismaService } from '../database/index.js';
+import { REDIS_CLIENT } from '../cache/index.js';
 let HealthController = class HealthController {
     health;
+    healthIndicatorService;
     prismaHealth;
     prisma;
-    constructor(health, prismaHealth, prisma) {
+    redis;
+    constructor(health, healthIndicatorService, prismaHealth, prisma, redis) {
         this.health = health;
+        this.healthIndicatorService = healthIndicatorService;
         this.prismaHealth = prismaHealth;
         this.prisma = prisma;
+        this.redis = redis;
     }
     root() {
         return {
@@ -35,6 +43,19 @@ let HealthController = class HealthController {
             () => this.prismaHealth.pingCheck('database', this.prisma, {
                 timeout: 5_000,
             }),
+            ...(this.redis
+                ? [
+                    () => this.healthIndicatorService
+                        .check('redis')
+                        .attempt(async () => {
+                        const pong = await this.redis.ping();
+                        if (pong !== 'PONG') {
+                            throw new Error(`Unexpected Redis PING response: ${pong}`);
+                        }
+                    })
+                        .withTimeout(3_000),
+                ]
+                : []),
         ]);
     }
 };
@@ -63,9 +84,12 @@ __decorate([
 HealthController = __decorate([
     ApiTags('Health'),
     Controller('health'),
+    __param(4, Optional()),
+    __param(4, Inject(REDIS_CLIENT)),
     __metadata("design:paramtypes", [HealthCheckService,
+        HealthIndicatorService,
         PrismaHealthIndicator,
-        PrismaService])
+        PrismaService, Function])
 ], HealthController);
 export { HealthController };
 //# sourceMappingURL=health.controller.js.map

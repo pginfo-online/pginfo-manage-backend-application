@@ -608,12 +608,12 @@ export declare class AdminQueryService {
         } | null;
         id: string;
         status: import("@prisma/client").$Enums.PaymentStatus;
-        mode: import("@prisma/client").$Enums.PaymentMode;
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
         version: number;
         amount: number;
+        mode: import("@prisma/client").$Enums.PaymentMode;
         collectionDate: Date;
         reference: string | null;
         proofUrl: string | null;
@@ -667,7 +667,6 @@ export declare class AdminQueryService {
         } | null;
         id: string;
         status: import("@prisma/client").$Enums.PaymentStatus;
-        mode: import("@prisma/client").$Enums.PaymentMode;
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
@@ -675,6 +674,7 @@ export declare class AdminQueryService {
         version: number;
         amount: number;
         idempotencyKey: string | null;
+        mode: import("@prisma/client").$Enums.PaymentMode;
         collectionDate: Date;
         reference: string | null;
         proofUrl: string | null;
@@ -773,10 +773,10 @@ export declare class AdminQueryService {
             };
             id: string;
             status: import("@prisma/client").$Enums.PaymentStatus;
-            mode: import("@prisma/client").$Enums.PaymentMode;
             createdAt: Date;
             organizationId: string;
             amount: number;
+            mode: import("@prisma/client").$Enums.PaymentMode;
             reference: string | null;
         }[];
         invoices: {

@@ -14,6 +14,7 @@ var CacheModule_1;
 import { Global, Module, Logger, Inject, } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Redis } from 'ioredis';
+import { buildRedisConnectionOptions, } from '../../config/index.js';
 export const REDIS_CLIENT = 'REDIS_CLIENT';
 let CacheModule = CacheModule_1 = class CacheModule {
     client;
@@ -42,12 +43,9 @@ CacheModule = CacheModule_1 = __decorate([
                 provide: REDIS_CLIENT,
                 useFactory: (config) => {
                     const logger = new Logger('RedisModule');
+                    const redisOptions = buildRedisConnectionOptions(config);
                     const client = new Redis({
-                        host: config.get('REDIS_HOST'),
-                        port: config.get('REDIS_PORT'),
-                        password: config.get('REDIS_PASSWORD') || undefined,
-                        tls: config.get('REDIS_TLS_ENABLED') ? {} : undefined,
-                        maxRetriesPerRequest: null,
+                        ...redisOptions,
                         retryStrategy: (times) => {
                             if (times > 10) {
                                 logger.error('Redis connection failed after 10 retries');

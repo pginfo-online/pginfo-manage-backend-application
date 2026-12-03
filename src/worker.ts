@@ -11,9 +11,29 @@ async function bootstrap(): Promise<void> {
   app.enableShutdownHooks();
 
   const logger = app.get(Logger);
+
+  process.on('unhandledRejection', (reason) => {
+    logger.error(
+      { err: reason },
+      'Unhandled rejection in PgInfo Background Worker',
+    );
+  });
+
+  process.on('uncaughtException', (error) => {
+    logger.error(
+      { err: error },
+      'Uncaught exception in PgInfo Background Worker; shutting down',
+    );
+    void app.close().finally(() => process.exit(1));
+  });
+
+  process.send?.('ready');
   logger.log(
     '⚙️ PgInfo Background Worker running (listening for BullMQ jobs)...',
   );
 }
 
-await bootstrap();
+bootstrap().catch((error: unknown) => {
+  console.error('❌ Fatal error during PgInfo Worker startup:', error);
+  process.exit(1);
+});

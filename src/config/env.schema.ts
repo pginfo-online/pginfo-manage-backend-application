@@ -8,6 +8,7 @@ const defaultCorsOrigins = [
   'http://localhost:5173',
   'https://app.pginfo.business',
   'https://api.pginfo.business',
+  'https://api.payindia.studio',
   'https://www.pginfo.in',
   'https://pginfo-manage-new-admin-application.vercel.app',
 ];
@@ -51,9 +52,29 @@ export const envSchema = z.object({
   DATABASE_URL: z.string().url(),
 
   // ── Redis ────────────────────────────────────────────────────
+  REDIS_URL: z
+    .union([
+      z.literal(''),
+      z
+        .string()
+        .trim()
+        .url()
+        .refine((value) => {
+          const parsed = new URL(value);
+          if (parsed.protocol !== 'redis:' && parsed.protocol !== 'rediss:') {
+            return false;
+          }
+          const pathDb = parsed.pathname.replace(/^\//, '').trim();
+          return (
+            pathDb === '' || (/^\d+$/.test(pathDb) && Number(pathDb) <= 15)
+          );
+        }, 'REDIS_URL must use redis:// or rediss:// with an optional DB index 0-15'),
+    ])
+    .default(''),
   REDIS_HOST: z.string().default('localhost'),
   REDIS_PORT: z.coerce.number().int().positive().default(6379),
   REDIS_PASSWORD: z.string().optional().default(''),
+  REDIS_DB: z.coerce.number().int().min(0).max(15).default(0),
   REDIS_TLS_ENABLED: z
     .string()
     .transform((v) => v === 'true')
@@ -187,6 +208,31 @@ export const envSchema = z.object({
     .string()
     .transform((v) => v === 'true')
     .default('false'),
+}).superRefine((data, ctx) => {
+  if (data.NODE_ENV === 'production') {
+    if (data.JWT_SECRET.startsWith('change-me')) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['JWT_SECRET'],
+        message: 'JWT_SECRET must not use placeholder values in production',
+      });
+    }
+    if (data.JWT_REFRESH_SECRET.startsWith('change-me')) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['JWT_REFRESH_SECRET'],
+        message:
+          'JWT_REFRESH_SECRET must not use placeholder values in production',
+      });
+    }
+    if (data.JWT_SECRET === data.JWT_REFRESH_SECRET) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['JWT_REFRESH_SECRET'],
+        message: 'JWT_REFRESH_SECRET must differ from JWT_SECRET in production',
+      });
+    }
+  }
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;

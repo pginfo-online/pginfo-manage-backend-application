@@ -129,7 +129,6 @@ export declare class MoneyService {
         payments: {
             id: string;
             status: import("@prisma/client").$Enums.PaymentStatus;
-            mode: import("@prisma/client").$Enums.PaymentMode;
             createdAt: Date;
             updatedAt: Date;
             organizationId: string;
@@ -138,6 +137,7 @@ export declare class MoneyService {
             residentId: string;
             amount: number;
             idempotencyKey: string | null;
+            mode: import("@prisma/client").$Enums.PaymentMode;
             collectionDate: Date;
             billingRecordId: string | null;
             reference: string | null;
@@ -167,7 +167,6 @@ export declare class MoneyService {
         payments: {
             id: string;
             status: import("@prisma/client").$Enums.PaymentStatus;
-            mode: import("@prisma/client").$Enums.PaymentMode;
             createdAt: Date;
             updatedAt: Date;
             organizationId: string;
@@ -176,6 +175,7 @@ export declare class MoneyService {
             residentId: string;
             amount: number;
             idempotencyKey: string | null;
+            mode: import("@prisma/client").$Enums.PaymentMode;
             collectionDate: Date;
             billingRecordId: string | null;
             reference: string | null;

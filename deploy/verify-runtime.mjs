@@ -1,10 +1,10 @@
 // Deliberate no-op jobs exercise queue delivery without billing or sending messages.
 import { Queue, QueueEvents } from 'bullmq';
 import { randomUUID } from 'node:crypto';
+import { getRedisConnection } from './redis-connection.mjs';
+
 const connection = {
-  host: process.env.REDIS_HOST,
-  port: Number(process.env.REDIS_PORT || 6379),
-  password: process.env.REDIS_PASSWORD || undefined,
+  ...getRedisConnection(),
   maxRetriesPerRequest: null,
 };
 const timer = setTimeout(() => process.exit(1), 45000);

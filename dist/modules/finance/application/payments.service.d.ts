@@ -47,7 +47,6 @@ export declare class PaymentsService {
     }): Promise<{
         id: string;
         status: import("@prisma/client").$Enums.PaymentStatus;
-        mode: import("@prisma/client").$Enums.PaymentMode;
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
@@ -56,6 +55,7 @@ export declare class PaymentsService {
         residentId: string;
         amount: number;
         idempotencyKey: string | null;
+        mode: import("@prisma/client").$Enums.PaymentMode;
         collectionDate: Date;
         billingRecordId: string | null;
         reference: string | null;
@@ -82,7 +82,6 @@ export declare class PaymentsService {
     applyDisputedCapture(id: string, reviewerId: string, reason: string): Promise<{
         id: string;
         status: import("@prisma/client").$Enums.PaymentStatus;
-        mode: import("@prisma/client").$Enums.PaymentMode;
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
@@ -91,6 +90,7 @@ export declare class PaymentsService {
         residentId: string;
         amount: number;
         idempotencyKey: string | null;
+        mode: import("@prisma/client").$Enums.PaymentMode;
         collectionDate: Date;
         billingRecordId: string | null;
         reference: string | null;
@@ -121,7 +121,6 @@ export declare class PaymentsService {
     }, reviewerId: string, reason: string): Promise<{
         id: string;
         status: import("@prisma/client").$Enums.PaymentStatus;
-        mode: import("@prisma/client").$Enums.PaymentMode;
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
@@ -130,6 +129,7 @@ export declare class PaymentsService {
         residentId: string;
         amount: number;
         idempotencyKey: string | null;
+        mode: import("@prisma/client").$Enums.PaymentMode;
         collectionDate: Date;
         billingRecordId: string | null;
         reference: string | null;
@@ -183,7 +183,6 @@ export declare class PaymentsService {
         };
         id: string;
         status: import("@prisma/client").$Enums.PaymentStatus;
-        mode: import("@prisma/client").$Enums.PaymentMode;
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
@@ -191,6 +190,7 @@ export declare class PaymentsService {
         version: number;
         residentId: string;
         amount: number;
+        mode: import("@prisma/client").$Enums.PaymentMode;
         collectionDate: Date;
         billingRecordId: string | null;
         reference: string | null;

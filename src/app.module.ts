@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ThrottlerModule } from '@nestjs/throttler';
 
 // Platform
@@ -31,7 +31,7 @@ import { ReviewsModule } from './modules/reviews/reviews.module.js';
 import { AdminModule } from './modules/admin/admin.module.js';
 
 // Config
-import { validate } from './config/index.js';
+import { validate, type EnvConfig } from './config/index.js';
 
 @Module({
   imports: [
@@ -46,11 +46,12 @@ import { validate } from './config/index.js';
     }),
 
     // ── Rate Limiting ────────────────────────────────────────
-    ThrottlerModule.forRoot({
-      throttlers: [
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<EnvConfig, true>) => [
         {
-          ttl: parseInt(process.env['THROTTLE_TTL'] ?? '60000', 10),
-          limit: parseInt(process.env['THROTTLE_LIMIT'] ?? '100', 10),
+          ttl: config.get('THROTTLE_TTL'),
+          limit: config.get('THROTTLE_LIMIT'),
         },
       ],
     }),

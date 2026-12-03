@@ -286,36 +286,36 @@ export declare const adminPaymentsQuerySchema: z.ZodEffects<z.ZodObject<{
     page: number;
     search?: string | undefined;
     status?: "CONFIRMED" | "PENDING" | "FAILED" | "REFUNDED" | "DISPUTED" | undefined;
-    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
     organizationId?: string | undefined;
     to?: Date | undefined;
+    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
     from?: Date | undefined;
 }, {
     search?: string | undefined;
     status?: "CONFIRMED" | "PENDING" | "FAILED" | "REFUNDED" | "DISPUTED" | undefined;
-    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
     organizationId?: string | undefined;
     limit?: number | undefined;
     to?: Date | undefined;
     page?: number | undefined;
+    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
     from?: Date | undefined;
 }>, {
     limit: number;
     page: number;
     search?: string | undefined;
     status?: "CONFIRMED" | "PENDING" | "FAILED" | "REFUNDED" | "DISPUTED" | undefined;
-    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
     organizationId?: string | undefined;
     to?: Date | undefined;
+    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
     from?: Date | undefined;
 }, {
     search?: string | undefined;
     status?: "CONFIRMED" | "PENDING" | "FAILED" | "REFUNDED" | "DISPUTED" | undefined;
-    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
     organizationId?: string | undefined;
     limit?: number | undefined;
     to?: Date | undefined;
     page?: number | undefined;
+    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
     from?: Date | undefined;
 }>;
 export type AdminPaymentsQueryDto = z.infer<typeof adminPaymentsQuerySchema>;

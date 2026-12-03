@@ -55,7 +55,6 @@ export declare class PaymentsController {
         };
         id: string;
         status: import("@prisma/client").$Enums.PaymentStatus;
-        mode: import("@prisma/client").$Enums.PaymentMode;
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
@@ -63,6 +62,7 @@ export declare class PaymentsController {
         version: number;
         residentId: string;
         amount: number;
+        mode: import("@prisma/client").$Enums.PaymentMode;
         collectionDate: Date;
         billingRecordId: string | null;
         reference: string | null;

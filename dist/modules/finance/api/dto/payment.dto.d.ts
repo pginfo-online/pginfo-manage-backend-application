@@ -18,9 +18,9 @@ export declare const recordPaymentSchema: z.ZodObject<{
     proofUrl: z.ZodOptional<z.ZodString>;
     idempotencyKey: z.ZodOptional<z.ZodString>;
 }, "strip", z.ZodTypeAny, {
-    mode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE";
     residentId: string;
     amount: number;
+    mode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE";
     collectionDate: Date;
     notes?: string | undefined;
     idempotencyKey?: string | undefined;
@@ -28,9 +28,9 @@ export declare const recordPaymentSchema: z.ZodObject<{
     reference?: string | undefined;
     proofUrl?: string | undefined;
 }, {
-    mode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE";
     residentId: string;
     amount: number;
+    mode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE";
     notes?: string | undefined;
     idempotencyKey?: string | undefined;
     collectionDate?: string | undefined;
@@ -69,19 +69,19 @@ export declare const queryPaymentsSchema: z.ZodEffects<z.ZodObject<{
     page: number;
     search?: string | undefined;
     status?: "CONFIRMED" | "EXPIRED" | "PENDING" | "FAILED" | "REFUNDED" | "DISPUTED" | undefined;
-    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
     propertyId?: string | undefined;
     residentId?: string | undefined;
+    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
 }, {
     search?: string | undefined;
     status?: "CONFIRMED" | "EXPIRED" | "PENDING" | "FAILED" | "REFUNDED" | "DISPUTED" | undefined;
-    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
     limit?: number | undefined;
     page?: number | undefined;
     propertyId?: string | undefined;
     residentId?: string | undefined;
+    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
 }>, {
@@ -89,19 +89,19 @@ export declare const queryPaymentsSchema: z.ZodEffects<z.ZodObject<{
     page: number;
     search?: string | undefined;
     status?: "CONFIRMED" | "EXPIRED" | "PENDING" | "FAILED" | "REFUNDED" | "DISPUTED" | undefined;
-    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
     propertyId?: string | undefined;
     residentId?: string | undefined;
+    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
 }, {
     search?: string | undefined;
     status?: "CONFIRMED" | "EXPIRED" | "PENDING" | "FAILED" | "REFUNDED" | "DISPUTED" | undefined;
-    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
     limit?: number | undefined;
     page?: number | undefined;
     propertyId?: string | undefined;
     residentId?: string | undefined;
+    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
 }>;

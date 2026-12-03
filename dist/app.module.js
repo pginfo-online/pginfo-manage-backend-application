@@ -5,7 +5,7 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
     return c > 3 && r && Object.defineProperty(target, key, r), r;
 };
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { DatabaseModule } from './platform/database/index.js';
 import { LoggingModule } from './platform/logging/index.js';
@@ -44,11 +44,12 @@ AppModule = __decorate([
                     ? ['.env.test']
                     : ['.env', '.env.local'],
             }),
-            ThrottlerModule.forRoot({
-                throttlers: [
+            ThrottlerModule.forRootAsync({
+                inject: [ConfigService],
+                useFactory: (config) => [
                     {
-                        ttl: parseInt(process.env['THROTTLE_TTL'] ?? '60000', 10),
-                        limit: parseInt(process.env['THROTTLE_LIMIT'] ?? '100', 10),
+                        ttl: config.get('THROTTLE_TTL'),
+                        limit: config.get('THROTTLE_LIMIT'),
                     },
                 ],
             }),

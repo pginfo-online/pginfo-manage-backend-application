@@ -29,12 +29,14 @@ async function bootstrap() {
             'X-Idempotency-Key',
         ],
     });
-    const apiPrefix = process.env['API_PREFIX'] ?? 'api/v1';
+    const apiPrefix = config.get('API_PREFIX');
     app.setGlobalPrefix(apiPrefix, {
         exclude: ['health', 'health/live', 'health/ready'],
     });
     app.useGlobalFilters(new GlobalExceptionFilter());
-    if (process.env['NODE_ENV'] !== 'production') {
+    const isProduction = config.get('NODE_ENV') === 'production';
+    const port = config.get('PORT');
+    if (!isProduction) {
         const swaggerConfig = new DocumentBuilder()
             .setTitle('PgInfo API')
             .setDescription('Production-grade property management platform for the Indian rental market')
@@ -45,7 +47,7 @@ async function bootstrap() {
             bearerFormat: 'JWT',
             description: 'Enter your access token',
         }, 'JWT')
-            .addServer(`http://localhost:${process.env['PORT'] ?? 3000}`)
+            .addServer(`http://localhost:${port}`)
             .build();
         const document = SwaggerModule.createDocument(app, swaggerConfig);
         SwaggerModule.setup('api/docs', app, document, {
@@ -57,11 +59,17 @@ async function bootstrap() {
         });
     }
     app.enableShutdownHooks();
-    const port = config.get('PORT');
-    await app.listen(port, config.get('LISTEN_HOST'));
+    const listenHost = config.get('LISTEN_HOST');
+    await app.listen(port, listenHost);
+    process.send?.('ready');
     const logger = app.get(Logger);
-    logger.log(`🏠 PgInfo API listening on port ${port}/${apiPrefix}`);
-    logger.log(`📖 Swagger docs at http://localhost:${port}/api/docs`);
+    logger.log(`🏠 PgInfo API listening on ${listenHost}:${port}/${apiPrefix}`);
+    if (!isProduction) {
+        logger.log(`📖 Swagger docs at http://localhost:${port}/api/docs`);
+    }
 }
-await bootstrap();
+bootstrap().catch((error) => {
+    console.error('❌ Fatal error during PgInfo API startup:', error);
+    process.exit(1);
+});
 //# sourceMappingURL=main.js.map

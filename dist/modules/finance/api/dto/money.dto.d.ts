@@ -85,8 +85,8 @@ export declare const moneyQuerySchema: z.ZodObject<{
     defaulter: "OTHER" | "RENT" | "ALL";
     active: "ACTIVE" | "DISABLED" | "ALL";
     type?: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "MAINTENANCE" | "WIFI" | undefined;
-    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
     propertyId?: string | undefined;
+    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
 }, {
@@ -94,10 +94,10 @@ export declare const moneyQuerySchema: z.ZodObject<{
     type?: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "MAINTENANCE" | "WIFI" | undefined;
     sort?: "DATE_ASC" | "DATE_DESC" | "ROOM" | "AMOUNT_DESC" | "AMOUNT_ASC" | undefined;
     date?: "ALL" | "TODAY" | "YESTERDAY" | "30_DAYS" | "3_MONTHS" | "6_MONTHS" | undefined;
-    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
     limit?: number | undefined;
     page?: number | undefined;
     propertyId?: string | undefined;
+    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
     defaulter?: "OTHER" | "RENT" | "ALL" | undefined;
@@ -161,10 +161,10 @@ export declare const moneyPaymentSchema: z.ZodEffects<z.ZodObject<{
         billingRecordId: string;
     }>, "many">;
 }, "strip", z.ZodTypeAny, {
-    mode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE";
     residentId: string;
     amount: number;
     idempotencyKey: string;
+    mode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE";
     collectionDate: string;
     allocations: {
         amount: number;
@@ -173,10 +173,10 @@ export declare const moneyPaymentSchema: z.ZodEffects<z.ZodObject<{
     notes?: string | undefined;
     proofUrl?: string | undefined;
 }, {
-    mode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE";
     residentId: string;
     amount: number;
     idempotencyKey: string;
+    mode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE";
     collectionDate: string;
     allocations: {
         amount: number;
@@ -185,10 +185,10 @@ export declare const moneyPaymentSchema: z.ZodEffects<z.ZodObject<{
     notes?: string | undefined;
     proofUrl?: string | undefined;
 }>, {
-    mode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE";
     residentId: string;
     amount: number;
     idempotencyKey: string;
+    mode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE";
     collectionDate: string;
     allocations: {
         amount: number;
@@ -197,10 +197,10 @@ export declare const moneyPaymentSchema: z.ZodEffects<z.ZodObject<{
     notes?: string | undefined;
     proofUrl?: string | undefined;
 }, {
-    mode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE";
     residentId: string;
     amount: number;
     idempotencyKey: string;
+    mode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE";
     collectionDate: string;
     allocations: {
         amount: number;

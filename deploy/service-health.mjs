@@ -1,12 +1,10 @@
 import { Redis } from 'ioredis';
 import { Queue } from 'bullmq';
+import { getRedisConnection } from './redis-connection.mjs';
 
 const timer = setTimeout(() => process.exit(1), 10000);
 const connection = {
-  host: process.env.REDIS_HOST,
-  port: Number(process.env.REDIS_PORT || 6379),
-  password: process.env.REDIS_PASSWORD || undefined,
-  tls: process.env.REDIS_TLS_ENABLED === 'true' ? {} : undefined,
+  ...getRedisConnection(),
   connectTimeout: 3000,
   retryStrategy: () => null,
   maxRetriesPerRequest: 1,

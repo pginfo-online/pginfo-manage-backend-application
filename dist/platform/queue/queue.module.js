@@ -7,6 +7,7 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
 import { ConfigService } from '@nestjs/config';
+import { buildRedisConnectionOptions, } from '../../config/index.js';
 let QueueModule = class QueueModule {
 };
 QueueModule = __decorate([
@@ -14,13 +15,7 @@ QueueModule = __decorate([
         imports: [
             BullModule.forRootAsync({
                 useFactory: (config) => ({
-                    connection: {
-                        host: config.get('REDIS_HOST'),
-                        port: config.get('REDIS_PORT'),
-                        password: config.get('REDIS_PASSWORD') || undefined,
-                        tls: config.get('REDIS_TLS_ENABLED') ? {} : undefined,
-                        maxRetriesPerRequest: null,
-                    },
+                    connection: buildRedisConnectionOptions(config),
                     defaultJobOptions: {
                         removeOnComplete: {
                             count: 1000,

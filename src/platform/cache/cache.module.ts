@@ -7,7 +7,10 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Redis } from 'ioredis';
-import type { EnvConfig } from '../../config/index.js';
+import {
+  buildRedisConnectionOptions,
+  type EnvConfig,
+} from '../../config/index.js';
 
 export const REDIS_CLIENT = 'REDIS_CLIENT';
 
@@ -18,13 +21,10 @@ export const REDIS_CLIENT = 'REDIS_CLIENT';
       provide: REDIS_CLIENT,
       useFactory: (config: ConfigService<EnvConfig, true>) => {
         const logger = new Logger('RedisModule');
+        const redisOptions = buildRedisConnectionOptions(config);
 
         const client = new Redis({
-          host: config.get('REDIS_HOST'),
-          port: config.get('REDIS_PORT'),
-          password: config.get('REDIS_PASSWORD') || undefined,
-          tls: config.get('REDIS_TLS_ENABLED') ? {} : undefined,
-          maxRetriesPerRequest: null, // Required for BullMQ
+          ...redisOptions,
           retryStrategy: (times: number) => {
             if (times > 10) {
               logger.error('Redis connection failed after 10 retries');

@@ -89,8 +89,8 @@ export declare class BillingController {
         };
         payments: {
             id: string;
-            mode: import("@prisma/client").$Enums.PaymentMode;
             amount: number;
+            mode: import("@prisma/client").$Enums.PaymentMode;
             collectionDate: Date;
             reference: string | null;
         }[];
