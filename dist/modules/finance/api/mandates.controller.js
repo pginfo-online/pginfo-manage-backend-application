@@ -37,6 +37,9 @@ let MandatesController = class MandatesController {
     async cancelMandate(id, orgId, userId) {
         return this.mandatesService.cancelMandate(id, orgId, userId);
     }
+    async refreshMandate(id, orgId) {
+        return this.mandatesService.refreshMandate(id, orgId);
+    }
 };
 __decorate([
     Post('create'),
@@ -113,6 +116,19 @@ __decorate([
     __metadata("design:paramtypes", [String, String, String]),
     __metadata("design:returntype", Promise)
 ], MandatesController.prototype, "cancelMandate", null);
+__decorate([
+    Post(':id/refresh'),
+    HttpCode(HttpStatus.OK),
+    RequireOrgRoles('OWNER', 'ADMIN', 'MANAGER'),
+    ApiOperation({
+        summary: 'Reconcile mandate and latest debit status with Cashfree',
+    }),
+    __param(0, Param('id', ParseUUIDPipe)),
+    __param(1, CurrentOrgId()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String]),
+    __metadata("design:returntype", Promise)
+], MandatesController.prototype, "refreshMandate", null);
 MandatesController = __decorate([
     ApiTags('Finance: Rent Mandates & Autopay'),
     Controller('rent/mandates'),

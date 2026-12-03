@@ -31,6 +31,9 @@ let RentNotificationsService = class RentNotificationsService {
                 organizationId: orgId,
                 mode: 'CASHFREE',
                 status: 'PENDING',
+                paymentLinkExpiresAt: { gt: new Date() },
+                paymentLinkUrl: input.paymentLink,
+                amount: input.amount,
             },
             include: {
                 resident: {
@@ -55,7 +58,7 @@ let RentNotificationsService = class RentNotificationsService {
             input.paymentLink.length === prefix.length)
             return {
                 success: false,
-                error: 'The approved WhatsApp link button does not match the Cashfree payment URL',
+                error: 'The WhatsApp payment link template is unavailable. Share the link manually or send a balance reminder.',
             };
         const [bill, org] = await Promise.all([
             this.prisma.billingRecord.findFirst({
@@ -73,7 +76,7 @@ let RentNotificationsService = class RentNotificationsService {
                 select: { name: true },
             }),
         ]);
-        const result = await this.whatsapp.send({
+        const delivery = await this.whatsapp.send({
             to: resident.whatsappNumber || resident.mobile,
             message: 'Your PGInfo rent payment link is ' + input.paymentLink,
             templateName: 'rent_payment_link',
@@ -88,6 +91,9 @@ let RentNotificationsService = class RentNotificationsService {
             ].map(rentTemplateText),
             urlButtonParameter: input.paymentLink.slice(prefix.length),
         });
+        const result = delivery.messageId?.startsWith('sim_')
+            ? { ...delivery, success: false, error: 'WhatsApp is in simulation mode' }
+            : delivery;
         await this.prisma.auditLog.create({
             data: {
                 organizationId: orgId,

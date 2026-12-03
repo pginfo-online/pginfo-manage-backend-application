@@ -11,6 +11,7 @@ import { randomBytes } from 'node:crypto';
 import type { Response } from 'express';
 import { cashfreeCheckoutPage } from './cashfree-checkout.page.js';
 import { z } from 'zod';
+import { rentReminderTokenPattern } from '../domain/rent-reminder-link.js';
 import { ZodValidationPipe } from '../../../common/validation/index.js';
 import { MoneyLinksService } from '../application/money-links.service.js';
 import { CashfreeAutopayService } from '../application/cashfree-autopay.service.js';
@@ -32,7 +33,28 @@ export class CashfreeCheckoutController {
     this.page(response, 'payment');
   }
 
-  private page(response: Response, kind: 'autopay' | 'payment') {
+  @Get('reminder')
+  reminderPage(@Res() response: Response) {
+    this.page(response, 'reminder');
+  }
+
+  @Post('reminder/checkout')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store, private')
+  reminderCheckout(
+    @Body(
+      new ZodValidationPipe(
+        z.object({ token: z.string().regex(rentReminderTokenPattern) }),
+      ),
+    )
+    input: {
+      token: string;
+    },
+  ) {
+    return this.links.openReminder(input.token);
+  }
+
+  private page(response: Response, kind: 'autopay' | 'payment' | 'reminder') {
     const nonce = randomBytes(18).toString('base64');
     response
       .set({

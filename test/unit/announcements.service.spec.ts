@@ -1,11 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { AnnouncementsService } from '../../src/modules/communications/application/announcements.service.js';
+import { readRentReminderToken } from '../../src/modules/finance/domain/rent-reminder-link.js';
 
 describe('AnnouncementsService', () => {
   let service: AnnouncementsService;
   let mockPrisma: any;
   let mockEmail: any;
   let mockWhatsApp: any;
+  let config: Record<string, string>;
 
   beforeEach(() => {
     mockPrisma = {
@@ -48,11 +50,13 @@ describe('AnnouncementsService', () => {
     mockWhatsApp = {
       send: vi.fn().mockResolvedValue({ success: true, messageId: 'wa-1' }),
     };
+    config = {};
 
     service = new AnnouncementsService(
       mockPrisma as any,
       mockEmail,
       mockWhatsApp,
+      { get: (name: string) => config[name] ?? '' } as any,
     );
   });
 
@@ -93,6 +97,90 @@ describe('AnnouncementsService', () => {
     await service.sendRentReminders({ channel: 'BOTH' }, 'org-1', 'user-1');
     expect(mockWhatsApp.send).not.toHaveBeenCalled();
     expect(mockEmail.send).toHaveBeenCalled();
+  });
+
+  it('uses a scoped dynamic Pay button and returns only the failed recipients for retry', async () => {
+    const org = '10000000-0000-4000-8000-000000000001';
+    const propertyId = '10000000-0000-4000-8000-000000000002';
+    const first = '10000000-0000-4000-8000-000000000003';
+    const second = '10000000-0000-4000-8000-000000000004';
+    config.CASHFREE_WEBHOOK_URL =
+      'https://example.test/api/v1/webhooks/cashfree';
+    config.META_WHATSAPP_RENT_REMINDER_BUTTON_PREFIX =
+      'https://example.test/api/v1/rent/reminder#invite=';
+    config.JWT_SECRET = 'local-whatsapp-test-key';
+    mockPrisma.resident.findMany.mockResolvedValue([
+      {
+        id: first,
+        propertyId,
+        mobile: '9876543210',
+        firstName: 'First',
+        sendWhatsappReminder: true,
+      },
+      {
+        id: second,
+        propertyId,
+        mobile: '9876543211',
+        firstName: 'Second',
+        sendWhatsappReminder: true,
+      },
+    ]);
+    mockPrisma.billingRecord.groupBy.mockResolvedValue(
+      [first, second].map((residentId) => ({
+        residentId,
+        _sum: { amount: 800000, paidAmount: 0 },
+      })),
+    );
+    mockWhatsApp.send.mockImplementation(async ({ to }: { to: string }) =>
+      to.endsWith('0')
+        ? { success: true, messageId: 'wa-1' }
+        : { success: false, error: 'Provider declined the message' },
+    );
+
+    const result = await service.sendRentReminders(
+      { channel: 'WHATSAPP', residentIds: [first, second] },
+      org,
+      'user-1',
+    );
+    expect(result.whatsapp).toEqual({ accepted: 1, failed: 1, skipped: 0 });
+    expect(result.failedResidentIds).toEqual([second]);
+    for (const [index, residentId] of [first, second].entries()) {
+      const message = mockWhatsApp.send.mock.calls[index][0];
+      expect(message).toMatchObject({
+        templateName: 'rent_reminder',
+        templateLanguage: 'en',
+      });
+      expect(message.bodyParameters).toHaveLength(6);
+      expect(
+        readRentReminderToken(message.urlButtonParameter, config.JWT_SECRET),
+      ).toEqual({ organizationId: org, residentId, propertyId });
+    }
+
+    mockWhatsApp.send.mockClear();
+    config.META_WHATSAPP_RENT_REMINDER_BUTTON_PREFIX =
+      'https://wrong.example/pay/';
+    const mismatch = await service.sendRentReminders(
+      { channel: 'WHATSAPP', residentId: first },
+      org,
+      'user-1',
+    );
+    expect(mismatch.whatsapp.failed).toBeGreaterThan(0);
+    expect(mockWhatsApp.send).not.toHaveBeenCalled();
+
+    config.META_WHATSAPP_RENT_REMINDER_BUTTON_PREFIX =
+      'https://example.test/api/v1/rent/reminder#invite=';
+    mockWhatsApp.send.mockResolvedValue({
+      success: false,
+      acceptanceUnknown: true,
+      error: 'Provider timed out',
+    });
+    const uncertain = await service.sendRentReminders(
+      { channel: 'WHATSAPP', residentIds: [first, second] },
+      org,
+      'user-1',
+    );
+    expect(uncertain.whatsappUnconfirmed).toBe(2);
+    expect(uncertain.failedResidentIds).toEqual([]);
   });
 
   it('reports which template Meta rejected during a bulk rent reminder', async () => {

@@ -259,12 +259,12 @@ export declare const adminAnnouncementsQuerySchema: z.ZodObject<{
     limit: number;
     page: number;
     search?: string | undefined;
-    status?: "FAILED" | "DRAFT" | "SCHEDULED" | "SENDING" | "SENT" | undefined;
+    status?: "FAILED" | "SCHEDULED" | "DRAFT" | "SENDING" | "SENT" | undefined;
     organizationId?: string | undefined;
     propertyId?: string | undefined;
 }, {
     search?: string | undefined;
-    status?: "FAILED" | "DRAFT" | "SCHEDULED" | "SENDING" | "SENT" | undefined;
+    status?: "FAILED" | "SCHEDULED" | "DRAFT" | "SENDING" | "SENT" | undefined;
     organizationId?: string | undefined;
     limit?: number | undefined;
     page?: number | undefined;

@@ -4,10 +4,17 @@ import {
   Inject,
   BadRequestException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type { EnvConfig } from '../../../config/index.js';
+import {
+  rentReminderPrefix,
+  rentReminderToken,
+} from '../../finance/domain/rent-reminder-link.js';
 import { PrismaService } from '../../../platform/database/index.js';
 import { NotFoundError } from '../../../common/errors/index.js';
 import { buildOffsetResponse } from '../../../common/pagination/index.js';
 import { Monetary } from '../../finance/domain/monetary.js';
+import { autopayInviteLifetimeMs } from '../../finance/domain/autopay-authorization.js';
 import { buildAutopayInvite } from '../../finance/domain/autopay-invite.js';
 import {
   EMAIL_ADAPTER,
@@ -36,6 +43,7 @@ export class AnnouncementsService {
     private readonly prisma: PrismaService,
     @Inject(EMAIL_ADAPTER) private readonly emailAdapter: EmailAdapter,
     @Inject(WHATSAPP_ADAPTER) private readonly whatsappAdapter: WhatsAppAdapter,
+    private readonly config: ConfigService<EnvConfig, true>,
   ) {}
 
   /**
@@ -231,21 +239,36 @@ export class AnnouncementsService {
 
   async whatsappReminderHistory(orgId: string, residentId: string) {
     return this.prisma.$queryRaw`
-      SELECT CASE WHEN a.action = 'communications.autopay_reminders_sent' THEN 'autopay'
-                  ELSE 'rent' END AS kind,
-             a.created_at AS "requestedAt",
+      WITH messages AS (
+        SELECT CASE WHEN a.action = 'communications.autopay_reminders_sent' THEN 'autopay'
+                    ELSE 'rent' END AS kind,
+               a.created_at AS requested_at,
+               reminder->>'messageId' AS message_id
+        FROM audit_logs a
+        CROSS JOIN LATERAL jsonb_array_elements(
+          COALESCE(a.metadata->'whatsappDeliveries', '[]'::jsonb)
+        ) AS reminder
+        WHERE a.organization_id = ${orgId}::uuid
+          AND a.action IN ('communications.autopay_reminders_sent', 'communications.rent_reminders_sent')
+          AND a.metadata->'whatsappDeliveries' @> jsonb_build_array(jsonb_build_object('residentId', ${residentId}::text))
+          AND reminder->>'residentId' = ${residentId}
+        UNION ALL
+        SELECT 'payment_link', a.created_at, a.metadata->>'messageId'
+        FROM payments p
+        JOIN audit_logs a ON a.entity_id = p.id::text AND a.entity_type = 'Payment'
+          AND a.organization_id = p.organization_id
+        WHERE p.organization_id = ${orgId}::uuid AND p.resident_id = ${residentId}::uuid
+          AND a.action = 'cashfree.whatsapp.payment_link'
+          AND a.metadata->>'accepted' = 'true'
+          AND NULLIF(a.metadata->>'messageId', '') IS NOT NULL
+          AND left(a.metadata->>'messageId', 4) <> 'sim_'
+      )
+      SELECT m.kind, m.requested_at AS "requestedAt",
              COALESCE(d.status, 'accepted') AS status,
-             d.status_at AS "statusAt",
-             d.failure_code AS "failureCode"
-      FROM audit_logs a
-      CROSS JOIN LATERAL jsonb_array_elements(
-        COALESCE(a.metadata->'whatsappDeliveries', '[]'::jsonb)
-      ) AS reminder
-      LEFT JOIN whatsapp_deliveries d ON d.message_id = reminder->>'messageId'
-      WHERE a.organization_id = ${orgId}::uuid
-        AND a.action IN ('communications.autopay_reminders_sent', 'communications.rent_reminders_sent')
-        AND (reminder->>'residentId') = ${residentId}
-      ORDER BY a.created_at DESC
+             d.status_at AS "statusAt", d.failure_code AS "failureCode"
+      FROM messages m
+      LEFT JOIN whatsapp_deliveries d ON d.message_id = m.message_id
+      ORDER BY m.requested_at DESC
       LIMIT 20
     `;
   }
@@ -273,12 +296,19 @@ export class AnnouncementsService {
     let remindersSent = 0;
     let failedCount = 0;
     let missingMandates = 0;
+    let noDuesCount = 0;
+    let whatsappUnconfirmed = 0;
     const whatsapp = { accepted: 0, failed: 0, skipped: 0 };
     const email = { accepted: 0, failed: 0, skipped: 0 };
     const whatsappDeliveries: { residentId: string; messageId: string }[] = [];
     let whatsappMessageId: string | null = null;
     let whatsappError: string | null = null;
     let totalRemindedPaise = 0;
+    const hostedPrefix = rentReminderPrefix(
+      this.config.get('CASHFREE_WEBHOOK_URL'),
+    );
+    const requestedAt = new Date();
+    const localDates = new Map<string, string>();
     let after: string | undefined;
     for (;;) {
       const residents = await this.prisma.resident.findMany({
@@ -312,20 +342,16 @@ export class AnnouncementsService {
                 collectionMode: 'AUTOPAY',
                 status: { in: ['CREATED', 'PENDING'] },
                 shortUrl: { not: null },
-                AND: [
-                  {
-                    OR: [
-                      { cashfreeSubscriptionId: null },
-                      { status: 'PENDING' },
-                      {
-                        createdAt: { gt: new Date(Date.now() - 2 * 86400_000) },
-                      },
-                    ],
-                  },
-                ],
+                cancellationRequestedAt: null,
                 OR: [
                   { cashfreeSubscriptionId: null },
-                  { gatewayStatusAt: { not: null } },
+                  {
+                    status: 'CREATED',
+                    gatewayStatusAt: { not: null },
+                    createdAt: {
+                      gt: new Date(Date.now() - autopayInviteLifetimeMs),
+                    },
+                  },
                 ],
               },
               orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -371,7 +397,12 @@ export class AnnouncementsService {
         await Promise.all(
           residents.slice(start, start + 10).map(async (resident) => {
             const due = dueByResident.get(resident.id) ?? 0;
-            if (dto.kind !== 'autopay' && due <= 0) return;
+            if (dto.kind !== 'autopay' && due <= 0) {
+              noDuesCount++;
+              if (dto.channel !== 'EMAIL') whatsapp.skipped++;
+              if (dto.channel !== 'WHATSAPP') email.skipped++;
+              return;
+            }
             const autopay = dto.kind === 'autopay';
             const mandate = mandateByResident.get(resident.id);
             const invite =
@@ -386,10 +417,12 @@ export class AnnouncementsService {
                 : null;
             if (autopay && !invite) missingMandates++;
             const dueDate = dueDateByResident.get(resident.id);
-            const today = dateKeyInTimeZone(
-              new Date(),
-              resident.property?.timezone ?? 'Asia/Kolkata',
-            );
+            const timezone = resident.property?.timezone ?? 'Asia/Kolkata';
+            let today = localDates.get(timezone);
+            if (!today) {
+              today = dateKeyInTimeZone(requestedAt, timezone);
+              localDates.set(timezone, today);
+            }
             const overdueDays = dueDate
               ? Math.max(
                   0,
@@ -398,8 +431,26 @@ export class AnnouncementsService {
                   ),
                 )
               : 0;
+            const approvedPrefix = this.config.get(
+              overdueDays
+                ? 'META_WHATSAPP_RENT_OVERDUE_BUTTON_PREFIX'
+                : 'META_WHATSAPP_RENT_REMINDER_BUTTON_PREFIX',
+            );
+            const buttonMismatch = Boolean(
+              approvedPrefix && approvedPrefix !== hostedPrefix,
+            );
             const rentTemplate = {
               templateName: overdueDays ? 'rent_overdue' : 'rent_reminder',
+              ...(approvedPrefix && !buttonMismatch
+                ? {
+                    urlButtonParameter: rentReminderToken(
+                      orgId,
+                      resident.id,
+                      resident.propertyId,
+                      this.config.get('JWT_SECRET'),
+                    ),
+                  }
+                : {}),
               templateLanguage: 'en',
               bodyParameters: [
                 resident.firstName,
@@ -443,11 +494,19 @@ export class AnnouncementsService {
               dto.channel !== 'EMAIL' &&
               resident.sendWhatsappReminder &&
               (!autopay || invite)
-                ? this.whatsappAdapter.send({
-                    to: resident.whatsappNumber || resident.mobile,
-                    message,
-                    ...whatsappTemplate,
-                  })
+                ? !autopay && buttonMismatch
+                  ? Promise.resolve({
+                      success: false,
+                      acceptanceUnknown: false,
+                      error:
+                        'The approved WhatsApp Pay button does not use the PGInfo reminder URL',
+                      messageId: undefined,
+                    })
+                  : this.whatsappAdapter.send({
+                      to: resident.whatsappNumber || resident.mobile,
+                      message,
+                      ...whatsappTemplate,
+                    })
                 : undefined,
               dto.channel !== 'WHATSAPP' && resident.email
                 ? this.emailAdapter.send({ to: resident.email, subject, html })
@@ -456,6 +515,7 @@ export class AnnouncementsService {
 
             let accepted = false;
             let failed = false;
+            let acceptanceUnknown = false;
             for (const [result, stats, requested] of [
               [whatsappResult, whatsapp, dto.channel !== 'EMAIL'],
               [emailResult, email, dto.channel !== 'WHATSAPP'],
@@ -482,6 +542,10 @@ export class AnnouncementsService {
                 stats.failed++;
                 failed = true;
                 if (stats === whatsapp) {
+                  acceptanceUnknown =
+                    result.status === 'rejected' ||
+                    Boolean(delivery?.acceptanceUnknown);
+                  if (acceptanceUnknown) whatsappUnconfirmed++;
                   const error =
                     delivery?.error ?? 'WhatsApp provider request failed';
                   whatsappError ??= whatsappTemplate.templateName
@@ -496,7 +560,7 @@ export class AnnouncementsService {
             }
             if (failed) {
               failedCount++;
-              if (dto.residentIds && !accepted)
+              if (dto.residentIds && !accepted && !acceptanceUnknown)
                 failedResidentIds.push(resident.id);
             }
           }),
@@ -524,6 +588,8 @@ export class AnnouncementsService {
           whatsapp,
           email,
           missingMandates,
+          noDuesCount,
+          whatsappUnconfirmed,
           whatsappMessageId,
           whatsappDeliveries,
           whatsappError,
@@ -537,6 +603,8 @@ export class AnnouncementsService {
       whatsapp,
       email,
       missingMandates,
+      noDuesCount,
+      whatsappUnconfirmed,
       whatsappMessageId,
       whatsappError,
       failedResidentIds,

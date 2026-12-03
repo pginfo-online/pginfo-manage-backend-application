@@ -21,6 +21,8 @@ Enable `CASHFREE_AUTOPAY_ENABLED` after testing an authorized subscription with 
 
 ## WhatsApp templates
 
+For the English `rent_reminder` template, set the dynamic Pay button to `https://app.pginfo.business/api/v1/rent/reminder#invite={{1}}`. Use `https://app.pginfo.business/api/v1/rent/reminder#invite=example` for Meta’s review sample. Once approved, set `META_WHATSAPP_RENT_REMINDER_BUTTON_PREFIX` to the Website URL prefix through the equals sign. Set `META_WHATSAPP_RENT_OVERDUE_BUTTON_PREFIX` only when Meta has separately approved that template with the same Pay button. The reminder link expires after seven days and loads the tenant’s outstanding balance when opened.
+
 Use the languages and positional variables in `templates/templates.md`. The payment-link template uses `en_US` and six body fields. Set `META_WHATSAPP_PAYMENT_LINK_BUTTON_PREFIX` to the fixed URL prefix of the approved dynamic button. The generated checkout URL must match that prefix. For Orders with hosted Checkout, the approved button needs the PGInfo checkout origin and path. Verify a delivery in Meta before enabling customer messaging. Set `META_WHATSAPP_TENANCY_TEMPLATES_ENABLED` after verifying the approved welcome, expiry, and vacancy templates and their recipients. Tenant messages use the resident's WhatsApp preference. Vacancy alerts go to the configured property contact.
 
 ### Three additional rent templates

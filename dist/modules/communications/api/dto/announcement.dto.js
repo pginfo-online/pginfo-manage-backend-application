@@ -18,6 +18,10 @@ export const sendRentReminderSchema = z.object({
     channel: z.enum(['WHATSAPP', 'EMAIL', 'BOTH']).default('BOTH'),
     kind: z.enum(['rent', 'autopay']).optional(),
 });
+export const queueRentReminderSchema = sendRentReminderSchema
+    .omit({ residentId: true })
+    .extend({ requestId: z.string().uuid() })
+    .strict();
 export const queryAnnouncementsSchema = z.object({
     propertyId: z.string().uuid().optional(),
     status: z.nativeEnum(AnnouncementStatus).optional(),

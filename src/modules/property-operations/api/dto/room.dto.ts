@@ -119,7 +119,13 @@ export const queryRoomsSchema = z.object({
   floor: z.string().trim().max(30).optional(),
   unitType: z.string().trim().max(30).optional(),
   published: z.enum(['true', 'false']).optional(),
-  vacancy: z.enum(['VACANT', 'FULL']).optional(),
+  statuses: z.string().transform((value) => value.split(','))
+    .pipe(z.array(z.nativeEnum(RoomStatus)).min(1).max(10)).optional(),
+  sharingTypes: z.string().transform((value) => value.split(','))
+    .pipe(z.array(z.nativeEnum(SharingType)).min(1).max(12)).optional(),
+  genders: z.string().transform((value) => value.split(','))
+    .pipe(z.array(z.enum(['MALE', 'FEMALE', 'UNISEX'])).min(1).max(3)).optional(),
+  vacancy: z.enum(['VACANT', 'FULL', 'NO_ASSIGNABLE_BEDS']).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });

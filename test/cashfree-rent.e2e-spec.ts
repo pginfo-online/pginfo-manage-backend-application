@@ -15,6 +15,7 @@ import {
 } from '../src/modules/finance/infrastructure/cashfree.adapter.js';
 import { WHATSAPP_ADAPTER } from '../src/modules/communications/domain/notification.interfaces.js';
 import { CashfreeAutopayService } from '../src/modules/finance/application/cashfree-autopay.service.js';
+import { rentReminderToken } from '../src/modules/finance/domain/rent-reminder-link.js';
 import { dateKeyInTimeZone } from '../src/common/time/property-date.js';
 import { PrismaService } from '../src/platform/database/index.js';
 
@@ -483,10 +484,43 @@ describe('Cashfree rent collection and settlement', () => {
         .post('/api/v1/money/residents/' + tenant.id + '/' + kind)
         .set('Authorization', 'Bearer ' + owner)
         .expect(201);
+    const reminder = (token: string) =>
+      request(app.getHttpServer())
+        .post('/api/v1/rent/reminder/checkout')
+        .send({ token });
+    const tokenKey = config.getOrThrow('JWT_SECRET');
+    const invitation = rentReminderToken(
+      organizationId,
+      tenant.id,
+      propertyId,
+      tokenKey,
+    );
+    const page = await request(app.getHttpServer())
+      .get('/api/v1/rent/reminder')
+      .expect('Referrer-Policy', 'no-referrer')
+      .expect('Cache-Control', /no-store/)
+      .expect(200);
+    const script = page.text.match(
+      /<script nonce="[^"]+">([\s\S]*?)<\/script>/,
+    )?.[1];
+    expect(script).toBeDefined();
+    expect(() => new Function(script!)).not.toThrow();
+    expect(createOrder).not.toHaveBeenCalled();
+    await reminder(
+      invitation.replace(/.$/, (last) => (last === 'A' ? 'B' : 'A')),
+    ).expect(404);
+    await reminder(
+      rentReminderToken(organizationId, tenant.id, randomUUID(), tokenKey),
+    ).expect(404);
+    await reminder(
+      rentReminderToken(randomUUID(), tenant.id, propertyId, tokenKey),
+    ).expect(404);
+    const { body: opened } = await reminder(invitation).expect(200);
     const { body: link } = await generate('payment-link');
     const { body: qr } = await generate('payment-qr');
     expect(createOrder).toHaveBeenCalledOnce();
     expect(qr.paymentLink).toEqual(link.paymentLink);
+    expect(opened.paymentLink).toEqual(link.paymentLink);
     expect(qr.qrImageUrl).toMatch(/^data:image\/png;base64,/);
     const token = new URLSearchParams(
       new URL(link.paymentLink).hash.slice(1),
@@ -499,6 +533,22 @@ describe('Cashfree rent collection and settlement', () => {
       .expect(200)
       .expect(({ body }) => expect(body.session).toBe('fixture-order-session'));
     await checkout(link.paymentId + '.' + 'A'.repeat(43)).expect(404);
+    await db.billingRecord.update({
+      where: { id: bill.id },
+      data: { paidAmount: 1 },
+    });
+    await checkout(token)
+      .expect(200)
+      .expect(({ body }) =>
+        expect(body).toMatchObject({
+          status: 'BALANCE_CHANGED',
+          session: null,
+        }),
+      );
+    await db.billingRecord.update({
+      where: { id: bill.id },
+      data: { paidAmount: 0 },
+    });
     paid = true;
     vi.mocked(gateway.getPayments).mockResolvedValueOnce([
       {
@@ -539,6 +589,9 @@ describe('Cashfree rent collection and settlement', () => {
     );
     const gateway = app.get(CashfreeAdapter);
     let subscriptionId = '';
+    let subscriptionStatus = 'INITIALIZED';
+    let cancelAvailable = false;
+    let scheduleRequests = 0;
     let chargeId = '';
     let paid = false;
     const chargeRef = Date.now().toString() + '01';
@@ -561,12 +614,23 @@ describe('Cashfree rent collection and settlement', () => {
             subscription_payment_splits: input.subscription_payment_splits,
           } as T;
         }
+        if (path === '/subscriptions/' + subscriptionId + '/manage') {
+          expect(options?.body).toEqual({ action: 'CANCEL' });
+          if (!cancelAvailable) throw new CashfreeApiError(503);
+          subscriptionStatus = 'CANCELLED';
+          return {
+            subscription_id: subscriptionId,
+            subscription_status: subscriptionStatus,
+          } as T;
+        }
         if (path === '/subscriptions/' + subscriptionId)
           return {
             subscription_id: subscriptionId,
-            subscription_status: 'ACTIVE',
+            subscription_status: subscriptionStatus,
+            subscription_session_id: 'fixture-session',
           } as T;
         if (path === '/subscriptions/pay') {
+          scheduleRequests++;
           const input = options!.body as {
             payment_id: string;
             payment_amount: number;
@@ -627,6 +691,40 @@ describe('Cashfree rent collection and settlement', () => {
         sendWhatsAppNotification: false,
       })
       .expect(201);
+    const mandatePath = '/api/v1/rent/mandates/' + setup.body.mandateId;
+    const manage = (action: string) =>
+      request(app.getHttpServer())
+        .post(mandatePath + '/' + action)
+        .set('Authorization', 'Bearer ' + owner);
+    const details = () =>
+      request(app.getHttpServer())
+        .get(mandatePath)
+        .set('Authorization', 'Bearer ' + owner);
+    const inviteToken = new URLSearchParams(
+      new URL(setup.body.shortUrl).hash.slice(1),
+    ).get('invite');
+    const authorize = () =>
+      request(app.getHttpServer())
+        .post('/api/v1/rent/autopay/checkout')
+        .send({ token: inviteToken });
+    await authorize()
+      .expect(200)
+      .expect(({ body }) =>
+        expect(body).toMatchObject({
+          status: 'INITIALIZED',
+          session: 'fixture-session',
+          tenureMonths: 4,
+        }),
+      );
+    subscriptionStatus = 'BANK_APPROVAL_PENDING';
+    await manage('refresh')
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body).toMatchObject({ status: 'PENDING', shortUrl: null });
+        expect(body).not.toHaveProperty('cashfreeInviteHash');
+      });
+    await manage('resend-invite').expect(409);
+    subscriptionStatus = 'ACTIVE';
     await db.tenantMandate.update({
       where: { id: setup.body.mandateId },
       data: { nextChargeDate: cycle },
@@ -668,5 +766,45 @@ describe('Cashfree rent collection and settlement', () => {
         where: { id: setup.body.mandateId },
       }),
     ).toMatchObject({ paidCount: 1 });
+    await manage('cancel').expect(503);
+    await details()
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.cancellationRequestedAt).toBeTruthy();
+        expect(body.shortUrl).toBeNull();
+      });
+    await authorize()
+      .expect(200)
+      .expect(({ body }) =>
+        expect(body).toMatchObject({
+          status: 'CANCELLATION_PENDING',
+          session: null,
+        }),
+      );
+    await db.tenantMandate.update({
+      where: { id: setup.body.mandateId },
+      data: { nextChargeDate: cycle },
+    });
+    await autopay.run();
+    expect(scheduleRequests).toBe(1);
+    cancelAvailable = true;
+    await manage('cancel')
+      .expect(200)
+      .expect(({ body }) =>
+        expect(body).toMatchObject({
+          status: 'REVOKED',
+          collectionMode: 'MANUAL_COLLECTION',
+          nextChargeDate: null,
+        }),
+      );
+    await manage('cancel').expect(200);
+    expect(
+      await db.auditLog.count({
+        where: {
+          entityId: setup.body.mandateId,
+          action: 'rent.mandate_cancelled',
+        },
+      }),
+    ).toBe(1);
   });
 });

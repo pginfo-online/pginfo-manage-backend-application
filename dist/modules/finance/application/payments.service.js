@@ -104,6 +104,7 @@ let PaymentsService = class PaymentsService {
                     paymentId,
                     billingRecordId: bill.id,
                     amount: allocated,
+                    dueBeforePayment: bill.amount - bill.paidAmount,
                 });
             if (status === 'PAID')
                 settled.push(bill.id);
@@ -493,11 +494,13 @@ let PaymentsService = class PaymentsService {
                 null,
             refundedAmountPaise: payment.gatewayRefundedAmount ?? 0,
             refundedAmountFormatted: Monetary.formatINR(payment.gatewayRefundedAmount ?? 0),
-            allocations: payment.allocations?.map(({ amount, billingRecord }) => ({
+            allocations: payment.allocations?.map(({ amount, dueBeforePayment, billingRecord }) => ({
                 type: billingRecord.type,
                 description: billingRecord.description,
                 amountPaise: amount,
                 amountFormatted: Monetary.formatINR(amount),
+                duePaise: dueBeforePayment ?? null,
+                balancePaise: dueBeforePayment == null ? null : dueBeforePayment - amount,
             })) ?? [],
             resident: {
                 id: resident.id,
@@ -526,11 +529,18 @@ let PaymentsService = class PaymentsService {
             ...(query.search
                 ? {
                     resident: {
-                        OR: [
-                            { firstName: { contains: query.search, mode: 'insensitive' } },
-                            { lastName: { contains: query.search, mode: 'insensitive' } },
-                            { mobile: { contains: query.search } },
-                        ],
+                        AND: query.search.split(/\s+/).map((term) => ({
+                            OR: [
+                                { firstName: { contains: term, mode: 'insensitive' } },
+                                { lastName: { contains: term, mode: 'insensitive' } },
+                                { mobile: { contains: term } },
+                                {
+                                    room: {
+                                        roomNumber: { contains: term, mode: 'insensitive' },
+                                    },
+                                },
+                            ],
+                        })),
                     },
                 }
                 : {}),
@@ -542,10 +552,13 @@ let PaymentsService = class PaymentsService {
                 skip: (query.page - 1) * query.limit,
                 take: query.limit,
                 orderBy: [{ collectionDate: 'desc' }, { id: 'desc' }],
+                omit: { razorpaySignature: true, idempotencyKey: true },
                 include: {
+                    billingRecord: { select: { propertyId: true } },
                     resident: {
                         select: {
                             id: true,
+                            propertyId: true,
                             firstName: true,
                             lastName: true,
                             mobile: true,
@@ -557,8 +570,25 @@ let PaymentsService = class PaymentsService {
                 },
             }),
         ]);
-        const formatted = payments.map((p) => ({
+        const capturedProperties = [
+            ...new Set(payments.flatMap((payment) => {
+                const propertyId = payment.capturePropertyId ?? payment.billingRecord?.propertyId;
+                return propertyId && propertyId !== payment.resident.propertyId
+                    ? [propertyId]
+                    : [];
+            })),
+        ];
+        const historical = capturedProperties.length
+            ? await this.prisma.property.findMany({
+                where: { organizationId: orgId, id: { in: capturedProperties } },
+                select: { id: true, name: true },
+            })
+            : [];
+        const byId = new Map(historical.map((property) => [property.id, property.name]));
+        const formatted = payments.map(({ billingRecord, ...p }) => ({
             ...p,
+            collectionProperty: byId.get(p.capturePropertyId ?? billingRecord?.propertyId ?? '') ??
+                p.resident.property?.name,
             amountRupees: Monetary.toRupees(p.amount),
             amountFormatted: Monetary.formatINR(p.amount),
             netAmountPaise: p.amount - p.gatewayRefundedAmount,
@@ -569,11 +599,14 @@ let PaymentsService = class PaymentsService {
         const payment = await this.prisma.payment.findFirst({
             where: { id: paymentId, organizationId: orgId, status: 'CONFIRMED' },
             include: {
-                billingRecord: { select: { propertyId: true } },
+                billingRecord: {
+                    select: { propertyId: true, type: true, description: true },
+                },
                 allocations: {
                     orderBy: { billingRecordId: 'asc' },
                     select: {
                         amount: true,
+                        dueBeforePayment: true,
                         billingRecord: { select: { type: true, description: true } },
                     },
                 },
@@ -593,13 +626,47 @@ let PaymentsService = class PaymentsService {
         const historicalProperty = propertyId && propertyId !== payment.resident.propertyId
             ? await this.prisma.property.findFirst({
                 where: { id: propertyId, organizationId: orgId },
-                select: { name: true },
             })
             : null;
-        return this.formatReceipt(payment, {
-            ...payment.resident,
-            property: historicalProperty ?? payment.resident.property,
-        });
+        const isCurrentProperty = !propertyId || propertyId === payment.resident.propertyId;
+        const property = isCurrentProperty
+            ? payment.resident.property
+            : historicalProperty;
+        const receipt = this.formatReceipt({
+            ...payment,
+            allocations: payment.allocations.length || !payment.billingRecord
+                ? payment.allocations
+                : [
+                    {
+                        amount: payment.amount,
+                        billingRecord: payment.billingRecord,
+                    },
+                ],
+        }, { ...payment.resident, property });
+        return {
+            ...receipt,
+            recordedManually: Boolean(payment.recordedBy),
+            billing: {
+                timezone: property?.timezone ?? 'Asia/Kolkata',
+                address: [
+                    property?.addressLine1,
+                    property?.addressLine2,
+                    property?.city,
+                    property?.state,
+                    property?.pincode,
+                ]
+                    .filter(Boolean)
+                    .join(', '),
+                manager: property?.ownerName ?? null,
+                phone: property?.contactPhone ?? null,
+                unit: isCurrentProperty
+                    ? [payment.resident.room?.roomNumber, payment.resident.bed?.bedNumber]
+                        .filter(Boolean)
+                        .join(' / ')
+                    : null,
+                fixedRentPaise: isCurrentProperty ? payment.resident.monthlyRent : null,
+            },
+        };
     }
 };
 PaymentsService = __decorate([

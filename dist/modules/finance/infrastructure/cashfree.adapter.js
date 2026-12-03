@@ -13,10 +13,12 @@ import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 export class CashfreeApiError extends BadGatewayException {
     providerStatus;
     vendorMissing;
-    constructor(providerStatus, vendorMissing = false) {
+    providerCode;
+    constructor(providerStatus, vendorMissing = false, providerCode) {
         super('Cashfree declined the request (HTTP ' + providerStatus + ')');
         this.providerStatus = providerStatus;
         this.vendorMissing = vendorMissing;
+        this.providerCode = providerCode;
     }
 }
 let CashfreeAdapter = class CashfreeAdapter {
@@ -28,6 +30,9 @@ let CashfreeAdapter = class CashfreeAdapter {
         return Boolean(this.config.get('CASHFREE_KEY_ID') &&
             this.config.get('CASHFREE_KEY_SECRET') &&
             this.config.get('CASHFREE_ENVIRONMENT'));
+    }
+    isLinkConfigured() {
+        return (this.isConfigured() && Boolean(this.config.get('CASHFREE_WEBHOOK_URL')));
     }
     verifyWebhook(raw, timestamp, signature) {
         const secret = this.config.get('CASHFREE_KEY_SECRET');
@@ -72,17 +77,21 @@ let CashfreeAdapter = class CashfreeAdapter {
             throw new BadGatewayException('Cashfree did not respond');
         }
         if (!response.ok) {
+            const error = await response
+                .json()
+                .catch(() => null);
+            const providerCode = typeof error?.code === 'string' &&
+                /^[a-zA-Z0-9_.-]{1,100}$/.test(error.code)
+                ? error.code
+                : undefined;
             if (vendorRequestId && [400, 422].includes(response.status)) {
-                const error = await response
-                    .json()
-                    .catch(() => null);
                 const message = typeof error?.message === 'string' ? error.message.trim() : '';
                 if (path === '/easy-split/vendors') {
-                    throw this.vendorOnboardingError(error?.code, message, vendorRequestId);
+                    throw this.vendorOnboardingError(providerCode, message, vendorRequestId);
                 }
-                throw new CashfreeApiError(response.status, /^vendor does not exist[.!]?$/i.test(message));
+                throw new CashfreeApiError(response.status, /^vendor does not exist[.!]?$/i.test(message), providerCode);
             }
-            throw new CashfreeApiError(response.status);
+            throw new CashfreeApiError(response.status, false, providerCode);
         }
         try {
             return (await response.json());
@@ -150,6 +159,39 @@ let CashfreeAdapter = class CashfreeAdapter {
                     { vendor_id: input.vendorId, amount: input.ownerAmount / 100 },
                 ],
             },
+        });
+    }
+    createOrder(input) {
+        return this.request('/orders', {
+            key: input.id,
+            body: {
+                order_id: input.id,
+                order_amount: input.amount / 100,
+                order_currency: 'INR',
+                order_note: 'PGInfo accommodation dues',
+                order_expiry_time: input.expiresAt.toISOString(),
+                order_meta: {
+                    notify_url: this.config.get('CASHFREE_WEBHOOK_URL'),
+                    return_url: input.checkoutUrl,
+                },
+                customer_details: {
+                    customer_id: input.residentId,
+                    customer_name: input.name,
+                    customer_phone: input.phone.slice(-10),
+                },
+                order_splits: [
+                    { vendor_id: input.vendorId, amount: input.ownerAmount / 100 },
+                ],
+            },
+        });
+    }
+    getOrder(id) {
+        return this.request('/orders/' + encodeURIComponent(id));
+    }
+    terminateOrder(id) {
+        return this.request('/orders/' + encodeURIComponent(id), {
+            method: 'PATCH',
+            body: { order_status: 'TERMINATED' },
         });
     }
     getLink(id) {

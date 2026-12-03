@@ -42,6 +42,27 @@ export declare const sendRentReminderSchema: z.ZodObject<{
     kind?: "rent" | "autopay" | undefined;
 }>;
 export type SendRentReminderDto = z.infer<typeof sendRentReminderSchema>;
+export declare const queueRentReminderSchema: z.ZodObject<Omit<{
+    residentIds: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+    residentId: z.ZodOptional<z.ZodString>;
+    propertyId: z.ZodOptional<z.ZodString>;
+    channel: z.ZodDefault<z.ZodEnum<["WHATSAPP", "EMAIL", "BOTH"]>>;
+    kind: z.ZodOptional<z.ZodEnum<["rent", "autopay"]>>;
+}, "residentId"> & {
+    requestId: z.ZodString;
+}, "strict", z.ZodTypeAny, {
+    channel: "WHATSAPP" | "EMAIL" | "BOTH";
+    requestId: string;
+    propertyId?: string | undefined;
+    residentIds?: string[] | undefined;
+    kind?: "rent" | "autopay" | undefined;
+}, {
+    requestId: string;
+    propertyId?: string | undefined;
+    residentIds?: string[] | undefined;
+    channel?: "WHATSAPP" | "EMAIL" | "BOTH" | undefined;
+    kind?: "rent" | "autopay" | undefined;
+}>;
 export declare const queryAnnouncementsSchema: z.ZodObject<{
     propertyId: z.ZodOptional<z.ZodString>;
     status: z.ZodOptional<z.ZodNativeEnum<{
@@ -56,10 +77,10 @@ export declare const queryAnnouncementsSchema: z.ZodObject<{
 }, "strip", z.ZodTypeAny, {
     limit: number;
     page: number;
-    status?: "FAILED" | "DRAFT" | "SCHEDULED" | "SENDING" | "SENT" | undefined;
+    status?: "FAILED" | "SCHEDULED" | "DRAFT" | "SENDING" | "SENT" | undefined;
     propertyId?: string | undefined;
 }, {
-    status?: "FAILED" | "DRAFT" | "SCHEDULED" | "SENDING" | "SENT" | undefined;
+    status?: "FAILED" | "SCHEDULED" | "DRAFT" | "SENDING" | "SENT" | undefined;
     limit?: number | undefined;
     page?: number | undefined;
     propertyId?: string | undefined;

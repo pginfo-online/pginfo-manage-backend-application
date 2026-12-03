@@ -78,7 +78,7 @@ export class RentNotificationsService {
         select: { name: true },
       }),
     ]);
-    const result = await this.whatsapp.send({
+    const delivery = await this.whatsapp.send({
       to: resident.whatsappNumber || resident.mobile,
       message: 'Your PGInfo rent payment link is ' + input.paymentLink,
       templateName: 'rent_payment_link',
@@ -93,6 +93,9 @@ export class RentNotificationsService {
       ].map(rentTemplateText),
       urlButtonParameter: input.paymentLink.slice(prefix.length),
     });
+    const result = delivery.messageId?.startsWith('sim_')
+      ? { ...delivery, success: false, error: 'WhatsApp is in simulation mode' }
+      : delivery;
     await this.prisma.auditLog.create({
       data: {
         organizationId: orgId,

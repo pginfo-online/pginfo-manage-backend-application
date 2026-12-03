@@ -124,6 +124,10 @@ export declare class AdminCashfreeController {
     }>;
     cancelLink(id: string, actor: PlatformAdminContext): Promise<{
         cancelled: boolean;
+        status: string;
+    } | {
+        cancelled: boolean;
+        status?: undefined;
     }>;
     listMandates(query: z.infer<typeof paging>): Promise<import("../../../common/pagination/index.js").PaginatedResponse<{
         property: {

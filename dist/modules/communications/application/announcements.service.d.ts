@@ -1,3 +1,5 @@
+import { ConfigService } from '@nestjs/config';
+import type { EnvConfig } from '../../../config/index.js';
 import { PrismaService } from '../../../platform/database/index.js';
 import { type EmailAdapter, type WhatsAppAdapter } from '../domain/notification.interfaces.js';
 import type { CreateAnnouncementDto, SendRentReminderDto, QueryAnnouncementsDto } from '../api/dto/announcement.dto.js';
@@ -5,8 +7,9 @@ export declare class AnnouncementsService {
     private readonly prisma;
     private readonly emailAdapter;
     private readonly whatsappAdapter;
+    private readonly config;
     private readonly logger;
-    constructor(prisma: PrismaService, emailAdapter: EmailAdapter, whatsappAdapter: WhatsAppAdapter);
+    constructor(prisma: PrismaService, emailAdapter: EmailAdapter, whatsappAdapter: WhatsAppAdapter, config: ConfigService<EnvConfig, true>);
     create(dto: CreateAnnouncementDto, orgId: string, userId: string): Promise<{
         property: {
             id: string;
@@ -100,8 +103,11 @@ export declare class AnnouncementsService {
             skipped: number;
         };
         missingMandates: number;
+        noDuesCount: number;
+        whatsappUnconfirmed: number;
         whatsappMessageId: null;
         whatsappError: null;
+        failedResidentIds: string[];
         totalRemindedPaise: number;
         totalRemindedFormatted: string;
     }>;

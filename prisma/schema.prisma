@@ -335,9 +335,21 @@ model Property {
   mandates           TenantMandate[]
   rentInvoices       RentInvoice[]
 
+  mealSchedule       PropertyMealSchedule?
+
   @@unique([organizationId, name]) // Property names unique within org
   @@index([organizationId])
   @@map("properties")
+}
+
+model PropertyMealSchedule {
+  propertyId String   @id @map("property_id") @db.Uuid
+  days       Json
+  version    Int      @default(1)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@map("property_meal_schedules")
 }
 
 // ════════════════════════════════════════════════════════════════
@@ -1367,6 +1379,7 @@ model TenantMandate {
   startedAt                DateTime?             @map("started_at") @db.Timestamptz
   gatewayStatusAt          DateTime?             @map("gateway_status_at") @db.Timestamptz
   nextChargeDate           DateTime?             @map("next_charge_date") @db.Timestamptz
+  cancellationRequestedAt  DateTime?             @map("cancellation_requested_at") @db.Timestamptz
   cancelledAt              DateTime?             @map("cancelled_at") @db.Timestamptz
   metadata                 Json?
   createdAt                DateTime              @default(now()) @map("created_at") @db.Timestamptz

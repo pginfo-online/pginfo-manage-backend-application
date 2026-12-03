@@ -1,4 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { getQueueToken } from '@nestjs/bullmq';
+import type { Queue } from 'bullmq';
+import { COMMUNICATIONS_QUEUE } from '../src/modules/communications/domain/communications-queue.js';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
@@ -17,6 +20,7 @@ describe('HealthController (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     await app.init();
+    await app.get<Queue>(getQueueToken(COMMUNICATIONS_QUEUE)).waitUntilReady();
   });
 
   it('/health (GET)', async () => {
@@ -123,6 +127,67 @@ describe('Mobile OTP authentication (e2e)', () => {
         .post('/api/v1/auth/otp/login')
         .send({ mobile, otp: code })
         .expect(401);
+
+      const access = `Bearer ${signedIn.body.tokens.accessToken}`;
+      const catalog = await api
+        .get('/api/v1/properties/locations')
+        .set('Authorization', access)
+        .expect(200);
+      expect(catalog.body).toMatchObject({
+        Maharashtra: expect.arrayContaining(['Mumbai', 'Pune']),
+        Delhi: expect.arrayContaining(['Delhi']),
+        'Tamil Nadu': expect.arrayContaining(['Chennai']),
+      });
+      const today = await api
+        .get('/api/v1/dashboard/today-collection')
+        .set('Authorization', access)
+        .expect(200);
+      expect(today.body.financial.todayCollectedPaise).toBe(0);
+      const history = await api
+        .get(
+          '/api/v1/announcements/reminders/whatsapp/88b5ba61-7452-4728-ad6e-9b903cb69fd0',
+        )
+        .set('Authorization', access)
+        .expect(200);
+      expect(history.body).toEqual([]);
+
+      const property = await api
+        .post('/api/v1/properties')
+        .set('Authorization', access)
+        .send({
+          name: 'Fixture PG',
+          ownerName: 'Fixture Owner',
+          type: 'PG',
+          addressLine1: 'Fixture address',
+          city: 'Pune',
+          state: 'Maharashtra',
+          pincode: '411001',
+        })
+        .expect(201);
+      const menuPath = `/api/v1/properties/${property.body.id}/meal-schedule`;
+      const menu = await api
+        .get(menuPath)
+        .set('Authorization', access)
+        .expect(200);
+      expect(menu.body.version).toBe(0);
+      expect(menu.body.days).toHaveLength(7);
+      menu.body.days[0].breakfast = 'Poha';
+      const saved = await api
+        .put(menuPath)
+        .set('Authorization', access)
+        .send(menu.body)
+        .expect(200);
+      expect(saved.body.version).toBe(1);
+      const reloaded = await api
+        .get(menuPath)
+        .set('Authorization', access)
+        .expect(200);
+      expect(reloaded.body.days[0].breakfast).toBe('Poha');
+      await api
+        .put(menuPath)
+        .set('Authorization', access)
+        .send(menu.body)
+        .expect(409);
 
       // Three sends already reached this route. Invalid payloads also count
       // toward its per-client budget and never reach the SMS provider.

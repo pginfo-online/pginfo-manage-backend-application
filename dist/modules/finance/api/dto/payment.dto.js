@@ -21,7 +21,8 @@ export const recordPaymentSchema = z.object({
     proofUrl: z.string().url().optional(),
     idempotencyKey: z.string().optional(),
 });
-export const queryPaymentsSchema = z.object({
+export const queryPaymentsSchema = z
+    .object({
     startDate: moneyDate.optional(),
     endDate: moneyDate.optional(),
     residentId: z.string().uuid().optional(),
@@ -31,5 +32,9 @@ export const queryPaymentsSchema = z.object({
     search: z.string().trim().max(100).optional(),
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(20),
+})
+    .refine(({ startDate, endDate }) => !startDate || !endDate || startDate <= endDate, {
+    path: ['endDate'],
+    message: 'End date must be on or after the start date',
 });
 //# sourceMappingURL=payment.dto.js.map

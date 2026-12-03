@@ -8,7 +8,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
 var OrganizationsService_1;
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../platform/database/index.js';
 import { TokenService } from '../../identity/application/token.service.js';
 import { ConflictError, NotFoundError, ForbiddenError, } from '../../../common/errors/index.js';
@@ -100,7 +100,7 @@ let OrganizationsService = OrganizationsService_1 = class OrganizationsService {
                 },
             },
         });
-        if (!membership || !membership.isActive) {
+        if (!membership || !membership.isActive || !membership.organization.isActive) {
             throw new NotFoundError('Organization', orgId);
         }
         return {
@@ -167,11 +167,13 @@ let OrganizationsService = OrganizationsService_1 = class OrganizationsService {
     }
     async addMember(orgId, dto, actorUserId) {
         await this.verifyRole(orgId, actorUserId, ['OWNER', 'ADMIN']);
+        const byMobile = 'mobile' in dto;
         const targetUser = await this.prisma.user.findUnique({
-            where: { email: dto.email },
+            where: byMobile ? { mobile: dto.mobile } : { email: dto.email },
+            select: { id: true, isActive: true, mobileVerified: true },
         });
-        if (!targetUser) {
-            throw new NotFoundError(`User with email '${dto.email}' not found. They must register first.`);
+        if (!targetUser?.isActive || (byMobile && !targetUser.mobileVerified)) {
+            throw new NotFoundException('No active account matches this contact. Ask the member to verify their mobile number first.');
         }
         const existingMembership = await this.prisma.organizationMember.findUnique({
             where: {
@@ -266,6 +268,7 @@ let OrganizationsService = OrganizationsService_1 = class OrganizationsService {
     async verifyMembership(orgId, userId) {
         const membership = await this.prisma.organizationMember.findUnique({
             where: {
+                organization: { isActive: true },
                 userId_organizationId: {
                     userId,
                     organizationId: orgId,

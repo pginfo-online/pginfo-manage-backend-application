@@ -18,6 +18,7 @@ import {
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
+import { indianLocations } from '../domain/indian-locations.js';
 import { PropertiesService } from '../application/properties.service.js';
 import {
   createPropertySchema,
@@ -70,6 +71,12 @@ export class PropertiesController {
     @CurrentOrgId() orgId: string,
   ) {
     return this.propertiesService.findAll(orgId, query);
+  }
+
+  @Get('locations')
+  @ApiOperation({ summary: 'List Indian state and city address suggestions' })
+  locations() {
+    return indianLocations;
   }
 
   @Get(':id')

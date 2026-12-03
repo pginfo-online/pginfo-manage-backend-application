@@ -118,4 +118,17 @@ export class MandatesController {
   ) {
     return this.mandatesService.cancelMandate(id, orgId, userId);
   }
+
+  @Post(':id/refresh')
+  @HttpCode(HttpStatus.OK)
+  @RequireOrgRoles('OWNER', 'ADMIN', 'MANAGER')
+  @ApiOperation({
+    summary: 'Reconcile mandate and latest debit status with Cashfree',
+  })
+  async refreshMandate(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentOrgId() orgId: string,
+  ) {
+    return this.mandatesService.refreshMandate(id, orgId);
+  }
 }

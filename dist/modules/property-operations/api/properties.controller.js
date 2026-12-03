@@ -12,6 +12,7 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 };
 import { Controller, Post, Get, Patch, Delete, Body, Param, Query, UseGuards, HttpCode, HttpStatus, ParseUUIDPipe, } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, } from '@nestjs/swagger';
+import { indianLocations } from '../domain/indian-locations.js';
 import { PropertiesService } from '../application/properties.service.js';
 import { createPropertySchema, updatePropertySchema, queryPropertiesSchema, } from './dto/property.dto.js';
 import { ZodValidationPipe } from '../../../common/validation/index.js';
@@ -27,6 +28,9 @@ let PropertiesController = class PropertiesController {
     }
     async findAll(query, orgId) {
         return this.propertiesService.findAll(orgId, query);
+    }
+    locations() {
+        return indianLocations;
     }
     async findOne(id, orgId) {
         return this.propertiesService.findById(id, orgId);
@@ -66,6 +70,13 @@ __decorate([
     __metadata("design:paramtypes", [Object, String]),
     __metadata("design:returntype", Promise)
 ], PropertiesController.prototype, "findAll", null);
+__decorate([
+    Get('locations'),
+    ApiOperation({ summary: 'List Indian state and city address suggestions' }),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", void 0)
+], PropertiesController.prototype, "locations", null);
 __decorate([
     Get(':id'),
     ApiOperation({ summary: 'Get property details with live statistics' }),

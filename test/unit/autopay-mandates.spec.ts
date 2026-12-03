@@ -45,6 +45,7 @@ describe('MandatesService (Rent Autopay Mandates & WhatsApp Invite)', () => {
       tenantMandate: {
         findFirst: vi.fn().mockResolvedValue(null),
         findUnique: vi.fn(),
+        findUniqueOrThrow: vi.fn(),
         create: vi.fn(),
         update: vi.fn(),
         updateMany: vi.fn().mockResolvedValue({ count: 1 }),
@@ -109,6 +110,9 @@ describe('MandatesService (Rent Autopay Mandates & WhatsApp Invite)', () => {
   });
 
   it('should create a recurring mandate subscription and return WhatsApp notification payload', async () => {
+    mockPrisma.tenantMandate.findUnique.mockResolvedValue({
+      status: 'CREATED',
+    });
     mockPrisma.tenantMandate.create.mockImplementation(({ data }: any) => ({
       id: 'mandate-1',
       ...data,
@@ -199,11 +203,17 @@ describe('MandatesService (Rent Autopay Mandates & WhatsApp Invite)', () => {
       razorpaySubscriptionId: 'sub_rent_456',
       status: 'ACTIVE',
     });
-    mockPrisma.tenantMandate.update.mockResolvedValue({
-      id: 'mandate-1',
-      status: 'REVOKED',
-      collectionMode: 'MANUAL_COLLECTION',
-    });
+    mockPrisma.tenantMandate.findUniqueOrThrow
+      .mockResolvedValueOnce({
+        id: 'mandate-1',
+        status: 'ACTIVE',
+        razorpaySubscriptionId: 'sub_rent_456',
+      })
+      .mockResolvedValueOnce({
+        id: 'mandate-1',
+        status: 'REVOKED',
+        collectionMode: 'MANUAL_COLLECTION',
+      });
 
     const result = await service.cancelMandate('mandate-1', orgId, userId);
     expect(mockRazorpayAdapter.cancelSubscription).toHaveBeenCalledWith(

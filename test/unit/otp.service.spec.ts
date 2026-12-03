@@ -1,4 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, onTestFinished } from 'vitest';
+import { EventEmitter } from 'node:events';
+import type { ClientRequest, IncomingMessage } from 'node:http';
+import https from 'node:https';
+import { PassThrough } from 'node:stream';
 import { OtpService } from '../../src/modules/identity/application/otp.service.js';
 import {
   SmsOtpService,
@@ -10,6 +14,17 @@ import {
   ConflictError,
   NotFoundError,
 } from '../../src/common/errors/index.js';
+
+function mockSmsGateway(body: object) {
+  return vi
+    .spyOn(https, 'get')
+    .mockImplementation((_url, _options, onResponse) => {
+      const response = Object.assign(new PassThrough(), { statusCode: 200 });
+      onResponse?.(response as unknown as IncomingMessage);
+      queueMicrotask(() => response.end(JSON.stringify(body)));
+      return new EventEmitter() as unknown as ClientRequest;
+    });
+}
 
 describe('SmsOtpService & mobile helpers', () => {
   it('normalizes valid Indian mobile formats to 10 digits', () => {
@@ -31,29 +46,22 @@ describe('SmsOtpService & mobile helpers', () => {
         const values: Record<string, unknown> = {
           SMS_SIMULATE: false,
           NODE_ENV: 'production',
-          SMS_GATEWAY_URL:
-            'http://trans.dreamztechnolgy.org/smsstatuswithid.aspx',
-          SMS_GATEWAY_MOBILE: '9923400506',
+          SMS_GATEWAY_URL: 'https://sms.example.test/smsstatuswithid.aspx',
+          SMS_GATEWAY_HOST: 'dreamz.example.test',
+          SMS_GATEWAY_MOBILE: '9000000000',
           SMS_GATEWAY_PASSWORD: 'secret',
           SMS_GATEWAY_APIKEY: 'apikey123',
           SMS_GATEWAY_PEID: 'peid123',
           SMS_GATEWAY_TEMPLATE_ID: 'tmpl123',
-          SMS_GATEWAY_SENDER_ID: 'PGINF',
+          SMS_GATEWAY_SENDER_ID: 'AIBUSC',
+          SMS_DEFAULT_APP_HASH: 'AbCdEfGhIjK',
         };
         return values[key];
       }),
     };
 
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          status: '000',
-          statusdesc: 'success',
-          messageid: 'msg-42',
-        }),
-        { status: 200 },
-      ),
-    );
+    const gateway = mockSmsGateway({ status: '000', messageid: 'msg-42' });
+    onTestFinished(() => gateway.mockRestore());
 
     const smsService = new SmsOtpService(mockConfig as any);
     const result = await smsService.sendVerificationOtp('9876543210', '4829');
@@ -64,13 +72,19 @@ describe('SmsOtpService & mobile helpers', () => {
       phone: '9876543210',
     });
 
-    const calledUrl = new URL(String(fetchSpy.mock.calls[0]?.[0]));
-    expect(calledUrl.searchParams.get('to')).toBe('9876543210');
-    expect(calledUrl.searchParams.get('senderid')).toBe('PGINF');
-    expect(calledUrl.searchParams.get('msg')).toBe(
-      'Dear User, PGInfo login verification code is 4829. This OTP is valid for 5 minutes. Do not share this OTP with anyone. - PGInfo',
+    const [calledUrl, options] = gateway.mock.calls[0]!;
+    expect(calledUrl).toBeInstanceOf(URL);
+    expect(options).toMatchObject({
+      headers: { Host: 'dreamz.example.test' },
+      servername: 'sms.example.test',
+      rejectUnauthorized: true,
+    });
+    const params = new URL(calledUrl).searchParams;
+    expect(params.get('to')).toBe('9876543210');
+    expect(params.get('senderid')).toBe('AIBUSC');
+    expect(params.get('msg')).toBe(
+      '<#> Dear User, aiBus login verification code is 4829. Valid for 5 minutes. Do not share.\nAbCdEfGhIjK',
     );
-    fetchSpy.mockRestore();
   });
 
   it('throws 502 AppError when gateway returns non-000 status', async () => {
@@ -79,27 +93,24 @@ describe('SmsOtpService & mobile helpers', () => {
         const values: Record<string, unknown> = {
           SMS_SIMULATE: false,
           NODE_ENV: 'production',
-          SMS_GATEWAY_URL:
-            'http://trans.dreamztechnolgy.org/smsstatuswithid.aspx',
-          SMS_GATEWAY_MOBILE: '9923400506',
+          SMS_GATEWAY_URL: 'https://sms.example.test/smsstatuswithid.aspx',
+          SMS_GATEWAY_MOBILE: '9000000000',
           SMS_GATEWAY_PASSWORD: 'secret',
           SMS_GATEWAY_APIKEY: 'apikey123',
           SMS_GATEWAY_PEID: 'peid123',
           SMS_GATEWAY_TEMPLATE_ID: 'tmpl123',
-          SMS_GATEWAY_SENDER_ID: 'PGINF',
+          SMS_GATEWAY_SENDER_ID: 'AIBUSC',
+          SMS_DEFAULT_APP_HASH: 'AbCdEfGhIjK',
         };
         return values[key];
       }),
     };
 
-    const fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(
-        new Response(
-          JSON.stringify({ status: '101', statusdesc: 'Invalid API Key' }),
-          { status: 200 },
-        ),
-      );
+    const gateway = mockSmsGateway({
+      status: '001',
+      statusdesc: 'Invalid credentials',
+    });
+    onTestFinished(() => gateway.mockRestore());
 
     const smsService = new SmsOtpService(mockConfig as any);
     await expect(
@@ -108,7 +119,6 @@ describe('SmsOtpService & mobile helpers', () => {
       status: 502,
       errorCode: 'SMS_GATEWAY_ERROR',
     });
-    fetchSpy.mockRestore();
   });
 });
 

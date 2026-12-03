@@ -25,6 +25,8 @@ export declare const envSchema: z.ZodObject<{
     CASHFREE_AUTOPAY_ENABLED: z.ZodEffects<z.ZodDefault<z.ZodEnum<["true", "false"]>>, boolean, "true" | "false" | undefined>;
     CASHFREE_AUTOPAY_CHECKOUT_URL: z.ZodDefault<z.ZodUnion<[z.ZodLiteral<"">, z.ZodString]>>;
     CASHFREE_WEBHOOK_URL: z.ZodDefault<z.ZodUnion<[z.ZodLiteral<"">, z.ZodString]>>;
+    CASHFREE_RENT_CHECKOUT_MODE: z.ZodDefault<z.ZodEnum<["link", "order"]>>;
+    CASHFREE_RENT_CHECKOUT_URL: z.ZodDefault<z.ZodUnion<[z.ZodLiteral<"">, z.ZodString]>>;
     RAZORPAY_KEY_ID: z.ZodDefault<z.ZodOptional<z.ZodString>>;
     RAZORPAY_KEY_SECRET: z.ZodDefault<z.ZodOptional<z.ZodString>>;
     RAZORPAY_WEBHOOK_SECRET: z.ZodDefault<z.ZodOptional<z.ZodString>>;
@@ -38,6 +40,8 @@ export declare const envSchema: z.ZodObject<{
     META_WHATSAPP_APP_SECRET: z.ZodDefault<z.ZodString>;
     META_WHATSAPP_RENT_REMINDER_TEMPLATE: z.ZodDefault<z.ZodString>;
     META_WHATSAPP_TENANCY_TEMPLATES_ENABLED: z.ZodEffects<z.ZodDefault<z.ZodEnum<["true", "false"]>>, boolean, "true" | "false" | undefined>;
+    META_WHATSAPP_RENT_REMINDER_BUTTON_PREFIX: z.ZodDefault<z.ZodUnion<[z.ZodLiteral<"">, z.ZodString]>>;
+    META_WHATSAPP_RENT_OVERDUE_BUTTON_PREFIX: z.ZodDefault<z.ZodUnion<[z.ZodLiteral<"">, z.ZodString]>>;
     META_WHATSAPP_PAYMENT_LINK_BUTTON_PREFIX: z.ZodDefault<z.ZodUnion<[z.ZodLiteral<"">, z.ZodString]>>;
     META_WHATSAPP_ACCESS_TOKEN: z.ZodDefault<z.ZodString>;
     META_WHATSAPP_PHONE_NUMBER_ID: z.ZodDefault<z.ZodString>;
@@ -48,6 +52,7 @@ export declare const envSchema: z.ZodObject<{
     THROTTLE_TTL: z.ZodDefault<z.ZodNumber>;
     THROTTLE_LIMIT: z.ZodDefault<z.ZodNumber>;
     SMS_GATEWAY_URL: z.ZodDefault<z.ZodOptional<z.ZodString>>;
+    SMS_GATEWAY_HOST: z.ZodDefault<z.ZodString>;
     SMS_GATEWAY_MOBILE: z.ZodDefault<z.ZodOptional<z.ZodString>>;
     SMS_GATEWAY_PASSWORD: z.ZodDefault<z.ZodOptional<z.ZodString>>;
     SMS_GATEWAY_APIKEY: z.ZodDefault<z.ZodOptional<z.ZodString>>;
@@ -55,7 +60,7 @@ export declare const envSchema: z.ZodObject<{
     SMS_GATEWAY_TEMPLATE_ID: z.ZodDefault<z.ZodOptional<z.ZodString>>;
     SMS_GATEWAY_SENDER_ID: z.ZodDefault<z.ZodOptional<z.ZodString>>;
     SMS_DEFAULT_APP_HASH: z.ZodDefault<z.ZodOptional<z.ZodString>>;
-    OTP_EXPIRY_SECONDS: z.ZodDefault<z.ZodNumber>;
+    OTP_EXPIRY_SECONDS: z.ZodDefault<z.ZodPipeline<z.ZodNumber, z.ZodLiteral<300>>>;
     OTP_RESEND_COOLDOWN_SECONDS: z.ZodDefault<z.ZodNumber>;
     OTP_LENGTH: z.ZodDefault<z.ZodPipeline<z.ZodNumber, z.ZodLiteral<4>>>;
     OTP_MAX_ATTEMPTS: z.ZodDefault<z.ZodNumber>;
@@ -86,6 +91,8 @@ export declare const envSchema: z.ZodObject<{
     CASHFREE_AUTOPAY_ENABLED: boolean;
     CASHFREE_AUTOPAY_CHECKOUT_URL: string;
     CASHFREE_WEBHOOK_URL: string;
+    CASHFREE_RENT_CHECKOUT_MODE: "link" | "order";
+    CASHFREE_RENT_CHECKOUT_URL: string;
     RAZORPAY_KEY_ID: string;
     RAZORPAY_KEY_SECRET: string;
     RAZORPAY_WEBHOOK_SECRET: string;
@@ -99,6 +106,8 @@ export declare const envSchema: z.ZodObject<{
     META_WHATSAPP_APP_SECRET: string;
     META_WHATSAPP_RENT_REMINDER_TEMPLATE: string;
     META_WHATSAPP_TENANCY_TEMPLATES_ENABLED: boolean;
+    META_WHATSAPP_RENT_REMINDER_BUTTON_PREFIX: string;
+    META_WHATSAPP_RENT_OVERDUE_BUTTON_PREFIX: string;
     META_WHATSAPP_PAYMENT_LINK_BUTTON_PREFIX: string;
     META_WHATSAPP_ACCESS_TOKEN: string;
     META_WHATSAPP_PHONE_NUMBER_ID: string;
@@ -109,6 +118,7 @@ export declare const envSchema: z.ZodObject<{
     THROTTLE_TTL: number;
     THROTTLE_LIMIT: number;
     SMS_GATEWAY_URL: string;
+    SMS_GATEWAY_HOST: string;
     SMS_GATEWAY_MOBILE: string;
     SMS_GATEWAY_PASSWORD: string;
     SMS_GATEWAY_APIKEY: string;
@@ -116,7 +126,7 @@ export declare const envSchema: z.ZodObject<{
     SMS_GATEWAY_TEMPLATE_ID: string;
     SMS_GATEWAY_SENDER_ID: string;
     SMS_DEFAULT_APP_HASH: string;
-    OTP_EXPIRY_SECONDS: number;
+    OTP_EXPIRY_SECONDS: 300;
     OTP_RESEND_COOLDOWN_SECONDS: number;
     OTP_LENGTH: 4;
     OTP_MAX_ATTEMPTS: number;
@@ -147,6 +157,8 @@ export declare const envSchema: z.ZodObject<{
     CASHFREE_AUTOPAY_ENABLED?: "true" | "false" | undefined;
     CASHFREE_AUTOPAY_CHECKOUT_URL?: string | undefined;
     CASHFREE_WEBHOOK_URL?: string | undefined;
+    CASHFREE_RENT_CHECKOUT_MODE?: "link" | "order" | undefined;
+    CASHFREE_RENT_CHECKOUT_URL?: string | undefined;
     RAZORPAY_KEY_ID?: string | undefined;
     RAZORPAY_KEY_SECRET?: string | undefined;
     RAZORPAY_WEBHOOK_SECRET?: string | undefined;
@@ -160,6 +172,8 @@ export declare const envSchema: z.ZodObject<{
     META_WHATSAPP_APP_SECRET?: string | undefined;
     META_WHATSAPP_RENT_REMINDER_TEMPLATE?: string | undefined;
     META_WHATSAPP_TENANCY_TEMPLATES_ENABLED?: "true" | "false" | undefined;
+    META_WHATSAPP_RENT_REMINDER_BUTTON_PREFIX?: string | undefined;
+    META_WHATSAPP_RENT_OVERDUE_BUTTON_PREFIX?: string | undefined;
     META_WHATSAPP_PAYMENT_LINK_BUTTON_PREFIX?: string | undefined;
     META_WHATSAPP_ACCESS_TOKEN?: string | undefined;
     META_WHATSAPP_PHONE_NUMBER_ID?: string | undefined;
@@ -170,6 +184,7 @@ export declare const envSchema: z.ZodObject<{
     THROTTLE_TTL?: number | undefined;
     THROTTLE_LIMIT?: number | undefined;
     SMS_GATEWAY_URL?: string | undefined;
+    SMS_GATEWAY_HOST?: string | undefined;
     SMS_GATEWAY_MOBILE?: string | undefined;
     SMS_GATEWAY_PASSWORD?: string | undefined;
     SMS_GATEWAY_APIKEY?: string | undefined;

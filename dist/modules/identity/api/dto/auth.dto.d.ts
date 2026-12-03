@@ -33,6 +33,7 @@ export declare const refreshTokenSchema: z.ZodObject<{
     organizationId?: string | undefined;
 }>;
 export type RefreshTokenDto = z.infer<typeof refreshTokenSchema>;
+export declare const indianMobileSchema: z.ZodEffects<z.ZodEffects<z.ZodString, string, string>, string, string>;
 export declare const loginSchema: z.ZodUnion<[z.ZodObject<{
     email: z.ZodString;
     password: z.ZodString;
@@ -43,7 +44,7 @@ export declare const loginSchema: z.ZodUnion<[z.ZodObject<{
     password: string;
     email: string;
 }>, z.ZodObject<{
-    mobile: z.ZodPipeline<z.ZodString, z.ZodEffects<z.ZodEffects<z.ZodString, string, string>, string, string>>;
+    mobile: z.ZodEffects<z.ZodEffects<z.ZodString, string, string>, string, string>;
     password: z.ZodString;
 }, "strip", z.ZodTypeAny, {
     password: string;

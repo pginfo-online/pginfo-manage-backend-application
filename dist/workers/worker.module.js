@@ -14,7 +14,7 @@ import { QueueModule } from '../platform/queue/index.js';
 import { FinanceModule } from '../modules/finance/finance.module.js';
 import { CommunicationsModule } from '../modules/communications/communications.module.js';
 import { BillingProcessor, BILLING_QUEUE } from './billing.processor.js';
-import { CommunicationsProcessor, COMMUNICATIONS_QUEUE, } from './communications.processor.js';
+import { CommunicationsProcessor } from './communications.processor.js';
 import { validate } from '../config/index.js';
 let WorkerModule = class WorkerModule {
 };
@@ -32,7 +32,7 @@ WorkerModule = __decorate([
             DatabaseModule,
             CacheModule,
             QueueModule,
-            BullModule.registerQueue({ name: BILLING_QUEUE }, { name: COMMUNICATIONS_QUEUE }),
+            BullModule.registerQueue({ name: BILLING_QUEUE }),
             FinanceModule,
             CommunicationsModule,
         ],

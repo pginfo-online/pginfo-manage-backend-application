@@ -10,17 +10,47 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
-import { Controller, Post, Get, Body, Param, Query, UseGuards, HttpCode, HttpStatus, ParseUUIDPipe, } from '@nestjs/common';
+import { InjectQueue } from '@nestjs/bullmq';
+import { COMMUNICATIONS_QUEUE, } from '../domain/communications-queue.js';
+import { Controller, Post, Get, Body, Param, Query, UseGuards, HttpCode, HttpStatus, ParseUUIDPipe, NotFoundException, ConflictException, } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, } from '@nestjs/swagger';
 import { AnnouncementsService } from '../application/announcements.service.js';
-import { createAnnouncementSchema, sendRentReminderSchema, queryAnnouncementsSchema, } from './dto/announcement.dto.js';
+import { createAnnouncementSchema, sendRentReminderSchema, queueRentReminderSchema, queryAnnouncementsSchema, } from './dto/announcement.dto.js';
 import { ZodValidationPipe } from '../../../common/validation/index.js';
 import { JwtAuthGuard, CurrentOrgId, CurrentUserId, } from '../../../platform/authentication/index.js';
 import { RequireOrgGuard, RequireOrgRoles, OrgRolesGuard, } from '../../../platform/authorization/index.js';
 let AnnouncementsController = class AnnouncementsController {
     announcementsService;
-    constructor(announcementsService) {
+    queue;
+    constructor(announcementsService, queue) {
         this.announcementsService = announcementsService;
+        this.queue = queue;
+    }
+    async queueRentReminders(dto, organizationId, userId) {
+        const { requestId, ...scope } = dto;
+        const jobId = this.batchKey(organizationId, userId, requestId);
+        const data = { ...scope, organizationId, userId };
+        await this.queue.add('send-rent-reminders', data, {
+            jobId,
+            attempts: 1,
+        });
+        const stored = await this.queue.getJob(jobId);
+        if (!stored || JSON.stringify(stored.data) !== JSON.stringify(data))
+            throw new ConflictException('This reminder batch ID is already in use');
+        return { requestId };
+    }
+    async rentReminderBatch(requestId, organizationId, userId) {
+        const job = await this.queue.getJob(this.batchKey(organizationId, userId, requestId));
+        if (!job)
+            throw new NotFoundException('Reminder batch not found');
+        const state = await job.getState();
+        return {
+            state,
+            result: state === 'completed' ? job.returnvalue : null,
+        };
+    }
+    batchKey(org, user, request) {
+        return `rent-reminders-${org}-${user}-${request}`;
     }
     async create(dto, orgId, userId) {
         return this.announcementsService.create(dto, orgId, userId);
@@ -41,6 +71,27 @@ let AnnouncementsController = class AnnouncementsController {
         return this.announcementsService.sendRentReminders(dto, orgId, userId);
     }
 };
+__decorate([
+    Post('reminders/rent/batches'),
+    HttpCode(HttpStatus.ACCEPTED),
+    RequireOrgRoles('OWNER', 'ADMIN', 'MANAGER'),
+    __param(0, Body(new ZodValidationPipe(queueRentReminderSchema))),
+    __param(1, CurrentOrgId()),
+    __param(2, CurrentUserId()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [void 0, String, String]),
+    __metadata("design:returntype", Promise)
+], AnnouncementsController.prototype, "queueRentReminders", null);
+__decorate([
+    Get('reminders/rent/batches/:requestId'),
+    RequireOrgRoles('OWNER', 'ADMIN', 'MANAGER'),
+    __param(0, Param('requestId', ParseUUIDPipe)),
+    __param(1, CurrentOrgId()),
+    __param(2, CurrentUserId()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String, String]),
+    __metadata("design:returntype", Promise)
+], AnnouncementsController.prototype, "rentReminderBatch", null);
 __decorate([
     Post(),
     HttpCode(HttpStatus.CREATED),
@@ -118,7 +169,8 @@ AnnouncementsController = __decorate([
     Controller('announcements'),
     UseGuards(JwtAuthGuard, RequireOrgGuard, OrgRolesGuard),
     ApiBearerAuth('JWT'),
-    __metadata("design:paramtypes", [AnnouncementsService])
+    __param(1, InjectQueue(COMMUNICATIONS_QUEUE)),
+    __metadata("design:paramtypes", [AnnouncementsService, Function])
 ], AnnouncementsController);
 export { AnnouncementsController };
 //# sourceMappingURL=announcements.controller.js.map

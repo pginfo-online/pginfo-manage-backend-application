@@ -16,6 +16,8 @@ export declare class PayoutsService {
         ifscCode: string;
         status: import("@prisma/client").$Enums.PayoutAccountStatus;
         kycStatus: import("@prisma/client").$Enums.KycStatus;
+        businessType: string;
+        cashfreeVendorId: string | null;
         alreadyExisted: boolean;
     }>;
     refreshVerification(id: string, orgId: string): Promise<{

@@ -16,6 +16,11 @@ export declare class DashboardController {
         id: string;
         name: string;
     }>;
+    getTodayCollection(orgId: string, query: DashboardQueryDto): Promise<{
+        financial: {
+            todayCollectedPaise: number;
+        };
+    }>;
     getMetrics(orgId: string, query: DashboardQueryDto): Promise<{
         period: {
             month: number;

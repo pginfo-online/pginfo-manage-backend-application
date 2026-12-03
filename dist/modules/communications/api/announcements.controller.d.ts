@@ -1,8 +1,20 @@
+import type { Queue } from 'bullmq';
+import type { z } from 'zod';
+import { type SendRentRemindersJobData } from '../domain/communications-queue.js';
 import { AnnouncementsService } from '../application/announcements.service.js';
-import { type CreateAnnouncementDto, type SendRentReminderDto, type QueryAnnouncementsDto } from './dto/announcement.dto.js';
+import { queueRentReminderSchema, type CreateAnnouncementDto, type SendRentReminderDto, type QueryAnnouncementsDto } from './dto/announcement.dto.js';
 export declare class AnnouncementsController {
     private readonly announcementsService;
-    constructor(announcementsService: AnnouncementsService);
+    private readonly queue;
+    constructor(announcementsService: AnnouncementsService, queue: Queue<SendRentRemindersJobData>);
+    queueRentReminders(dto: z.infer<typeof queueRentReminderSchema>, organizationId: string, userId: string): Promise<{
+        requestId: string;
+    }>;
+    rentReminderBatch(requestId: string, organizationId: string, userId: string): Promise<{
+        state: "unknown" | import("bullmq").JobState;
+        result: any;
+    }>;
+    private batchKey;
     create(dto: CreateAnnouncementDto, orgId: string, userId: string): Promise<{
         property: {
             id: string;
@@ -96,8 +108,11 @@ export declare class AnnouncementsController {
             skipped: number;
         };
         missingMandates: number;
+        noDuesCount: number;
+        whatsappUnconfirmed: number;
         whatsappMessageId: null;
         whatsappError: null;
+        failedResidentIds: string[];
         totalRemindedPaise: number;
         totalRemindedFormatted: string;
     }>;

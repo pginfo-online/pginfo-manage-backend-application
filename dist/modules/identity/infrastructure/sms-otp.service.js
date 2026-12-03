@@ -10,6 +10,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var SmsOtpService_1;
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import https from 'node:https';
 import { AppError } from '../../../common/errors/index.js';
 export function normalizeIndianMobile(raw) {
     const digits = raw.replace(/\D/g, '');
@@ -27,6 +28,34 @@ export function maskMobile(mobile) {
         return '****';
     return `${'*'.repeat(Math.max(0, mobile.length - 4))}${mobile.slice(-4)}`;
 }
+function requestSms(url, gatewayHost) {
+    return new Promise((resolve, reject) => {
+        const request = https.get(url, {
+            headers: gatewayHost ? { Host: gatewayHost } : undefined,
+            servername: url.hostname,
+            rejectUnauthorized: true,
+            signal: AbortSignal.timeout(15_000),
+        }, (response) => {
+            const status = response.statusCode ?? 0;
+            if (status < 200 || status >= 300) {
+                response.resume();
+                reject(new Error('SMS gateway returned an unsuccessful HTTP status'));
+                return;
+            }
+            response.setEncoding('utf8');
+            let body = '';
+            response.once('error', reject);
+            response.on('data', (chunk) => {
+                body += chunk;
+                if (body.length > 65_536) {
+                    response.destroy(new Error('SMS gateway response exceeded the size limit'));
+                }
+            });
+            response.once('end', () => resolve(body));
+        });
+        request.once('error', reject);
+    });
+}
 let SmsOtpService = SmsOtpService_1 = class SmsOtpService {
     config;
     logger = new Logger(SmsOtpService_1.name);
@@ -38,7 +67,9 @@ let SmsOtpService = SmsOtpService_1 = class SmsOtpService {
         if (!normalizedPhone) {
             throw new AppError('INVALID_MOBILE', 'Please enter a valid 10-digit Indian mobile number.', 400);
         }
-        const simulate = this.config.get('SMS_SIMULATE') || this.config.get('NODE_ENV') === 'test';
+        const environment = this.config.get('NODE_ENV');
+        const simulate = environment === 'test' ||
+            (environment !== 'production' && this.config.get('SMS_SIMULATE'));
         if (simulate) {
             const messageId = `sim_${Date.now()}`;
             this.logger.log(`[SIMULATED SMS] Phone: ${maskMobile(normalizedPhone)}, Message ID: ${messageId}`);
@@ -50,13 +81,17 @@ let SmsOtpService = SmsOtpService_1 = class SmsOtpService {
             };
         }
         const baseUrl = this.config.get('SMS_GATEWAY_URL');
+        const gatewayHost = this.config.get('SMS_GATEWAY_HOST');
         const mobile = this.config.get('SMS_GATEWAY_MOBILE');
         const pass = this.config.get('SMS_GATEWAY_PASSWORD');
         const apiKey = this.config.get('SMS_GATEWAY_APIKEY');
         const peid = this.config.get('SMS_GATEWAY_PEID');
         const templateId = this.config.get('SMS_GATEWAY_TEMPLATE_ID');
         const senderId = this.config.get('SMS_GATEWAY_SENDER_ID');
-        if (!baseUrl ||
+        const appHash = this.config.get('SMS_DEFAULT_APP_HASH');
+        const url = URL.canParse(baseUrl) ? new URL(baseUrl) : null;
+        if (url?.protocol !== 'https:' ||
+            !/^[A-Za-z0-9+/]{11}$/.test(appHash ?? '') ||
             !mobile ||
             !pass ||
             !apiKey ||
@@ -64,10 +99,9 @@ let SmsOtpService = SmsOtpService_1 = class SmsOtpService {
             !templateId ||
             !senderId) {
             this.logger.error('SMS OTP gateway configuration is incomplete');
-            throw new AppError('SMS_GATEWAY_NOT_CONFIGURED', 'SMS verification service is temporarily unavailable. Please try email login or contact support.', 503);
+            throw new AppError('SMS_GATEWAY_NOT_CONFIGURED', 'SMS verification service is temporarily unavailable. Please try again later.', 503);
         }
-        const message = `Dear User, PGInfo login verification code is ${otp}. This OTP is valid for 5 minutes. Do not share this OTP with anyone. - PGInfo`;
-        const url = new URL(baseUrl);
+        const message = `<#> Dear User, aiBus login verification code is ${otp}. Valid for 5 minutes. Do not share.\n${appHash}`;
         url.searchParams.set('mobile', mobile);
         url.searchParams.set('pass', pass);
         url.searchParams.set('to', normalizedPhone);
@@ -77,23 +111,12 @@ let SmsOtpService = SmsOtpService_1 = class SmsOtpService {
         url.searchParams.set('restype', 'json');
         url.searchParams.set('apikey', apiKey);
         url.searchParams.set('senderid', senderId);
-        let rawText = '';
+        let rawText;
         try {
-            const response = await fetch(url.toString(), {
-                method: 'GET',
-                redirect: 'error',
-                signal: AbortSignal.timeout(15000),
-            });
-            rawText = await response.text();
-            if (!response.ok) {
-                throw new AppError('SMS_GATEWAY_ERROR', 'Failed to send verification SMS. Please try again.', 502);
-            }
+            rawText = await requestSms(url, gatewayHost);
         }
-        catch (err) {
-            if (err instanceof AppError) {
-                throw err;
-            }
-            this.logger.error(`SMS request failed for ${maskMobile(normalizedPhone)}: ${err instanceof Error ? err.message : String(err)}`);
+        catch {
+            this.logger.error(`SMS request failed for ${maskMobile(normalizedPhone)}`);
             throw new AppError('SMS_GATEWAY_ERROR', 'Failed to send verification SMS. Please try again.', 502);
         }
         let responseData = rawText.trim();
@@ -118,7 +141,7 @@ let SmsOtpService = SmsOtpService_1 = class SmsOtpService {
         const messageId = parsedObj?.['messageid'] != null
             ? String(parsedObj['messageid']).trim()
             : undefined;
-        this.logger.log(`SMS submitted successfully. Phone: ${maskMobile(normalizedPhone)}, Message ID: ${messageId ?? 'n/a'}`);
+        this.logger.log(`SMS submitted successfully for ${maskMobile(normalizedPhone)}`);
         return {
             success: true,
             messageId,

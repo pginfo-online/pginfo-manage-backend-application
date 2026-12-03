@@ -200,45 +200,37 @@ export class RoomsService {
   }
 
   async findAll(propertyId: string, orgId: string, query?: QueryRoomsDto) {
+    const vacant: Prisma.BedWhereInput = { status: 'AVAILABLE', isDisabledForRent: false };
     const where: Prisma.RoomWhereInput = {
       propertyId,
       organizationId: orgId,
-      status: query?.status ?? { not: 'ARCHIVED' },
-      ...(query?.sharingType ? { sharingType: query.sharingType } : {}),
-      ...(query?.gender ? { gender: query.gender } : {}),
+      status: query?.status ?? (query?.statuses ? { in: query.statuses } : { not: 'ARCHIVED' }),
+      ...(query?.sharingType ? { sharingType: query.sharingType } : query?.sharingTypes ? { sharingType: { in: query.sharingTypes } } : {}),
+      ...(query?.gender ? { gender: query.gender } : query?.genders ? { gender: { in: query.genders } } : {}),
       ...(query?.floor ? { floor: query.floor } : {}),
       ...(query?.unitType ? { unitType: query.unitType } : {}),
       ...(query?.published ? { isPublished: query.published === 'true' } : {}),
-      ...(query?.search
-        ? { roomNumber: { contains: query.search, mode: 'insensitive' } }
-        : {}),
-      ...(query?.vacancy === 'VACANT'
-        ? {
-            isDisabledForRent: false,
-            AND: [{ status: { notIn: ['ARCHIVED', 'UNDER_MAINTENANCE'] } }],
-            beds: { some: { status: 'AVAILABLE', isDisabledForRent: false } },
-          }
-        : query?.vacancy === 'FULL'
-          ? {
-              AND: [
-                { beds: { some: { status: { not: 'ARCHIVED' } } } },
-                {
-                  OR: [
-                    { isDisabledForRent: true },
-                    { status: 'UNDER_MAINTENANCE' },
-                    {
-                      beds: {
-                        none: { status: 'AVAILABLE', isDisabledForRent: false },
-                      },
-                    },
-                  ],
-                },
-              ],
-            }
-          : {}),
+      ...(query?.search ? { roomNumber: { contains: query.search, mode: 'insensitive' } } : {}),
     };
 
     const filters: Prisma.RoomWhereInput[] = [];
+    if (query?.vacancy === 'VACANT') {
+      filters.push({
+        isDisabledForRent: false,
+        status: { notIn: ['ARCHIVED', 'UNDER_MAINTENANCE'] },
+        beds: { some: vacant },
+      });
+    } else if (query?.vacancy) {
+      filters.push({
+        OR: [
+          { isDisabledForRent: true },
+          { status: 'UNDER_MAINTENANCE' },
+          { beds: { none: vacant } },
+        ],
+      });
+      if (query.vacancy === 'FULL') filters.push({ beds: { some: { status: { not: 'ARCHIVED' } } } });
+    }
+
     if (query?.inventory && query.search) {
       delete where.roomNumber;
       const contains = { contains: query.search, mode: 'insensitive' as const };
@@ -249,7 +241,6 @@ export class RoomsService {
     if (query?.renting === 'UNPUBLISHED') filters.push({ isPublished: false });
     else if (query?.renting) filters.push({ isDisabledForRent: query.renting === 'DISABLED' });
     const held: Prisma.BedWhereInput = { status: { in: ['OCCUPIED', 'RESERVED'] } };
-    const vacant: Prisma.BedWhereInput = { status: 'AVAILABLE', isDisabledForRent: false };
     if (query?.occupancy === 'EMPTY' || query?.occupancy === 'PARTIAL') {
       filters.push({ isDisabledForRent: false, status: {not: 'UNDER_MAINTENANCE'}, beds: { some: vacant } });
     }

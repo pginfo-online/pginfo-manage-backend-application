@@ -61,6 +61,15 @@ export class DashboardController {
     return this.dashboardService.getPropertyLabel(orgId, id);
   }
 
+  @Get('today-collection')
+  @ApiOperation({ summary: 'Get today’s confirmed net collections for Home' })
+  getTodayCollection(
+    @CurrentOrgId() orgId: string,
+    @Query(new ZodValidationPipe(dashboardQuerySchema)) query: DashboardQueryDto,
+  ) {
+    return this.dashboardService.getTodayCollection(orgId, query.propertyId);
+  }
+
   @Get('metrics')
   @ApiOperation({
     summary:

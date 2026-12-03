@@ -89,6 +89,8 @@ let PayoutsService = class PayoutsService {
                 ifscCode: bank.ifscCode,
                 status: bank.status,
                 kycStatus: bank.kycStatus,
+                businessType: bank.businessType,
+                cashfreeVendorId: bank.cashfreeVendorId,
                 alreadyExisted: Boolean(existing),
             };
         });

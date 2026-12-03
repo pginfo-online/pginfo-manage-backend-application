@@ -29,6 +29,23 @@ let DashboardService = DashboardService_1 = class DashboardService {
     constructor(prisma) {
         this.prisma = prisma;
     }
+    async getTodayCollection(orgId, propertyId) {
+        const property = propertyId
+            ? await this.prisma.property.findFirst({
+                where: { id: propertyId, organizationId: orgId },
+                select: { timezone: true },
+            })
+            : null;
+        if (propertyId && !property)
+            throw new NotFoundException('Property not found');
+        const today = dateKeyInTimeZone(new Date(), property?.timezone ?? 'Asia/Kolkata');
+        const [row] = await this.prisma.$queryRaw `
+      SELECT COALESCE(SUM(amount), 0) AS amount
+      FROM (${confirmedCollectionLines(orgId, propertyId)}) AS confirmed
+      WHERE collection_date = ${today}::date
+    `;
+        return { financial: { todayCollectedPaise: Number(row?.amount ?? 0) } };
+    }
     async getProperties(orgId, query) {
         const pageSize = 20;
         const rows = await this.prisma.property.findMany({

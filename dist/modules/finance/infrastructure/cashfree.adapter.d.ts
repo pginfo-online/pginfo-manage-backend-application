@@ -14,6 +14,17 @@ export interface CashfreeLink {
         amount?: number;
     }[];
 }
+export interface CashfreeOrder {
+    order_id: string;
+    order_currency: string;
+    order_amount: number;
+    order_status: string;
+    payment_session_id?: string;
+    order_splits?: {
+        vendor_id: string;
+        amount?: number;
+    }[];
+}
 export interface CashfreePayment {
     cf_payment_id: CashfreeId;
     order_id: string;
@@ -53,17 +64,19 @@ export interface CashfreeVendorOrder {
 export declare class CashfreeApiError extends BadGatewayException {
     readonly providerStatus: number;
     readonly vendorMissing: boolean;
-    constructor(providerStatus: number, vendorMissing?: boolean);
+    readonly providerCode?: string | undefined;
+    constructor(providerStatus: number, vendorMissing?: boolean, providerCode?: string | undefined);
 }
 export declare class CashfreeAdapter {
     private readonly config;
     constructor(config: ConfigService<EnvConfig, true>);
     isConfigured(): boolean;
+    isLinkConfigured(): boolean;
     verifyWebhook(raw: Buffer, timestamp: string, signature: string): boolean;
     request<T>(path: string, options?: {
         body?: object;
         key?: string;
-        method?: 'POST' | 'PUT';
+        method?: 'POST' | 'PUT' | 'PATCH';
     }): Promise<T>;
     private vendorOnboardingError;
     createLink(input: {
@@ -76,6 +89,19 @@ export declare class CashfreeAdapter {
         email?: string | null;
         expiresAt: Date;
     }): Promise<CashfreeLink>;
+    createOrder(input: {
+        id: string;
+        residentId: string;
+        amount: number;
+        ownerAmount: number;
+        vendorId: string;
+        name: string;
+        phone: string;
+        expiresAt: Date;
+        checkoutUrl: string;
+    }): Promise<CashfreeOrder>;
+    getOrder(id: string): Promise<CashfreeOrder>;
+    terminateOrder(id: string): Promise<CashfreeOrder>;
     getLink(id: string): Promise<CashfreeLink>;
     getLinkOrders(id: string): Promise<{
         order_id: string;

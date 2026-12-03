@@ -39,7 +39,7 @@ export declare const recordPaymentSchema: z.ZodObject<{
     proofUrl?: string | undefined;
 }>;
 export type RecordPaymentDto = z.infer<typeof recordPaymentSchema>;
-export declare const queryPaymentsSchema: z.ZodObject<{
+export declare const queryPaymentsSchema: z.ZodEffects<z.ZodObject<{
     startDate: z.ZodOptional<z.ZodEffects<z.ZodString, string, string>>;
     endDate: z.ZodOptional<z.ZodEffects<z.ZodString, string, string>>;
     residentId: z.ZodOptional<z.ZodString>;
@@ -65,6 +65,26 @@ export declare const queryPaymentsSchema: z.ZodObject<{
     page: z.ZodDefault<z.ZodNumber>;
     limit: z.ZodDefault<z.ZodNumber>;
 }, "strip", z.ZodTypeAny, {
+    limit: number;
+    page: number;
+    search?: string | undefined;
+    status?: "CONFIRMED" | "EXPIRED" | "PENDING" | "FAILED" | "REFUNDED" | "DISPUTED" | undefined;
+    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
+    propertyId?: string | undefined;
+    residentId?: string | undefined;
+    startDate?: string | undefined;
+    endDate?: string | undefined;
+}, {
+    search?: string | undefined;
+    status?: "CONFIRMED" | "EXPIRED" | "PENDING" | "FAILED" | "REFUNDED" | "DISPUTED" | undefined;
+    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
+    limit?: number | undefined;
+    page?: number | undefined;
+    propertyId?: string | undefined;
+    residentId?: string | undefined;
+    startDate?: string | undefined;
+    endDate?: string | undefined;
+}>, {
     limit: number;
     page: number;
     search?: string | undefined;

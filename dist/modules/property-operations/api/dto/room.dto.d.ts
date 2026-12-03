@@ -231,7 +231,27 @@ export declare const queryRoomsSchema: z.ZodObject<{
     floor: z.ZodOptional<z.ZodString>;
     unitType: z.ZodOptional<z.ZodString>;
     published: z.ZodOptional<z.ZodEnum<["true", "false"]>>;
-    vacancy: z.ZodOptional<z.ZodEnum<["VACANT", "FULL"]>>;
+    statuses: z.ZodOptional<z.ZodPipeline<z.ZodEffects<z.ZodString, string[], string>, z.ZodArray<z.ZodNativeEnum<{
+        AVAILABLE: "AVAILABLE";
+        OCCUPIED: "OCCUPIED";
+        PARTIALLY_OCCUPIED: "PARTIALLY_OCCUPIED";
+        UNDER_MAINTENANCE: "UNDER_MAINTENANCE";
+        ARCHIVED: "ARCHIVED";
+    }>, "many">>>;
+    sharingTypes: z.ZodOptional<z.ZodPipeline<z.ZodEffects<z.ZodString, string[], string>, z.ZodArray<z.ZodNativeEnum<{
+        SINGLE: "SINGLE";
+        DOUBLE: "DOUBLE";
+        TRIPLE: "TRIPLE";
+        FOUR_SHARING: "FOUR_SHARING";
+        FIVE_SHARING: "FIVE_SHARING";
+        SIX_SHARING: "SIX_SHARING";
+        SEVEN_SHARING: "SEVEN_SHARING";
+        EIGHT_SHARING: "EIGHT_SHARING";
+        NINE_SHARING: "NINE_SHARING";
+        TEN_SHARING: "TEN_SHARING";
+    }>, "many">>>;
+    genders: z.ZodOptional<z.ZodPipeline<z.ZodEffects<z.ZodString, string[], string>, z.ZodArray<z.ZodEnum<["MALE", "FEMALE", "UNISEX"]>, "many">>>;
+    vacancy: z.ZodOptional<z.ZodEnum<["VACANT", "FULL", "NO_ASSIGNABLE_BEDS"]>>;
     page: z.ZodDefault<z.ZodNumber>;
     limit: z.ZodDefault<z.ZodNumber>;
 }, "strip", z.ZodTypeAny, {
@@ -239,6 +259,7 @@ export declare const queryRoomsSchema: z.ZodObject<{
     page: number;
     search?: string | undefined;
     status?: "ARCHIVED" | "UNDER_MAINTENANCE" | "AVAILABLE" | "OCCUPIED" | "PARTIALLY_OCCUPIED" | undefined;
+    order?: "status" | "roomNumber" | "rentAmount" | undefined;
     floor?: string | undefined;
     sharingType?: "SINGLE" | "DOUBLE" | "TRIPLE" | "FOUR_SHARING" | "FIVE_SHARING" | "SIX_SHARING" | "SEVEN_SHARING" | "EIGHT_SHARING" | "NINE_SHARING" | "TEN_SHARING" | undefined;
     unitType?: string | undefined;
@@ -247,13 +268,16 @@ export declare const queryRoomsSchema: z.ZodObject<{
     renting?: "ACTIVE" | "DISABLED" | "UNPUBLISHED" | undefined;
     occupancy?: "OCCUPIED" | "EMPTY" | "PARTIAL" | "FULL" | undefined;
     verified?: "false" | undefined;
-    order?: "status" | "roomNumber" | "rentAmount" | undefined;
     direction?: "asc" | "desc" | undefined;
     published?: "true" | "false" | undefined;
-    vacancy?: "FULL" | "VACANT" | undefined;
+    statuses?: ("ARCHIVED" | "UNDER_MAINTENANCE" | "AVAILABLE" | "OCCUPIED" | "PARTIALLY_OCCUPIED")[] | undefined;
+    sharingTypes?: ("SINGLE" | "DOUBLE" | "TRIPLE" | "FOUR_SHARING" | "FIVE_SHARING" | "SIX_SHARING" | "SEVEN_SHARING" | "EIGHT_SHARING" | "NINE_SHARING" | "TEN_SHARING")[] | undefined;
+    genders?: ("UNISEX" | "MALE" | "FEMALE")[] | undefined;
+    vacancy?: "FULL" | "VACANT" | "NO_ASSIGNABLE_BEDS" | undefined;
 }, {
     search?: string | undefined;
     status?: "ARCHIVED" | "UNDER_MAINTENANCE" | "AVAILABLE" | "OCCUPIED" | "PARTIALLY_OCCUPIED" | undefined;
+    order?: "status" | "roomNumber" | "rentAmount" | undefined;
     limit?: number | undefined;
     page?: number | undefined;
     floor?: string | undefined;
@@ -264,9 +288,11 @@ export declare const queryRoomsSchema: z.ZodObject<{
     renting?: "ACTIVE" | "DISABLED" | "UNPUBLISHED" | undefined;
     occupancy?: "OCCUPIED" | "EMPTY" | "PARTIAL" | "FULL" | undefined;
     verified?: "false" | undefined;
-    order?: "status" | "roomNumber" | "rentAmount" | undefined;
     direction?: "asc" | "desc" | undefined;
     published?: "true" | "false" | undefined;
-    vacancy?: "FULL" | "VACANT" | undefined;
+    statuses?: string | undefined;
+    sharingTypes?: string | undefined;
+    genders?: string | undefined;
+    vacancy?: "FULL" | "VACANT" | "NO_ASSIGNABLE_BEDS" | undefined;
 }>;
 export type QueryRoomsDto = z.infer<typeof queryRoomsSchema>;

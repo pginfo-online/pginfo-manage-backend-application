@@ -21,6 +21,8 @@ export declare class PaymentsService {
             description: string | null;
             amountPaise: number;
             amountFormatted: string;
+            duePaise: number | null;
+            balancePaise: number | null;
         }[];
         resident: {
             id: string;
@@ -159,6 +161,7 @@ export declare class PaymentsService {
     }, gatewayPaymentId: string, refunded: number): Promise<void>;
     private formatReceipt;
     findAll(orgId: string, query: QueryPaymentsDto): Promise<import("../../../common/pagination/index.js").PaginatedResponse<{
+        collectionProperty: string;
         amountRupees: number;
         amountFormatted: string;
         netAmountPaise: number;
@@ -176,6 +179,7 @@ export declare class PaymentsService {
             mobile: string;
             firstName: string;
             lastName: string | null;
+            propertyId: string;
         };
         id: string;
         status: import("@prisma/client").$Enums.PaymentStatus;
@@ -187,7 +191,6 @@ export declare class PaymentsService {
         version: number;
         residentId: string;
         amount: number;
-        idempotencyKey: string | null;
         collectionDate: Date;
         billingRecordId: string | null;
         reference: string | null;
@@ -208,10 +211,18 @@ export declare class PaymentsService {
         gatewayRefundedAmount: number;
         razorpayOrderId: string | null;
         razorpayPaymentId: string | null;
-        razorpaySignature: string | null;
         recordedBy: string | null;
     }>>;
     getReceipt(paymentId: string, orgId: string): Promise<{
+        recordedManually: boolean;
+        billing: {
+            timezone: string;
+            address: string;
+            manager: string | null;
+            phone: string | null;
+            unit: string | null;
+            fixedRentPaise: number | null;
+        };
         receiptNumber: string;
         paymentId: string;
         amountPaise: number;
@@ -227,6 +238,8 @@ export declare class PaymentsService {
             description: string | null;
             amountPaise: number;
             amountFormatted: string;
+            duePaise: number | null;
+            balancePaise: number | null;
         }[];
         resident: {
             id: string;

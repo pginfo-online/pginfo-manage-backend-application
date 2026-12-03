@@ -10,8 +10,9 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
-import { Controller, Post, Get, Body, Param, Query, UseGuards, HttpCode, HttpStatus, ParseUUIDPipe, } from '@nestjs/common';
+import { Controller, Post, Get, Body, Param, Query, UseGuards, HttpCode, HttpStatus, ParseUUIDPipe, Header, Res, StreamableFile, } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, } from '@nestjs/swagger';
+import { renderReceipt } from '../infrastructure/receipt-pdf.js';
 import { PaymentsService } from '../application/payments.service.js';
 import { recordPaymentSchema, queryPaymentsSchema, } from './dto/payment.dto.js';
 import { ZodValidationPipe } from '../../../common/validation/index.js';
@@ -27,6 +28,15 @@ let PaymentsController = class PaymentsController {
     }
     async findAll(query, orgId) {
         return this.paymentsService.findAll(orgId, query);
+    }
+    async getReceiptPdf(id, orgId, response) {
+        const receipt = await this.paymentsService.getReceipt(id, orgId);
+        const pdf = await renderReceipt(receipt);
+        response.setHeader('Content-Disposition', `inline; filename="${receipt.receiptNumber}.pdf"`);
+        return new StreamableFile(pdf, {
+            type: 'application/pdf',
+            length: pdf.length,
+        });
     }
     async getReceipt(id, orgId) {
         return this.paymentsService.getReceipt(id, orgId);
@@ -57,6 +67,16 @@ __decorate([
     __metadata("design:paramtypes", [Object, String]),
     __metadata("design:returntype", Promise)
 ], PaymentsController.prototype, "findAll", null);
+__decorate([
+    Get(':id/receipt.pdf'),
+    Header('Cache-Control', 'private, no-store'),
+    __param(0, Param('id', new ParseUUIDPipe())),
+    __param(1, CurrentOrgId()),
+    __param(2, Res({ passthrough: true })),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String, Object]),
+    __metadata("design:returntype", Promise)
+], PaymentsController.prototype, "getReceiptPdf", null);
 __decorate([
     Get(':id/receipt'),
     ApiOperation({ summary: 'Download or view official payment receipt' }),

@@ -53,6 +53,7 @@ export declare class CashfreeAutopayService {
             startedAt: Date | null;
             gatewayStatusAt: Date | null;
             nextChargeDate: Date | null;
+            cancellationRequestedAt: Date | null;
             cancelledAt: Date | null;
         };
         tenant: {
@@ -149,14 +150,17 @@ export declare class CashfreeAutopayService {
     checkout(token: string): Promise<{
         mode: any;
         status: string;
-        session: string | null | undefined;
+        session: string | null;
         rentAmount: number;
         billingDay: number;
+        mandateChannel: import("@prisma/client").$Enums.MandateChannel;
+        tenureMonths: number;
+        mandateEndsAt: Date | null;
         property: string;
     }>;
     synchronize(id: string): Promise<void>;
     cancel(row: TenantMandate): Promise<void>;
-    reconcileCharge(id: string): Promise<void>;
+    reconcileCharge(id: string, maySchedule?: boolean): Promise<void>;
     run(): Promise<void>;
     private reserve;
 }

@@ -18,6 +18,8 @@ export declare class CashfreeRentService {
         received: boolean;
     }>;
     reconcileLink(id: string): Promise<void>;
+    private reconcileOrder;
+    private captureRentOrder;
     reconcilePayment(id: string): Promise<void>;
     private reconcileSettlement;
     private saveSettlement;
@@ -43,6 +45,10 @@ export declare class CashfreeRentService {
     }>;
     cancelLink(id: string, actor: string): Promise<{
         cancelled: boolean;
+        status: string;
+    } | {
+        cancelled: boolean;
+        status?: undefined;
     }>;
     report(query: {
         organizationId?: string;

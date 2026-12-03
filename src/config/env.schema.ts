@@ -120,6 +120,12 @@ export const envSchema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((value) => value === 'true'),
+  META_WHATSAPP_RENT_REMINDER_BUTTON_PREFIX: z
+    .union([z.literal(''), z.string().url().startsWith('https://')])
+    .default(''),
+  META_WHATSAPP_RENT_OVERDUE_BUTTON_PREFIX: z
+    .union([z.literal(''), z.string().url().startsWith('https://')])
+    .default(''),
   META_WHATSAPP_PAYMENT_LINK_BUTTON_PREFIX: z
     .union([z.literal(''), z.string().url().startsWith('https://')])
     .default(''),
@@ -155,6 +161,12 @@ export const envSchema = z.object({
 
   // ── SMS OTP Service ──────────────────────────────────────────
   SMS_GATEWAY_URL: z.string().trim().optional().default(''),
+  SMS_GATEWAY_HOST: z
+    .string()
+    .trim()
+    .max(253)
+    .regex(/^[a-z\d.-]*$/i, 'Use a hostname without a scheme or port')
+    .default(''),
   SMS_GATEWAY_MOBILE: z.string().trim().optional().default(''),
   SMS_GATEWAY_PASSWORD: z.string().optional().default(''),
   SMS_GATEWAY_APIKEY: z.string().trim().optional().default(''),
@@ -162,7 +174,7 @@ export const envSchema = z.object({
   SMS_GATEWAY_TEMPLATE_ID: z.string().trim().optional().default(''),
   SMS_GATEWAY_SENDER_ID: z.string().trim().optional().default(''),
   SMS_DEFAULT_APP_HASH: z.string().trim().optional().default(''),
-  OTP_EXPIRY_SECONDS: z.coerce.number().int().min(60).max(900).default(300),
+  OTP_EXPIRY_SECONDS: z.coerce.number().pipe(z.literal(300)).default(300),
   OTP_RESEND_COOLDOWN_SECONDS: z.coerce
     .number()
     .int()

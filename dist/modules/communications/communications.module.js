@@ -4,6 +4,8 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
     else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
     return c > 3 && r && Object.defineProperty(target, key, r), r;
 };
+import { BullModule } from '@nestjs/bullmq';
+import { COMMUNICATIONS_QUEUE } from './domain/communications-queue.js';
 import { Module } from '@nestjs/common';
 import { WhatsAppWebhookController } from './api/whatsapp-webhook.controller.js';
 import { AnnouncementsController } from './api/announcements.controller.js';
@@ -16,6 +18,7 @@ let CommunicationsModule = class CommunicationsModule {
 };
 CommunicationsModule = __decorate([
     Module({
+        imports: [BullModule.registerQueue({ name: COMMUNICATIONS_QUEUE })],
         controllers: [AnnouncementsController, WhatsAppWebhookController],
         providers: [
             AnnouncementsService,
@@ -30,6 +33,7 @@ CommunicationsModule = __decorate([
             },
         ],
         exports: [
+            BullModule,
             AnnouncementsService,
             TenancyTemplatesService,
             EMAIL_ADAPTER,

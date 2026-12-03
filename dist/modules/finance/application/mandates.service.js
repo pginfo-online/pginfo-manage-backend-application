@@ -14,12 +14,35 @@ var MandatesService_1;
 import { Injectable, Logger, Inject, Optional, ServiceUnavailableException, } from '@nestjs/common';
 import { PrismaService } from '../../../platform/database/index.js';
 import { RazorpayAdapter } from '../infrastructure/razorpay.adapter.js';
-import { NotFoundError, ConflictError, } from '../../../common/errors/index.js';
+import { NotFoundError, ConflictError } from '../../../common/errors/index.js';
 import { buildOffsetResponse } from '../../../common/pagination/index.js';
 import { CashfreeAutopayService } from './cashfree-autopay.service.js';
 import { Monetary } from '../domain/monetary.js';
+import { autopayAuthorizationExpiresAt, shareableAutopayLink, } from '../domain/autopay-authorization.js';
 import { buildAutopayInvite } from '../domain/autopay-invite.js';
 import { WHATSAPP_ADAPTER, } from '../../communications/domain/notification.interfaces.js';
+function presentMandate(row) {
+    const { cashfreeInviteHash: _inviteHash, razorpayTokenId: _tokenId, ...mandate } = row;
+    return {
+        ...mandate,
+        shortUrl: shareableAutopayLink(row),
+        authorizationExpiresAt: row.cashfreeSubscriptionId && row.status === 'CREATED'
+            ? autopayAuthorizationExpiresAt(row.createdAt)
+            : null,
+    };
+}
+const latestDebit = {
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: 1,
+    select: {
+        id: true,
+        amount: true,
+        status: true,
+        cashfreeChargeDate: true,
+        cashfreeChargeSentAt: true,
+        capturedAt: true,
+    },
+};
 let MandatesService = MandatesService_1 = class MandatesService {
     prisma;
     razorpayAdapter;
@@ -69,6 +92,8 @@ let MandatesService = MandatesService_1 = class MandatesService {
                         sendWhatsappReminder: true,
                         status: true,
                         propertyId: true,
+                        monthlyRent: true,
+                        rentalFrequencyMonths: true,
                     },
                 },
                 property: { select: { name: true } },
@@ -77,15 +102,20 @@ let MandatesService = MandatesService_1 = class MandatesService {
         });
         if (!mandate)
             throw new NotFoundError('Tenant mandate', id);
-        if (!['CREATED', 'PENDING'].includes(mandate.status) ||
-            mandate.collectionMode !== 'AUTOPAY' ||
-            !mandate.shortUrl ||
-            (mandate.cashfreeSubscriptionId && !mandate.gatewayStatusAt) ||
-            ['MOVED_OUT', 'ARCHIVED'].includes(mandate.tenant.status) ||
-            mandate.tenant.propertyId !== mandate.propertyId) {
+        if (mandate.cashfreeSubscriptionId)
+            await this.cashfree.synchronize(mandate.cashfreeSubscriptionId);
+        const current = mandate.cashfreeSubscriptionId
+            ? await this.prisma.tenantMandate.findUnique({ where: { id } })
+            : mandate;
+        const authorizationUrl = current && shareableAutopayLink(current);
+        if (!authorizationUrl ||
+            !['ACTIVE', 'NOTICE_PERIOD'].includes(mandate.tenant.status) ||
+            mandate.tenant.propertyId !== mandate.propertyId ||
+            mandate.tenant.monthlyRent !== mandate.rentAmount ||
+            mandate.tenant.rentalFrequencyMonths !== 1) {
             throw new ConflictError('This mandate is no longer awaiting authorization');
         }
-        const payload = buildAutopayInvite({ ...mandate.tenant, property: mandate.property }, mandate.unit?.roomNumber ?? 'N/A', mandate.rentAmount, mandate.billingDay, mandate.shortUrl);
+        const payload = buildAutopayInvite({ ...mandate.tenant, property: mandate.property }, mandate.unit?.roomNumber ?? 'N/A', mandate.rentAmount, mandate.billingDay, authorizationUrl);
         const result = mandate.tenant.sendWhatsappReminder === false
             ? {
                 notificationSent: false,
@@ -114,8 +144,8 @@ let MandatesService = MandatesService_1 = class MandatesService {
                 templateParams: payload.templateParams,
             });
             return {
-                notificationSent: result?.success ?? false,
-                notificationError: result?.success
+                notificationSent: Boolean(result?.success && !result.messageId?.startsWith('sim_')),
+                notificationError: result?.success && !result.messageId?.startsWith('sim_')
                     ? null
                     : (result?.error ?? 'WhatsApp provider is unavailable'),
                 notificationMessageId: result?.messageId ?? null,
@@ -153,6 +183,7 @@ let MandatesService = MandatesService_1 = class MandatesService {
                         beneficiaryName: true,
                     },
                 },
+                cashfreePayments: latestDebit,
                 invoices: {
                     orderBy: { createdAt: 'desc' },
                     take: 12,
@@ -162,7 +193,7 @@ let MandatesService = MandatesService_1 = class MandatesService {
         if (!mandate) {
             throw new NotFoundError('TenantMandate', id);
         }
-        return mandate;
+        return presentMandate(mandate);
     }
     async queryMandates(query, orgId) {
         const where = {
@@ -179,8 +210,9 @@ let MandatesService = MandatesService_1 = class MandatesService {
                 where,
                 skip: offset,
                 take: query.limit,
-                orderBy: { createdAt: 'desc' },
+                orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
                 include: {
+                    cashfreePayments: latestDebit,
                     tenant: {
                         select: { id: true, firstName: true, lastName: true, mobile: true },
                     },
@@ -190,7 +222,16 @@ let MandatesService = MandatesService_1 = class MandatesService {
             }),
             this.prisma.tenantMandate.count({ where }),
         ]);
-        return buildOffsetResponse(mandates, total, query.page, query.limit);
+        return buildOffsetResponse(mandates.map(presentMandate), total, query.page, query.limit);
+    }
+    async refreshMandate(id, orgId) {
+        const mandate = await this.getMandate(id, orgId);
+        if (mandate.cashfreeSubscriptionId) {
+            await this.cashfree.synchronize(mandate.cashfreeSubscriptionId);
+            if (mandate.cashfreePayments[0]?.status === 'PENDING')
+                await this.cashfree.reconcileCharge(mandate.cashfreePayments[0].id, false);
+        }
+        return this.getMandate(id, orgId);
     }
     async cancelMandate(id, orgId, userId) {
         const mandate = await this.prisma.tenantMandate.findFirst({
@@ -200,42 +241,73 @@ let MandatesService = MandatesService_1 = class MandatesService {
             throw new NotFoundError('TenantMandate', id);
         }
         if (mandate.status === 'REVOKED')
-            return mandate;
+            return presentMandate(mandate);
         if (['COMPLETED', 'EXPIRED'].includes(mandate.status))
             throw new ConflictError('This mandate has already ended');
-        if (mandate.cashfreeSubscriptionId) {
-            await this.cashfree.cancel(mandate);
+        if (!mandate.cashfreeSubscriptionId && !mandate.razorpaySubscriptionId)
+            throw new ConflictError('This mandate is missing its provider reference');
+        const requestedAt = new Date();
+        const request = await this.prisma.$transaction(async (tx) => {
+            const changed = await tx.tenantMandate.updateMany({
+                where: {
+                    id,
+                    cancellationRequestedAt: null,
+                    status: { notIn: ['REVOKED', 'COMPLETED', 'EXPIRED'] },
+                },
+                data: { cancellationRequestedAt: requestedAt },
+            });
+            if (changed.count) {
+                await tx.auditLog.create({
+                    data: {
+                        organizationId: orgId,
+                        userId,
+                        action: 'rent.mandate_cancellation_requested',
+                        entityType: 'TenantMandate',
+                        entityId: id,
+                    },
+                });
+            }
+            return tx.tenantMandate.findUniqueOrThrow({ where: { id } });
+        });
+        if (request.status === 'REVOKED')
+            return presentMandate(request);
+        if (['COMPLETED', 'EXPIRED'].includes(request.status))
+            throw new ConflictError('This mandate has already ended');
+        if (request.cashfreeSubscriptionId) {
+            await this.cashfree.cancel(request);
         }
-        else if (mandate.razorpaySubscriptionId) {
+        else {
             const gateway = await this.razorpayAdapter
-                .cancelSubscription(mandate.razorpaySubscriptionId, false)
-                .catch(() => this.razorpayAdapter.fetchSubscription(mandate.razorpaySubscriptionId));
+                .cancelSubscription(request.razorpaySubscriptionId, false)
+                .catch(() => this.razorpayAdapter.fetchSubscription(request.razorpaySubscriptionId));
             if (gateway.status !== 'cancelled')
                 throw new ServiceUnavailableException('The legacy payment provider has not confirmed cancellation');
         }
-        else {
-            throw new ConflictError('This mandate is missing its provider reference');
-        }
-        const updated = await this.prisma.tenantMandate.update({
-            where: { id },
-            data: {
-                status: 'REVOKED',
-                collectionMode: 'MANUAL_COLLECTION',
-                cancelledAt: new Date(),
-                gatewayStatusAt: new Date(),
-                nextChargeDate: null,
-            },
+        return this.prisma.$transaction(async (tx) => {
+            const changed = await tx.tenantMandate.updateMany({
+                where: { id, status: { notIn: ['REVOKED', 'COMPLETED', 'EXPIRED'] } },
+                data: {
+                    status: 'REVOKED',
+                    collectionMode: 'MANUAL_COLLECTION',
+                    cancelledAt: new Date(),
+                    gatewayStatusAt: new Date(),
+                    nextChargeDate: null,
+                    shortUrl: null,
+                },
+            });
+            if (changed.count) {
+                await tx.auditLog.create({
+                    data: {
+                        organizationId: orgId,
+                        userId,
+                        action: 'rent.mandate_cancelled',
+                        entityType: 'TenantMandate',
+                        entityId: id,
+                    },
+                });
+            }
+            return presentMandate(await tx.tenantMandate.findUniqueOrThrow({ where: { id } }));
         });
-        await this.prisma.auditLog.create({
-            data: {
-                organizationId: orgId,
-                userId,
-                action: 'rent.mandate_cancelled',
-                entityType: 'TenantMandate',
-                entityId: mandate.id,
-            },
-        });
-        return updated;
     }
 };
 MandatesService = MandatesService_1 = __decorate([

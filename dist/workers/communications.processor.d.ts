@@ -3,17 +3,10 @@ import { type OnApplicationBootstrap } from '@nestjs/common';
 import type { Job, Queue } from 'bullmq';
 import { TenancyTemplatesService } from '../modules/communications/application/tenancy-templates.service.js';
 import { AnnouncementsService } from '../modules/communications/application/announcements.service.js';
-export declare const COMMUNICATIONS_QUEUE = "communications-queue";
+import { type SendRentRemindersJobData } from '../modules/communications/domain/communications-queue.js';
 export interface SendAnnouncementJobData {
     announcementId: string;
     organizationId: string;
-    userId: string;
-}
-export interface SendRentRemindersJobData {
-    organizationId: string;
-    propertyId?: string;
-    residentId?: string;
-    channel: 'WHATSAPP' | 'EMAIL' | 'BOTH';
     userId: string;
 }
 export declare class CommunicationsProcessor extends WorkerHost implements OnApplicationBootstrap {

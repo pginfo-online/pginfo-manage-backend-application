@@ -105,6 +105,19 @@ let CashfreeRentService = CashfreeRentService_1 = class CashfreeRentService {
                 if (payment)
                     await this.reconcileLink(payment.id);
             }
+            else if (event.type === 'PAYMENT_SUCCESS_WEBHOOK' && orderId) {
+                const payment = await this.prisma.payment.findFirst({
+                    where: {
+                        mode: 'CASHFREE',
+                        cashfreeOrderId: orderId,
+                        paymentLinkId: null,
+                        cashfreeMandateId: null,
+                    },
+                    select: { id: true },
+                });
+                if (payment)
+                    await this.reconcilePayment(payment.id);
+            }
             else if (event.type === 'SUBSCRIPTION_REFUND_STATUS' &&
                 event.data?.payment_id &&
                 uuid.test(event.data.payment_id) &&
@@ -181,26 +194,7 @@ let CashfreeRentService = CashfreeRentService_1 = class CashfreeRentService {
             if (paid.length !== 1)
                 throw new ConflictException('Cashfree link needs reconciliation for its paid orders');
             const orderId = paid[0].order_id;
-            const attempts = await this.gateway.getPayments(orderId);
-            const captured = attempts.filter((attempt) => attempt.order_id === orderId && attempt.payment_status === 'SUCCESS');
-            if (captured.length !== 1)
-                throw new ConflictException('Cashfree order needs reconciliation for its captured payments');
-            const success = captured[0];
-            const capturedAt = new Date(success.payment_completion_time ?? success.payment_time);
-            if (!String(success.cf_payment_id ?? '') ||
-                Number.isNaN(capturedAt.getTime()))
-                throw new BadGatewayException('Cashfree did not return the expected capture details');
-            const recorded = await this.payments.captureOnlinePayment({
-                cashfreeIntentId: id,
-                orderId,
-                gatewayPaymentId: String(success.cf_payment_id),
-                amount: cashfreePaise(success.payment_amount),
-                currency: success.payment_currency,
-                channel: 'FALLBACK_LINK',
-                capturedAt,
-            });
-            if (recorded?.status === 'CONFIRMED')
-                await this.notifications.confirm(recorded.id);
+            await this.captureRentOrder(id, orderId);
         }
         else if (terminalLink.includes(link.link_status)) {
             await this.prisma.payment.updateMany({
@@ -212,6 +206,61 @@ let CashfreeRentService = CashfreeRentService_1 = class CashfreeRentService {
             });
         }
     }
+    async reconcileOrder(id, orderId) {
+        const payment = await this.prisma.payment.findUniqueOrThrow({
+            where: { id },
+        });
+        const order = await this.gateway
+            .getOrder(orderId)
+            .catch((error) => {
+            if (error instanceof CashfreeApiError &&
+                error.providerStatus === 404 &&
+                payment.paymentLinkExpiresAt &&
+                payment.paymentLinkExpiresAt <= new Date())
+                return null;
+            throw error;
+        });
+        if (order &&
+            (order.order_id !== orderId ||
+                order.order_currency !== 'INR' ||
+                cashfreePaise(order.order_amount) !== payment.amount))
+            throw new BadGatewayException('Cashfree order identity, amount or currency has changed');
+        if (order?.order_status === 'PAID') {
+            await this.captureRentOrder(id, orderId);
+        }
+        else if (!order ||
+            ['EXPIRED', 'TERMINATED'].includes(order.order_status)) {
+            await this.prisma.payment.updateMany({
+                where: { id, status: 'PENDING' },
+                data: {
+                    status: order?.order_status === 'TERMINATED' ? 'FAILED' : 'EXPIRED',
+                    version: { increment: 1 },
+                },
+            });
+        }
+    }
+    async captureRentOrder(id, orderId) {
+        const attempts = await this.gateway.getPayments(orderId);
+        const captured = attempts.filter((attempt) => attempt.order_id === orderId && attempt.payment_status === 'SUCCESS');
+        if (captured.length !== 1)
+            throw new ConflictException('Cashfree order needs reconciliation for its captured payments');
+        const success = captured[0];
+        const capturedAt = new Date(success.payment_completion_time ?? success.payment_time);
+        if (!String(success.cf_payment_id ?? '') ||
+            Number.isNaN(capturedAt.getTime()))
+            throw new BadGatewayException('Cashfree did not return the expected capture details');
+        const recorded = await this.payments.captureOnlinePayment({
+            cashfreeIntentId: id,
+            orderId,
+            gatewayPaymentId: String(success.cf_payment_id),
+            amount: cashfreePaise(success.payment_amount),
+            currency: success.payment_currency,
+            channel: 'FALLBACK_LINK',
+            capturedAt,
+        });
+        if (recorded?.status === 'CONFIRMED')
+            await this.notifications.confirm(recorded.id);
+    }
     async reconcilePayment(id) {
         let payment = await this.prisma.payment.findFirst({
             where: { id, mode: 'CASHFREE' },
@@ -221,8 +270,10 @@ let CashfreeRentService = CashfreeRentService_1 = class CashfreeRentService {
         if (!payment.cashfreePaymentId) {
             if (payment.cashfreeMandateId)
                 await this.autopay.reconcileCharge(id);
-            else
+            else if (payment.paymentLinkId)
                 await this.reconcileLink(id);
+            else if (payment.cashfreeOrderId)
+                await this.reconcileOrder(id, payment.cashfreeOrderId);
             payment = await this.prisma.payment.findUniqueOrThrow({ where: { id } });
         }
         if (payment.status === 'CONFIRMED')
@@ -614,13 +665,29 @@ let CashfreeRentService = CashfreeRentService_1 = class CashfreeRentService {
                 id,
                 mode: 'CASHFREE',
                 status: 'PENDING',
-                paymentLinkId: { not: null },
+                cashfreeMandateId: null,
+                OR: [
+                    { paymentLinkId: { not: null } },
+                    { cashfreeOrderId: { not: null } },
+                ],
             },
         });
-        if (!payment?.paymentLinkId)
-            throw new NotFoundException('Pending Cashfree payment link not found');
-        await this.gateway.request('/links/' + encodeURIComponent(payment.paymentLinkId) + '/cancel', { method: 'POST' });
-        await this.reconcileLink(id);
+        if (!payment)
+            throw new NotFoundException('Pending Cashfree checkout not found');
+        if (payment.paymentLinkId) {
+            await this.gateway.request('/links/' + encodeURIComponent(payment.paymentLinkId) + '/cancel', { method: 'POST' });
+            await this.reconcileLink(id);
+        }
+        else {
+            const orderId = payment.cashfreeOrderId;
+            const order = await this.gateway
+                .terminateOrder(orderId)
+                .catch(() => this.gateway.getOrder(orderId));
+            if (order.order_id === orderId &&
+                order.order_status === 'TERMINATION_REQUESTED')
+                return { cancelled: false, status: 'TERMINATION_REQUESTED' };
+            await this.reconcileOrder(id, orderId);
+        }
         const confirmed = await this.prisma.payment.findUniqueOrThrow({
             where: { id },
             select: { status: true, cashfreePaymentId: true },

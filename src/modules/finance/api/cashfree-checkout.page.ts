@@ -1,6 +1,6 @@
 export function cashfreeCheckoutPage(
   nonce: string,
-  kind: 'autopay' | 'payment',
+  kind: 'autopay' | 'payment' | 'reminder',
 ) {
   const title = kind === 'autopay' ? 'Rent AutoPay' : 'Pay accommodation dues';
   return `<!doctype html>
@@ -21,7 +21,7 @@ export function cashfreeCheckoutPage(
   button:disabled { opacity: .55; cursor: wait; }
   #error { color: #a91b39; }
 </style>
-<script src="https://sdk.cashfree.com/js/v3/cashfree.js" defer></script>
+${kind === 'reminder' ? '' : '<script src="https://sdk.cashfree.com/js/v3/cashfree.js" defer></script>'}
 </head>
 <body>
 <main>
@@ -38,6 +38,8 @@ export function cashfreeCheckoutPage(
   const proceed = document.querySelector('#continue');
   const invite = new URLSearchParams(location.hash.slice(1)).get('invite');
   const autopay = ${kind === 'autopay'};
+  const reminder = ${kind === 'reminder'};
+  const methods = { UPI: 'UPI AutoPay', EMANDATE: 'bank e-mandate', CARD: 'card mandate' };
   const storageKey = 'pginfo:${kind}:invite';
   const displayError = (message) => {
     error.textContent = message;
@@ -55,25 +57,59 @@ export function cashfreeCheckoutPage(
         : 'Open the rent payment link from your property manager to pay or check your payment.';
       return;
     }
-    try {
-      const response = await fetch((location.pathname.endsWith('/') ? location.pathname : location.pathname + '/') + 'checkout', {
+    const loadCheckout = () => fetch((location.pathname.endsWith('/') ? location.pathname : location.pathname + '/') + 'checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token }),
         cache: 'no-store',
         signal: AbortSignal.timeout(15000),
       });
+    if (reminder) {
+      if (token === 'example') {
+        status.textContent = 'This is a preview. The Pay button in a rent reminder opens checkout for the recipient’s current dues.';
+        return;
+      }
+      status.textContent = 'Continue to open checkout for your current dues.';
+      proceed.textContent = 'Review dues and pay';
+      proceed.hidden = false;
+      proceed.onclick = async () => {
+        proceed.disabled = true;
+        error.hidden = true;
+        try {
+          const response = await loadCheckout();
+          const result = await response.json();
+          if (!response.ok || typeof result.paymentLink !== 'string')
+            throw new Error(result.detail || result.message);
+          location.assign(result.paymentLink);
+        } catch (reason) {
+          displayError(reason.message || 'Checkout could not be opened. Try again or contact your property manager.');
+        } finally {
+          proceed.disabled = false;
+        }
+      };
+      return;
+    }
+    try {
+      const response = await loadCheckout();
       if (!response.ok) throw new Error();
       const checkout = await response.json();
       const amount = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
         .format(checkout.rentAmount / 100);
       summary.textContent = autopay
-        ? checkout.property + ' · ' + amount + ' monthly · Billing day ' + checkout.billingDay
+        ? checkout.property + ' · Up to ' + amount + ' monthly · Billing day ' + checkout.billingDay
+          + ' · ' + checkout.tenureMonths + ' months · ' + (methods[checkout.mandateChannel] || 'AutoPay')
         : amount;
       summary.hidden = false;
       if (!checkout.session) {
         if (autopay && checkout.status === 'ACTIVE') status.textContent = 'Your AutoPay mandate is active.';
+        else if (autopay && checkout.status === 'BANK_APPROVAL_PENDING')
+          status.textContent = 'Your bank is processing the authorization. Check back for an update.';
+        else if (autopay && checkout.status === 'CANCELLATION_PENDING')
+          status.textContent = 'Cancellation was requested. Your property manager can check the latest status.';
+        else if (autopay && ['CANCELLED', 'CUSTOMER_CANCELLED'].includes(checkout.status))
+          status.textContent = 'Your AutoPay mandate is canceled.';
         else if (checkout.status === 'PAID') status.textContent = 'Cashfree received your payment.';
+        else if (checkout.status === 'BALANCE_CHANGED') status.textContent = 'Your balance changed. Open the original rent reminder or ask your manager for a new checkout.';
         else if (['INITIALIZED', 'EXPIRED', 'TERMINATED', 'TERMINATION_REQUESTED'].includes(checkout.status))
           status.textContent = 'This link is closed. Ask your property manager for a new one.';
         else status.textContent = 'Status: ' + checkout.status.replaceAll('_', ' ').toLowerCase();

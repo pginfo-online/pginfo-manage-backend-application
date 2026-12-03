@@ -145,19 +145,25 @@ export class WhatsAppHttpAdapter implements WhatsAppAdapter {
         const subcode = body?.error?.error_subcode;
         const error = `WhatsApp provider rejected the message (HTTP ${response.status}${code ? `, code ${code}` : ''}${subcode ? `, subcode ${subcode}` : ''})`;
         this.logger.warn(error);
-        return { success: false, error };
+        return {
+          success: false,
+          error,
+          ...(response.status >= 500 ? { acceptanceUnknown: true } : {}),
+        };
       }
       const messageId = body?.messages?.[0]?.id;
       return messageId
         ? { success: true, messageId }
         : {
             success: false,
+            acceptanceUnknown: true,
             error: 'Meta did not return a WhatsApp message ID',
           };
     } catch {
       this.logger.warn('WhatsApp provider request failed or timed out');
       return {
         success: false,
+        acceptanceUnknown: true,
         error: 'WhatsApp provider request failed or timed out',
       };
     }

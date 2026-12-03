@@ -17,6 +17,7 @@ import {
   cashfreePaise,
   type CashfreeOrder,
 } from '../infrastructure/cashfree.adapter.js';
+import { readRentReminderToken } from '../domain/rent-reminder-link.js';
 import { MoneyService } from './money.service.js';
 import { RentSplitsService } from './rent-splits.service.js';
 
@@ -35,6 +36,7 @@ export class MoneyLinksService {
     org: string,
     user?: string,
     kind: 'link' | 'qr' = 'link',
+    reminderProperty?: string,
   ) {
     if (!this.gateway.isLinkConfigured())
       throw new ServiceUnavailableException(
@@ -57,8 +59,23 @@ export class MoneyLinksService {
         'Online collection requires outstanding dues for a single property',
       );
     const propertyId = properties[0]!;
+    if (reminderProperty && propertyId !== reminderProperty)
+      throw new NotFoundException('Rent reminder unavailable');
     const payment = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM residents WHERE id=${residentId}::uuid AND organization_id=${org}::uuid FOR UPDATE`;
+      if (
+        reminderProperty &&
+        !(await tx.resident.findFirst({
+          where: {
+            id: residentId,
+            organizationId: org,
+            propertyId: reminderProperty,
+            status: { in: ['ACTIVE', 'NOTICE_PERIOD'] },
+          },
+          select: { id: true },
+        }))
+      )
+        throw new NotFoundException('Rent reminder unavailable');
       const balance = await tx.billingRecord.aggregate({
         where: {
           residentId,
@@ -276,6 +293,32 @@ export class MoneyLinksService {
     };
   }
 
+  async openReminder(token: string) {
+    const scope = readRentReminderToken(token, this.config.get('JWT_SECRET'));
+    if (!scope)
+      throw new NotFoundException('Rent reminder expired or unavailable');
+    const { residentId, organizationId, propertyId } = scope;
+    const resident = await this.prisma.resident.findFirst({
+      where: {
+        id: residentId,
+        organizationId,
+        propertyId,
+        status: { in: ['ACTIVE', 'NOTICE_PERIOD'] },
+      },
+      select: { id: true },
+    });
+    if (!resident)
+      throw new NotFoundException('Rent reminder expired or unavailable');
+    const { paymentLink } = await this.create(
+      residentId,
+      organizationId,
+      undefined,
+      'link',
+      propertyId,
+    );
+    return { paymentLink };
+  }
+
   private sign(paymentId: string) {
     return createHmac('sha256', this.config.get('JWT_SECRET'))
       .update('pginfo:cashfree:checkout:' + paymentId)
@@ -305,6 +348,9 @@ export class MoneyLinksService {
         amount: true,
         cashfreeOrderId: true,
         paymentLinkExpiresAt: true,
+        residentId: true,
+        organizationId: true,
+        capturePropertyId: true,
         cashfreeSplit: true,
       },
     });
@@ -331,6 +377,23 @@ export class MoneyLinksService {
       payment.amount,
       payment.cashfreeSplit,
     );
+    if (order.order_status === 'ACTIVE') {
+      const balance = await this.prisma.billingRecord.aggregate({
+        where: {
+          residentId: payment.residentId,
+          organizationId: payment.organizationId,
+          propertyId: payment.capturePropertyId ?? undefined,
+          status: { in: ['ISSUED', 'DUE', 'PARTIALLY_PAID', 'OVERDUE'] },
+          amount: { gt: this.prisma.billingRecord.fields.paidAmount },
+        },
+        _sum: { amount: true, paidAmount: true },
+      });
+      if (
+        (balance._sum.amount ?? 0) - (balance._sum.paidAmount ?? 0) !==
+        payment.amount
+      )
+        return { ...result, status: 'BALANCE_CHANGED', session: null };
+    }
     return {
       ...result,
       status: order.order_status,

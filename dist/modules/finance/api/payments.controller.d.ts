@@ -1,3 +1,5 @@
+import { StreamableFile } from '@nestjs/common';
+import type { Response } from 'express';
 import { PaymentsService } from '../application/payments.service.js';
 import { type RecordPaymentDto, type QueryPaymentsDto } from './dto/payment.dto.js';
 export declare class PaymentsController {
@@ -19,6 +21,8 @@ export declare class PaymentsController {
             description: string | null;
             amountPaise: number;
             amountFormatted: string;
+            duePaise: number | null;
+            balancePaise: number | null;
         }[];
         resident: {
             id: string;
@@ -29,6 +33,7 @@ export declare class PaymentsController {
         issuedAt: Date;
     }>;
     findAll(query: QueryPaymentsDto, orgId: string): Promise<import("../../../common/pagination/index.js").PaginatedResponse<{
+        collectionProperty: string;
         amountRupees: number;
         amountFormatted: string;
         netAmountPaise: number;
@@ -46,6 +51,7 @@ export declare class PaymentsController {
             mobile: string;
             firstName: string;
             lastName: string | null;
+            propertyId: string;
         };
         id: string;
         status: import("@prisma/client").$Enums.PaymentStatus;
@@ -57,7 +63,6 @@ export declare class PaymentsController {
         version: number;
         residentId: string;
         amount: number;
-        idempotencyKey: string | null;
         collectionDate: Date;
         billingRecordId: string | null;
         reference: string | null;
@@ -78,10 +83,19 @@ export declare class PaymentsController {
         gatewayRefundedAmount: number;
         razorpayOrderId: string | null;
         razorpayPaymentId: string | null;
-        razorpaySignature: string | null;
         recordedBy: string | null;
     }>>;
+    getReceiptPdf(id: string, orgId: string, response: Response): Promise<StreamableFile>;
     getReceipt(id: string, orgId: string): Promise<{
+        recordedManually: boolean;
+        billing: {
+            timezone: string;
+            address: string;
+            manager: string | null;
+            phone: string | null;
+            unit: string | null;
+            fixedRentPaise: number | null;
+        };
         receiptNumber: string;
         paymentId: string;
         amountPaise: number;
@@ -97,6 +111,8 @@ export declare class PaymentsController {
             description: string | null;
             amountPaise: number;
             amountFormatted: string;
+            duePaise: number | null;
+            balancePaise: number | null;
         }[];
         resident: {
             id: string;

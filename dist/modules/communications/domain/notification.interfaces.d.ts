@@ -18,6 +18,7 @@ export interface SendWhatsAppOptions {
     urlButtonParameter?: string;
 }
 export interface NotificationResult {
+    acceptanceUnknown?: boolean;
     success: boolean;
     messageId?: string;
     error?: string;

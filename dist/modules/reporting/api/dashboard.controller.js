@@ -29,6 +29,9 @@ let DashboardController = class DashboardController {
     async getPropertyLabel(orgId, id) {
         return this.dashboardService.getPropertyLabel(orgId, id);
     }
+    getTodayCollection(orgId, query) {
+        return this.dashboardService.getTodayCollection(orgId, query.propertyId);
+    }
     async getMetrics(orgId, query) {
         return this.dashboardService.getMetrics(orgId, query.propertyId, query.month, query.year, query.fy === 'true');
     }
@@ -59,6 +62,15 @@ __decorate([
     __metadata("design:paramtypes", [String, String]),
     __metadata("design:returntype", Promise)
 ], DashboardController.prototype, "getPropertyLabel", null);
+__decorate([
+    Get('today-collection'),
+    ApiOperation({ summary: 'Get today’s confirmed net collections for Home' }),
+    __param(0, CurrentOrgId()),
+    __param(1, Query(new ZodValidationPipe(dashboardQuerySchema))),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:returntype", void 0)
+], DashboardController.prototype, "getTodayCollection", null);
 __decorate([
     Get('metrics'),
     ApiOperation({

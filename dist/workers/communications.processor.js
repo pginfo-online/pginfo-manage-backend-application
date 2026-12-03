@@ -15,7 +15,7 @@ import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { TenancyTemplatesService } from '../modules/communications/application/tenancy-templates.service.js';
 import { AnnouncementsService } from '../modules/communications/application/announcements.service.js';
-export const COMMUNICATIONS_QUEUE = 'communications-queue';
+import { COMMUNICATIONS_QUEUE, } from '../modules/communications/domain/communications-queue.js';
 let CommunicationsProcessor = CommunicationsProcessor_1 = class CommunicationsProcessor extends WorkerHost {
     announcementsService;
     tenancyTemplates;
@@ -33,6 +33,8 @@ let CommunicationsProcessor = CommunicationsProcessor_1 = class CommunicationsPr
     async process(job) {
         this.logger.log(`Processing background communication job: ${job.name} (ID: ${job.id})`);
         switch (job.name) {
+            case 'deployment-smoke-test':
+                return true;
             case 'send-tenancy-templates':
                 return this.tenancyTemplates.run();
             case 'send-announcement': {
@@ -44,7 +46,9 @@ let CommunicationsProcessor = CommunicationsProcessor_1 = class CommunicationsPr
                 return this.announcementsService.sendRentReminders({
                     propertyId: data.propertyId,
                     residentId: data.residentId,
+                    residentIds: data.residentIds,
                     channel: data.channel,
+                    kind: data.kind,
                 }, data.organizationId, data.userId);
             }
             default:

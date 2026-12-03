@@ -36,9 +36,11 @@ export const refreshTokenSchema = z.object({
 
 export type RefreshTokenDto = z.infer<typeof refreshTokenSchema>;
 
-const indianMobileSchema = z
+export const indianMobileSchema = z
   .string()
   .trim()
+  .max(32)
+  .regex(/^[+\d().\s-]+$/, 'Please enter a valid Indian mobile number')
   .transform((val) => {
     const digits = val.replace(/\D/g, '');
     if (digits.length === 12 && digits.startsWith('91')) return digits.slice(2);
@@ -58,7 +60,7 @@ export const loginSchema = z.union([
     password: loginPassword,
   }),
   z.object({
-    mobile: z.string().trim().regex(/^[+\d().\s-]+$/).pipe(indianMobileSchema),
+    mobile: indianMobileSchema,
     password: loginPassword,
   }),
 ]);

@@ -7,6 +7,11 @@ export declare class DashboardService {
     private readonly logger;
     private readonly metricsCache;
     constructor(prisma: PrismaService);
+    getTodayCollection(orgId: string, propertyId?: string): Promise<{
+        financial: {
+            todayCollectedPaise: number;
+        };
+    }>;
     getProperties(orgId: string, query: DashboardPropertiesQueryDto): Promise<{
         items: {
             id: string;
