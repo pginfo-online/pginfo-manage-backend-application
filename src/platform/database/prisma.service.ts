@@ -23,19 +23,15 @@ export class PrismaService
     if (rawUrl) {
       try {
         const parsed = new URL(rawUrl);
-        const isWorker =
-          process.env['IS_WORKER'] === 'true' ||
-          process.argv.some((arg) => arg.includes('worker'));
 
         // Clean any stray quote or non-digit chars from connection_limit
         const rawLimit = parsed.searchParams.get('connection_limit')?.replace(/[^0-9]/g, '');
         const existingLimit = rawLimit ? Number(rawLimit) : null;
 
-        // Bound connection limits safely to prevent exceeding Supabase Supavisor pool limits (15 in session mode)
-        if (isWorker) {
-          parsed.searchParams.set('connection_limit', '2');
-        } else if (!existingLimit || existingLimit > 5) {
-          parsed.searchParams.set('connection_limit', '4');
+        // Leave headroom for other clients sharing Supavisor's 15-session pool.
+        const maxConnections = 1;
+        if (!existingLimit || existingLimit > maxConnections) {
+          parsed.searchParams.set('connection_limit', String(maxConnections));
         } else {
           parsed.searchParams.set('connection_limit', String(existingLimit));
         }

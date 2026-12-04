@@ -101,7 +101,7 @@ let SmsOtpService = SmsOtpService_1 = class SmsOtpService {
             this.logger.error('SMS OTP gateway configuration is incomplete');
             throw new AppError('SMS_GATEWAY_NOT_CONFIGURED', 'SMS verification service is temporarily unavailable. Please try again later.', 503);
         }
-        const message = `<#> Dear User, aiBus login verification code is ${otp}. Valid for 5 minutes. Do not share.\n${appHash}`;
+        const message = `<#> Dear User, PGInfo login verification code is ${otp}. Valid for 5 minutes. Do not share.\n${appHash}`;
         url.searchParams.set('mobile', mobile);
         url.searchParams.set('pass', pass);
         url.searchParams.set('to', normalizedPhone);

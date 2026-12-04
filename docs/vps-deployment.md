@@ -232,7 +232,7 @@ Environment review:
 | Variables | Production requirement |
 | --- | --- |
 | `NODE_ENV`, `PORT`, `API_PREFIX`, `APP_NAME` | production, 3000 inside container, api/v1, pginfo |
-| `DATABASE_URL` | Existing session pooler credentials; sslmode=require; sslaccept=strict; trusted sslcert; connection_limit=5; pool_timeout=20; connect_timeout=10 |
+| `DATABASE_URL` | Existing session pooler credentials; sslmode=require; sslaccept=strict; trusted sslcert; connection_limit=1 per process; pool_timeout=20; connect_timeout=10 |
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`, `REDIS_TLS_ENABLED` | redis, 6379, newly generated password, false on dedicated bridge network |
 | `JWT_SECRET`, `JWT_REFRESH_SECRET` | Independent generated secrets; never local development values |
 | `JWT_ACCESS_EXPIRATION`, `JWT_REFRESH_EXPIRATION` | 15m and 7d; refresh implementation limitation described above |

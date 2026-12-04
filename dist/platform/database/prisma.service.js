@@ -18,15 +18,11 @@ let PrismaService = PrismaService_1 = class PrismaService extends PrismaClient {
         if (rawUrl) {
             try {
                 const parsed = new URL(rawUrl);
-                const isWorker = process.env['IS_WORKER'] === 'true' ||
-                    process.argv.some((arg) => arg.includes('worker'));
                 const rawLimit = parsed.searchParams.get('connection_limit')?.replace(/[^0-9]/g, '');
                 const existingLimit = rawLimit ? Number(rawLimit) : null;
-                if (isWorker) {
-                    parsed.searchParams.set('connection_limit', '2');
-                }
-                else if (!existingLimit || existingLimit > 5) {
-                    parsed.searchParams.set('connection_limit', '4');
+                const maxConnections = 1;
+                if (!existingLimit || existingLimit > maxConnections) {
+                    parsed.searchParams.set('connection_limit', String(maxConnections));
                 }
                 else {
                     parsed.searchParams.set('connection_limit', String(existingLimit));

@@ -141,7 +141,7 @@ export class SmsOtpService {
     }
 
     // Keep the approved DLT text and final Android SMS Retriever hash line.
-    const message = `<#> Dear User, aiBus login verification code is ${otp}. Valid for 5 minutes. Do not share.\n${appHash}`;
+    const message = `<#> Dear User, PGInfo login verification code is ${otp}. Valid for 5 minutes. Do not share.\n${appHash}`;
 
     url.searchParams.set('mobile', mobile);
     url.searchParams.set('pass', pass);
