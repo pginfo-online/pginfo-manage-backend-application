@@ -76,9 +76,10 @@ describe('Redis & production environment configuration', () => {
     });
   });
 
-  it('includes api.payindia.studio in default CORS origins', () => {
+  it('includes the production API and frontend domains in default CORS origins', () => {
     const parsed = envSchema.parse(baseEnv);
     expect(parsed.CORS_ORIGINS).toContain('https://api.payindia.studio');
+    expect(parsed.CORS_ORIGINS).toContain('https://www.pginfo.pro');
   });
 
   it('rejects placeholder or identical JWT secrets in production', () => {

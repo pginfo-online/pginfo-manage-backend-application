@@ -9,6 +9,7 @@ const defaultCorsOrigins = [
   'https://app.pginfo.business',
   'https://api.pginfo.business',
   'https://api.payindia.studio',
+  'https://www.pginfo.pro',
   'https://www.pginfo.in',
   'https://pginfo-manage-new-admin-application.vercel.app',
 ];
