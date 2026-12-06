@@ -266,19 +266,19 @@ export declare class AdminQueryService {
         updatedAt: Date;
         organizationId: string;
         description: string | null;
+        city: string;
+        amenities: string[];
+        pincode: string;
+        contactPhone: string | null;
+        totalFloors: number | null;
+        state: string;
+        country: string;
+        contactEmail: string | null;
         addressLine1: string;
         addressLine2: string | null;
-        city: string;
-        state: string;
-        pincode: string;
-        country: string;
         ownerName: string | null;
-        contactPhone: string | null;
-        contactEmail: string | null;
         timezone: string;
         rentDueDay: number;
-        amenities: string[];
-        totalFloors: number | null;
     }>>;
     property(id: string): Promise<{
         metrics: {
@@ -312,19 +312,19 @@ export declare class AdminQueryService {
         updatedAt: Date;
         organizationId: string;
         description: string | null;
+        city: string;
+        amenities: string[];
+        pincode: string;
+        contactPhone: string | null;
+        totalFloors: number | null;
+        state: string;
+        country: string;
+        contactEmail: string | null;
         addressLine1: string;
         addressLine2: string | null;
-        city: string;
-        state: string;
-        pincode: string;
-        country: string;
         ownerName: string | null;
-        contactPhone: string | null;
-        contactEmail: string | null;
         timezone: string;
         rentDueDay: number;
-        amenities: string[];
-        totalFloors: number | null;
     }>;
     rooms(query: AdminInventoryQueryDto): Promise<import("../../../common/pagination/index.js").PaginatedResponse<{
         property: {
@@ -346,15 +346,16 @@ export declare class AdminQueryService {
         updatedAt: Date;
         organizationId: string;
         description: string | null;
+        sharingType: import("@prisma/client").$Enums.SharingType;
+        gender: string;
         amenities: string[];
+        isVerified: boolean;
         propertyId: string;
         roomNumber: string;
         floor: string;
-        sharingType: import("@prisma/client").$Enums.SharingType;
         rentAmount: number;
         availableFrom: Date | null;
         unitType: string;
-        gender: string;
         remarks: string | null;
         lockInPeriod: string | null;
         dailyStayMinPaise: number | null;
@@ -363,7 +364,6 @@ export declare class AdminQueryService {
         isDisabledForRent: boolean;
         isPublished: boolean;
         images: string[];
-        isVerified: boolean;
     }>>;
     beds(query: AdminInventoryQueryDto): Promise<import("../../../common/pagination/index.js").PaginatedResponse<{
         room: {
@@ -423,8 +423,10 @@ export declare class AdminQueryService {
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
-        rentDueDay: number | null;
+        securityDeposit: number;
         propertyId: string;
+        monthlyRent: number;
+        rentDueDay: number | null;
         roomId: string | null;
         bedId: string | null;
         whatsappNumber: string | null;
@@ -441,10 +443,8 @@ export declare class AdminQueryService {
         tenantType: string;
         noticePeriodDays: number | null;
         agreementPeriodMonths: number | null;
-        monthlyRent: number;
         rentalFrequencyMonths: number;
         skipFirstRent: boolean;
-        securityDeposit: number;
         joiningDate: Date;
         moveInDate: Date | null;
         moveOutDate: Date | null;
@@ -510,10 +510,10 @@ export declare class AdminQueryService {
         createdBy: string;
         organizationId: string;
         description: string;
+        location: string | null;
         propertyId: string;
         roomId: string | null;
         categoryId: string;
-        location: string | null;
         urgency: import("@prisma/client").$Enums.ComplaintUrgency;
         assignedTo: string | null;
         resolution: string | null;
@@ -557,10 +557,10 @@ export declare class AdminQueryService {
         createdBy: string;
         organizationId: string;
         description: string;
+        location: string | null;
         propertyId: string;
         roomId: string | null;
         categoryId: string;
-        location: string | null;
         urgency: import("@prisma/client").$Enums.ComplaintUrgency;
         assignedTo: string | null;
         resolution: string | null;
@@ -581,10 +581,10 @@ export declare class AdminQueryService {
         updatedAt: Date;
         createdBy: string;
         organizationId: string;
+        title: string;
         propertyId: string | null;
         body: string;
         scope: import("@prisma/client").$Enums.AnnouncementScope;
-        title: string;
         scheduledAt: Date | null;
         sentAt: Date | null;
     }>>;
@@ -730,16 +730,16 @@ export declare class AdminQueryService {
             status: import("@prisma/client").$Enums.RentInvoiceStatus;
             createdAt: Date;
             organizationId: string;
-            amount: number;
-            billingMonth: number;
-            billingYear: number;
-            dueDate: Date;
-            failureReason: string | null;
             tenant: {
                 id: string;
                 firstName: string;
                 lastName: string | null;
             };
+            amount: number;
+            billingMonth: number;
+            billingYear: number;
+            dueDate: Date;
+            failureReason: string | null;
             razorpayPaymentId: string | null;
             invoiceNumber: string;
             platformFee: number;

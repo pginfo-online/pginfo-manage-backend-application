@@ -23,14 +23,14 @@ export declare const offsetPaginationSchema: z.ZodObject<{
     sortOrder: z.ZodDefault<z.ZodOptional<z.ZodEnum<["asc", "desc"]>>>;
 }, "strip", z.ZodTypeAny, {
     limit: number;
+    page: number;
     sortBy: string;
     sortOrder: "asc" | "desc";
-    page: number;
 }, {
     limit?: number | undefined;
+    page?: number | undefined;
     sortBy?: string | undefined;
     sortOrder?: "asc" | "desc" | undefined;
-    page?: number | undefined;
 }>;
 export type OffsetPaginationQuery = z.infer<typeof offsetPaginationSchema>;
 export interface PaginatedResponse<T> {

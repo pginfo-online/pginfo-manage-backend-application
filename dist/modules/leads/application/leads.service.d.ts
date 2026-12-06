@@ -14,10 +14,10 @@ export declare class LeadsService {
         updatedAt: Date;
         organizationId: string;
         propertyId: string;
+        source: string | null;
         notes: string | null;
         budget: number | null;
         sharingPreference: string | null;
-        source: string | null;
         visitScheduledAt: Date | null;
     }>;
     findAll(orgId: string, query: QueryLeadsDto): Promise<import("../../../common/pagination/index.js").PaginatedResponse<{
@@ -30,10 +30,10 @@ export declare class LeadsService {
         updatedAt: Date;
         organizationId: string;
         propertyId: string;
+        source: string | null;
         notes: string | null;
         budget: number | null;
         sharingPreference: string | null;
-        source: string | null;
         visitScheduledAt: Date | null;
     }>>;
     findById(id: string, orgId: string): Promise<{
@@ -52,10 +52,10 @@ export declare class LeadsService {
         updatedAt: Date;
         organizationId: string;
         propertyId: string;
+        source: string | null;
         notes: string | null;
         budget: number | null;
         sharingPreference: string | null;
-        source: string | null;
         visitScheduledAt: Date | null;
     }>;
     stats(orgId: string, propertyId?: string): Promise<{
@@ -75,10 +75,10 @@ export declare class LeadsService {
         updatedAt: Date;
         organizationId: string;
         propertyId: string;
+        source: string | null;
         notes: string | null;
         budget: number | null;
         sharingPreference: string | null;
-        source: string | null;
         visitScheduledAt: Date | null;
     }>;
     delete(id: string, orgId: string): Promise<{

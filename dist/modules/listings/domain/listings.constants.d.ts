@@ -1,0 +1,23 @@
+import { ObjectId } from 'mongodb';
+export declare const LISTING_CATEGORIES: readonly ["pg", "residential_rental", "commercial"];
+export type ListingCategory = (typeof LISTING_CATEGORIES)[number];
+export declare const PG_SUBTYPES: readonly ["PG", "Co-living", "Hostel", "Working Men PG", "Working Women PG", "Student Accommodation"];
+export declare const SHARE_TYPES: readonly ["single", "double", "triple", "four", "dormitory", "studio", "other"];
+export declare const GENDERS: readonly ["male", "female", "any"];
+export declare const SORT_MODES: readonly ["relevance", "price_asc", "price_desc", "newest", "distance"];
+export type ListingSortMode = (typeof SORT_MODES)[number];
+export declare const AMENITY_SYNONYM_GROUPS: Record<string, string[]>;
+export declare function normalizeAmenities(rawList: readonly string[]): string[];
+export declare function expandAmenityFilterValues(label: string): string[];
+export declare function parseObjectId(value: string, fieldName?: string): ObjectId;
+export declare function escapeRegex(value: string): string;
+export declare function slugify(value: string): string;
+export declare function normalizeIndianPhone(raw: string): string | null;
+export declare function cloudinaryThumbnailUrl(url: string, width?: number, height?: number): string;
+export declare function computeDataQualityScore(input: {
+    description?: string;
+    photosCount: number;
+    amenitiesCount: number;
+    hasCoordinates: boolean;
+    hasRoomOrSpecDetails: boolean;
+}): number;

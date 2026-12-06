@@ -80,8 +80,8 @@ export declare const queryBillingSchema: z.ZodObject<{
     type?: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "WATER" | "MAINTENANCE" | "LATE_FEE" | undefined;
     status?: "CANCELLED" | "ISSUED" | "DUE" | "PARTIALLY_PAID" | "PAID" | "OVERDUE" | "WAIVED" | undefined;
     year?: number | undefined;
-    month?: number | undefined;
     propertyId?: string | undefined;
+    month?: number | undefined;
     residentId?: string | undefined;
 }, {
     search?: string | undefined;
@@ -90,8 +90,8 @@ export declare const queryBillingSchema: z.ZodObject<{
     year?: number | undefined;
     limit?: number | undefined;
     page?: number | undefined;
-    month?: number | undefined;
     propertyId?: string | undefined;
+    month?: number | undefined;
     residentId?: string | undefined;
 }>;
 export type QueryBillingDto = z.infer<typeof queryBillingSchema>;
@@ -99,10 +99,10 @@ export declare const discountSchema: z.ZodObject<{
     amount: z.ZodNumber;
     reason: z.ZodString;
 }, "strip", z.ZodTypeAny, {
-    amount: number;
     reason: string;
+    amount: number;
 }, {
-    amount: number;
     reason: string;
+    amount: number;
 }>;
 export type DiscountDto = z.infer<typeof discountSchema>;

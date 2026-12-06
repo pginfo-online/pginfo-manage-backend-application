@@ -8,10 +8,6 @@ export declare class InvoicesService {
             id: string;
             name: string;
         };
-        unit: {
-            id: string;
-            roomNumber: string;
-        } | null;
         tenant: {
             id: string;
             email: string | null;
@@ -19,6 +15,10 @@ export declare class InvoicesService {
             firstName: string;
             lastName: string | null;
         };
+        unit: {
+            id: string;
+            roomNumber: string;
+        } | null;
         mandate: {
             landlordPayoutAccount: {
                 businessName: string;
@@ -63,16 +63,16 @@ export declare class InvoicesService {
             id: string;
             name: string;
         };
-        unit: {
-            id: string;
-            roomNumber: string;
-        } | null;
         tenant: {
             id: string;
             mobile: string;
             firstName: string;
             lastName: string | null;
         };
+        unit: {
+            id: string;
+            roomNumber: string;
+        } | null;
     } & {
         id: string;
         status: import("@prisma/client").$Enums.RentInvoiceStatus;

@@ -4,6 +4,8 @@ export declare const envSchema: z.ZodEffects<z.ZodObject<{
     PORT: z.ZodDefault<z.ZodNumber>;
     LISTEN_HOST: z.ZodDefault<z.ZodString>;
     TRUSTED_PROXY_IPS: z.ZodPipeline<z.ZodEffects<z.ZodDefault<z.ZodString>, string[], string | undefined>, z.ZodArray<z.ZodEffects<z.ZodString, string, string>, "many">>;
+    MONGODB_URI: z.ZodOptional<z.ZodString>;
+    GOOGLE_MAPS_API_KEY: z.ZodDefault<z.ZodOptional<z.ZodString>>;
     API_PREFIX: z.ZodDefault<z.ZodString>;
     APP_NAME: z.ZodDefault<z.ZodString>;
     LOG_LEVEL: z.ZodDefault<z.ZodEnum<["fatal", "error", "warn", "info", "debug", "trace"]>>;
@@ -73,6 +75,7 @@ export declare const envSchema: z.ZodEffects<z.ZodObject<{
     PORT: number;
     LISTEN_HOST: string;
     TRUSTED_PROXY_IPS: string[];
+    GOOGLE_MAPS_API_KEY: string;
     API_PREFIX: string;
     APP_NAME: string;
     LOG_LEVEL: "info" | "warn" | "error" | "fatal" | "debug" | "trace";
@@ -135,6 +138,7 @@ export declare const envSchema: z.ZodEffects<z.ZodObject<{
     OTP_LENGTH: 4;
     OTP_MAX_ATTEMPTS: number;
     SMS_SIMULATE: boolean;
+    MONGODB_URI?: string | undefined;
 }, {
     DATABASE_URL: string;
     JWT_SECRET: string;
@@ -143,6 +147,8 @@ export declare const envSchema: z.ZodEffects<z.ZodObject<{
     PORT?: number | undefined;
     LISTEN_HOST?: string | undefined;
     TRUSTED_PROXY_IPS?: string | undefined;
+    MONGODB_URI?: string | undefined;
+    GOOGLE_MAPS_API_KEY?: string | undefined;
     API_PREFIX?: string | undefined;
     APP_NAME?: string | undefined;
     LOG_LEVEL?: "info" | "warn" | "error" | "fatal" | "debug" | "trace" | undefined;
@@ -209,6 +215,7 @@ export declare const envSchema: z.ZodEffects<z.ZodObject<{
     PORT: number;
     LISTEN_HOST: string;
     TRUSTED_PROXY_IPS: string[];
+    GOOGLE_MAPS_API_KEY: string;
     API_PREFIX: string;
     APP_NAME: string;
     LOG_LEVEL: "info" | "warn" | "error" | "fatal" | "debug" | "trace";
@@ -271,6 +278,7 @@ export declare const envSchema: z.ZodEffects<z.ZodObject<{
     OTP_LENGTH: 4;
     OTP_MAX_ATTEMPTS: number;
     SMS_SIMULATE: boolean;
+    MONGODB_URI?: string | undefined;
 }, {
     DATABASE_URL: string;
     JWT_SECRET: string;
@@ -279,6 +287,8 @@ export declare const envSchema: z.ZodEffects<z.ZodObject<{
     PORT?: number | undefined;
     LISTEN_HOST?: string | undefined;
     TRUSTED_PROXY_IPS?: string | undefined;
+    MONGODB_URI?: string | undefined;
+    GOOGLE_MAPS_API_KEY?: string | undefined;
     API_PREFIX?: string | undefined;
     APP_NAME?: string | undefined;
     LOG_LEVEL?: "info" | "warn" | "error" | "fatal" | "debug" | "trace" | undefined;

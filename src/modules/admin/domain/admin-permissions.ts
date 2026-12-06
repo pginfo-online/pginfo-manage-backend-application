@@ -1,6 +1,7 @@
 import type { PlatformRole } from '@prisma/client';
 
 export const PLATFORM_PERMISSIONS = [
+  'listings.moderate',
   'dashboard.read',
   'users.read',
   'users.write',

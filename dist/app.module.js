@@ -15,6 +15,7 @@ import { AuthenticationModule } from './platform/authentication/index.js';
 import { AuthorizationModule } from './platform/authorization/index.js';
 import { HealthModule } from './platform/observability/index.js';
 import { StorageModule } from './platform/storage/index.js';
+import { ListingsModule } from './modules/listings/listings.module.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
 import { OrganizationsModule } from './modules/organizations/organizations.module.js';
 import { PropertyOperationsModule } from './modules/property-operations/property-operations.module.js';
@@ -61,6 +62,7 @@ AppModule = __decorate([
             AuthorizationModule,
             StorageModule,
             HealthModule,
+            ListingsModule,
             IdentityModule,
             OrganizationsModule,
             PropertyOperationsModule,

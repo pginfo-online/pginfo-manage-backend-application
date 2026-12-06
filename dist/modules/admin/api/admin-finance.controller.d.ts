@@ -122,16 +122,16 @@ export declare class AdminFinanceController {
             status: import("@prisma/client").$Enums.RentInvoiceStatus;
             createdAt: Date;
             organizationId: string;
-            amount: number;
-            billingMonth: number;
-            billingYear: number;
-            dueDate: Date;
-            failureReason: string | null;
             tenant: {
                 id: string;
                 firstName: string;
                 lastName: string | null;
             };
+            amount: number;
+            billingMonth: number;
+            billingYear: number;
+            dueDate: Date;
+            failureReason: string | null;
             razorpayPaymentId: string | null;
             invoiceNumber: string;
             platformFee: number;

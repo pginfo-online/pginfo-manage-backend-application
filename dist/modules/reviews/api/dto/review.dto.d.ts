@@ -117,42 +117,42 @@ export declare const submitResponseSchema: z.ZodObject<{
         staff: z.ZodOptional<z.ZodNumber>;
     }, "strip", z.ZodTypeAny, {
         staff?: number | undefined;
-        cleanliness?: number | undefined;
         food?: number | undefined;
+        cleanliness?: number | undefined;
         maintenance?: number | undefined;
     }, {
         staff?: number | undefined;
-        cleanliness?: number | undefined;
         food?: number | undefined;
+        cleanliness?: number | undefined;
         maintenance?: number | undefined;
     }>>;
     comments: z.ZodOptional<z.ZodString>;
 }, "strip", z.ZodTypeAny, {
+    score: number;
     surveyId: string;
     residentName: string;
-    score: number;
     propertyId?: string | undefined;
     roomNumber?: string | undefined;
     residentId?: string | undefined;
     comments?: string | undefined;
     categoryScores?: {
         staff?: number | undefined;
-        cleanliness?: number | undefined;
         food?: number | undefined;
+        cleanliness?: number | undefined;
         maintenance?: number | undefined;
     } | undefined;
 }, {
+    score: number;
     surveyId: string;
     residentName: string;
-    score: number;
     propertyId?: string | undefined;
     roomNumber?: string | undefined;
     residentId?: string | undefined;
     comments?: string | undefined;
     categoryScores?: {
         staff?: number | undefined;
-        cleanliness?: number | undefined;
         food?: number | undefined;
+        cleanliness?: number | undefined;
         maintenance?: number | undefined;
     } | undefined;
 }>;

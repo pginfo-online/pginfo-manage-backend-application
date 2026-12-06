@@ -17,15 +17,15 @@ export declare const createComplaintSchema: z.ZodObject<{
     propertyId: string;
     categoryId: string;
     urgency: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
-    roomId?: string | undefined;
     location?: string | undefined;
+    roomId?: string | undefined;
     assignedTo?: string | undefined;
 }, {
     description: string;
     propertyId: string;
     categoryId: string;
-    roomId?: string | undefined;
     location?: string | undefined;
+    roomId?: string | undefined;
     urgency?: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" | undefined;
     assignedTo?: string | undefined;
 }>;

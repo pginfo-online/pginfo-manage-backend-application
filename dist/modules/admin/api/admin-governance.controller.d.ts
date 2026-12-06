@@ -52,8 +52,8 @@ export declare class AdminGovernanceController {
         createdByUserId: string;
         organizationId: string | null;
         description: string | null;
-        idempotencyKey: string | null;
         title: string;
+        idempotencyKey: string | null;
         resolution: string | null;
         priority: import("@prisma/client").$Enums.AdminCasePriority;
         assignedToUserId: string | null;
@@ -72,8 +72,8 @@ export declare class AdminGovernanceController {
         createdByUserId: string;
         organizationId: string | null;
         description: string | null;
-        idempotencyKey: string | null;
         title: string;
+        idempotencyKey: string | null;
         resolution: string | null;
         priority: import("@prisma/client").$Enums.AdminCasePriority;
         assignedToUserId: string | null;
@@ -92,8 +92,8 @@ export declare class AdminGovernanceController {
         createdByUserId: string;
         organizationId: string | null;
         description: string | null;
-        idempotencyKey: string | null;
         title: string;
+        idempotencyKey: string | null;
         resolution: string | null;
         priority: import("@prisma/client").$Enums.AdminCasePriority;
         assignedToUserId: string | null;
@@ -116,8 +116,8 @@ export declare class AdminGovernanceController {
         updatedAt: Date;
         isPublic: boolean;
         description: string | null;
-        version: number;
         key: string;
+        version: number;
         updatedByUserId: string;
     }>>;
     upsertSetting(key: string, dto: UpsertPlatformSettingDto, actor: PlatformAdminContext, request: Request): Promise<{
@@ -127,8 +127,8 @@ export declare class AdminGovernanceController {
         updatedAt: Date;
         isPublic: boolean;
         description: string | null;
-        version: number;
         key: string;
+        version: number;
         updatedByUserId: string;
     }>;
 }

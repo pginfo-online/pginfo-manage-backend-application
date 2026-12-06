@@ -14,20 +14,20 @@ export declare const createLeadSchema: z.ZodObject<{
     mobile: string;
     propertyId: string;
     email?: string | undefined;
+    source?: string | undefined;
     notes?: string | undefined;
     budget?: number | undefined;
     sharingPreference?: string | undefined;
-    source?: string | undefined;
     visitScheduledAt?: Date | undefined;
 }, {
     name: string;
     mobile: string;
     propertyId: string;
     email?: string | undefined;
+    source?: string | undefined;
     notes?: string | undefined;
     budget?: number | undefined;
     sharingPreference?: string | undefined;
-    source?: string | undefined;
     visitScheduledAt?: string | undefined;
 }>;
 export type CreateLeadDto = z.infer<typeof createLeadSchema>;
@@ -53,20 +53,20 @@ export declare const updateLeadSchema: z.ZodObject<{
     name?: string | undefined;
     email?: string | undefined;
     mobile?: string | undefined;
+    source?: string | undefined;
     notes?: string | undefined;
     budget?: number | undefined;
     sharingPreference?: string | undefined;
-    source?: string | undefined;
     visitScheduledAt?: Date | undefined;
 }, {
     status?: "NEW" | "CONTACTED" | "VISITED" | "TOKEN_PAID" | "CONVERTED" | "LOST" | undefined;
     name?: string | undefined;
     email?: string | undefined;
     mobile?: string | undefined;
+    source?: string | undefined;
     notes?: string | undefined;
     budget?: number | undefined;
     sharingPreference?: string | undefined;
-    source?: string | undefined;
     visitScheduledAt?: string | undefined;
 }>;
 export type UpdateLeadDto = z.infer<typeof updateLeadSchema>;

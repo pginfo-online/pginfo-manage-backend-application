@@ -66,19 +66,19 @@ export declare class CashfreeAutopayService {
                 updatedAt: Date;
                 organizationId: string;
                 description: string | null;
+                city: string;
+                amenities: string[];
+                pincode: string;
+                contactPhone: string | null;
+                totalFloors: number | null;
+                state: string;
+                country: string;
+                contactEmail: string | null;
                 addressLine1: string;
                 addressLine2: string | null;
-                city: string;
-                state: string;
-                pincode: string;
-                country: string;
                 ownerName: string | null;
-                contactPhone: string | null;
-                contactEmail: string | null;
                 timezone: string;
                 rentDueDay: number;
-                amenities: string[];
-                totalFloors: number | null;
             };
             room: {
                 id: string;
@@ -87,15 +87,16 @@ export declare class CashfreeAutopayService {
                 updatedAt: Date;
                 organizationId: string;
                 description: string | null;
+                sharingType: import("@prisma/client").$Enums.SharingType;
+                gender: string;
                 amenities: string[];
+                isVerified: boolean;
                 propertyId: string;
                 roomNumber: string;
                 floor: string;
-                sharingType: import("@prisma/client").$Enums.SharingType;
                 rentAmount: number;
                 availableFrom: Date | null;
                 unitType: string;
-                gender: string;
                 remarks: string | null;
                 lockInPeriod: string | null;
                 dailyStayMinPaise: number | null;
@@ -104,7 +105,6 @@ export declare class CashfreeAutopayService {
                 isDisabledForRent: boolean;
                 isPublished: boolean;
                 images: string[];
-                isVerified: boolean;
             } | null;
         } & {
             id: string;
@@ -116,8 +116,10 @@ export declare class CashfreeAutopayService {
             createdAt: Date;
             updatedAt: Date;
             organizationId: string;
-            rentDueDay: number | null;
+            securityDeposit: number;
             propertyId: string;
+            monthlyRent: number;
+            rentDueDay: number | null;
             roomId: string | null;
             bedId: string | null;
             whatsappNumber: string | null;
@@ -134,10 +136,8 @@ export declare class CashfreeAutopayService {
             tenantType: string;
             noticePeriodDays: number | null;
             agreementPeriodMonths: number | null;
-            monthlyRent: number;
             rentalFrequencyMonths: number;
             skipFirstRent: boolean;
-            securityDeposit: number;
             joiningDate: Date;
             moveInDate: Date | null;
             moveOutDate: Date | null;

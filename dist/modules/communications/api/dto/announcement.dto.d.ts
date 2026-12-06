@@ -9,14 +9,14 @@ export declare const createAnnouncementSchema: z.ZodObject<{
     body: z.ZodString;
     scheduledAt: z.ZodEffects<z.ZodOptional<z.ZodString>, Date | undefined, string | undefined>;
 }, "strip", z.ZodTypeAny, {
+    title: string;
     body: string;
     scope: "ORGANIZATION" | "PROPERTY";
-    title: string;
     propertyId?: string | undefined;
     scheduledAt?: Date | undefined;
 }, {
-    body: string;
     title: string;
+    body: string;
     propertyId?: string | undefined;
     scope?: "ORGANIZATION" | "PROPERTY" | undefined;
     scheduledAt?: string | undefined;
@@ -51,8 +51,8 @@ export declare const queueRentReminderSchema: z.ZodObject<Omit<{
 }, "residentId"> & {
     requestId: z.ZodString;
 }, "strict", z.ZodTypeAny, {
-    channel: "WHATSAPP" | "EMAIL" | "BOTH";
     requestId: string;
+    channel: "WHATSAPP" | "EMAIL" | "BOTH";
     propertyId?: string | undefined;
     residentIds?: string[] | undefined;
     kind?: "rent" | "autopay" | undefined;

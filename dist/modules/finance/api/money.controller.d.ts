@@ -42,10 +42,10 @@ export declare class MoneyController {
         updatedAt: Date;
         organizationId: string;
         description: string;
+        category: string;
+        propertyType: import("@prisma/client").$Enums.PropertyType;
         version: number;
         amount: number;
-        propertyType: import("@prisma/client").$Enums.PropertyType;
-        category: string;
         billing: string;
     }>>;
     createPackage(org: string, user: string, dto: PackageInput): Promise<{
@@ -56,10 +56,10 @@ export declare class MoneyController {
         updatedAt: Date;
         organizationId: string;
         description: string;
+        category: string;
+        propertyType: import("@prisma/client").$Enums.PropertyType;
         version: number;
         amount: number;
-        propertyType: import("@prisma/client").$Enums.PropertyType;
-        category: string;
         billing: string;
     }>;
     updatePackage(id: string, org: string, user: string, dto: PackageInput): Promise<{
@@ -70,10 +70,10 @@ export declare class MoneyController {
         updatedAt: Date;
         organizationId: string;
         description: string;
+        category: string;
+        propertyType: import("@prisma/client").$Enums.PropertyType;
         version: number;
         amount: number;
-        propertyType: import("@prisma/client").$Enums.PropertyType;
-        category: string;
         billing: string;
     }>;
     dues(org: string, q: MoneyQuery): Promise<import("../../../common/pagination/index.js").PaginatedResponse<string | number | boolean | import("@prisma/client/runtime/library").JsonObject | import("@prisma/client/runtime/library").JsonArray | null>>;

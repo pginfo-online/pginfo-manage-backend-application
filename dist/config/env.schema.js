@@ -8,6 +8,7 @@ const defaultCorsOrigins = [
     'https://app.pginfo.business',
     'https://api.pginfo.business',
     'https://api.payindia.studio',
+    'https://www.pginfo.pro',
     'https://www.pginfo.in',
     'https://pginfo-manage-new-admin-application.vercel.app',
 ];
@@ -27,6 +28,8 @@ export const envSchema = z.object({
         .pipe(z.array(z
         .string()
         .refine((ip) => isIP(ip) !== 0, 'Expected a proxy IP address'))),
+    MONGODB_URI: z.string().min(1).optional(),
+    GOOGLE_MAPS_API_KEY: z.string().trim().optional().default(''),
     API_PREFIX: z.string().default('api/v1'),
     APP_NAME: z.string().default('pginfo'),
     LOG_LEVEL: z

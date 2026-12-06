@@ -288,8 +288,8 @@ export declare const adminPaymentsQuerySchema: z.ZodEffects<z.ZodObject<{
     status?: "CONFIRMED" | "PENDING" | "FAILED" | "REFUNDED" | "DISPUTED" | undefined;
     organizationId?: string | undefined;
     to?: Date | undefined;
-    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
     from?: Date | undefined;
+    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
 }, {
     search?: string | undefined;
     status?: "CONFIRMED" | "PENDING" | "FAILED" | "REFUNDED" | "DISPUTED" | undefined;
@@ -297,8 +297,8 @@ export declare const adminPaymentsQuerySchema: z.ZodEffects<z.ZodObject<{
     limit?: number | undefined;
     to?: Date | undefined;
     page?: number | undefined;
-    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
     from?: Date | undefined;
+    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
 }>, {
     limit: number;
     page: number;
@@ -306,8 +306,8 @@ export declare const adminPaymentsQuerySchema: z.ZodEffects<z.ZodObject<{
     status?: "CONFIRMED" | "PENDING" | "FAILED" | "REFUNDED" | "DISPUTED" | undefined;
     organizationId?: string | undefined;
     to?: Date | undefined;
-    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
     from?: Date | undefined;
+    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
 }, {
     search?: string | undefined;
     status?: "CONFIRMED" | "PENDING" | "FAILED" | "REFUNDED" | "DISPUTED" | undefined;
@@ -315,8 +315,8 @@ export declare const adminPaymentsQuerySchema: z.ZodEffects<z.ZodObject<{
     limit?: number | undefined;
     to?: Date | undefined;
     page?: number | undefined;
-    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
     from?: Date | undefined;
+    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
 }>;
 export type AdminPaymentsQueryDto = z.infer<typeof adminPaymentsQuerySchema>;
 export declare const applyDisputedCaptureSchema: z.ZodObject<{
@@ -509,15 +509,15 @@ export declare const createPlatformAdminSchema: z.ZodObject<{
         ANALYST: "ANALYST";
         AUDITOR: "AUDITOR";
     }>;
-    permissionOverrides: z.ZodDefault<z.ZodArray<z.ZodEnum<["dashboard.read", "users.read", "users.write", "organizations.read", "organizations.write", "properties.read", "properties.write", "inventory.read", "inventory.write", "residents.read", "bookings.read", "finance.read", "finance.review", "banks.read", "banks.review", "reports.read", "audit.read", "support.read", "support.write", "settings.read", "settings.write", "admins.manage"]>, "many">>;
+    permissionOverrides: z.ZodDefault<z.ZodArray<z.ZodEnum<["listings.moderate", "dashboard.read", "users.read", "users.write", "organizations.read", "organizations.write", "properties.read", "properties.write", "inventory.read", "inventory.write", "residents.read", "bookings.read", "finance.read", "finance.review", "banks.read", "banks.review", "reports.read", "audit.read", "support.read", "support.write", "settings.read", "settings.write", "admins.manage"]>, "many">>;
 }, "strip", z.ZodTypeAny, {
     role: "SUPER_ADMIN" | "OPERATIONS_ADMIN" | "FINANCE_ADMIN" | "SUPPORT_ADMIN" | "ANALYST" | "AUDITOR";
     email: string;
-    permissionOverrides: ("dashboard.read" | "users.read" | "users.write" | "organizations.read" | "organizations.write" | "properties.read" | "properties.write" | "inventory.read" | "inventory.write" | "residents.read" | "bookings.read" | "finance.read" | "finance.review" | "banks.read" | "banks.review" | "reports.read" | "audit.read" | "support.read" | "support.write" | "settings.read" | "settings.write" | "admins.manage")[];
+    permissionOverrides: ("listings.moderate" | "dashboard.read" | "users.read" | "users.write" | "organizations.read" | "organizations.write" | "properties.read" | "properties.write" | "inventory.read" | "inventory.write" | "residents.read" | "bookings.read" | "finance.read" | "finance.review" | "banks.read" | "banks.review" | "reports.read" | "audit.read" | "support.read" | "support.write" | "settings.read" | "settings.write" | "admins.manage")[];
 }, {
     role: "SUPER_ADMIN" | "OPERATIONS_ADMIN" | "FINANCE_ADMIN" | "SUPPORT_ADMIN" | "ANALYST" | "AUDITOR";
     email: string;
-    permissionOverrides?: ("dashboard.read" | "users.read" | "users.write" | "organizations.read" | "organizations.write" | "properties.read" | "properties.write" | "inventory.read" | "inventory.write" | "residents.read" | "bookings.read" | "finance.read" | "finance.review" | "banks.read" | "banks.review" | "reports.read" | "audit.read" | "support.read" | "support.write" | "settings.read" | "settings.write" | "admins.manage")[] | undefined;
+    permissionOverrides?: ("listings.moderate" | "dashboard.read" | "users.read" | "users.write" | "organizations.read" | "organizations.write" | "properties.read" | "properties.write" | "inventory.read" | "inventory.write" | "residents.read" | "bookings.read" | "finance.read" | "finance.review" | "banks.read" | "banks.review" | "reports.read" | "audit.read" | "support.read" | "support.write" | "settings.read" | "settings.write" | "admins.manage")[] | undefined;
 }>;
 export type CreatePlatformAdminDto = z.infer<typeof createPlatformAdminSchema>;
 export declare const updatePlatformAdminSchema: z.ZodEffects<z.ZodObject<{
@@ -534,28 +534,28 @@ export declare const updatePlatformAdminSchema: z.ZodEffects<z.ZodObject<{
         SUSPENDED: "SUSPENDED";
         REVOKED: "REVOKED";
     }>>;
-    permissionOverrides: z.ZodOptional<z.ZodArray<z.ZodEnum<["dashboard.read", "users.read", "users.write", "organizations.read", "organizations.write", "properties.read", "properties.write", "inventory.read", "inventory.write", "residents.read", "bookings.read", "finance.read", "finance.review", "banks.read", "banks.review", "reports.read", "audit.read", "support.read", "support.write", "settings.read", "settings.write", "admins.manage"]>, "many">>;
+    permissionOverrides: z.ZodOptional<z.ZodArray<z.ZodEnum<["listings.moderate", "dashboard.read", "users.read", "users.write", "organizations.read", "organizations.write", "properties.read", "properties.write", "inventory.read", "inventory.write", "residents.read", "bookings.read", "finance.read", "finance.review", "banks.read", "banks.review", "reports.read", "audit.read", "support.read", "support.write", "settings.read", "settings.write", "admins.manage"]>, "many">>;
     reason: z.ZodString;
 }, "strip", z.ZodTypeAny, {
     reason: string;
     status?: "ACTIVE" | "SUSPENDED" | "REVOKED" | undefined;
     role?: "SUPER_ADMIN" | "OPERATIONS_ADMIN" | "FINANCE_ADMIN" | "SUPPORT_ADMIN" | "ANALYST" | "AUDITOR" | undefined;
-    permissionOverrides?: ("dashboard.read" | "users.read" | "users.write" | "organizations.read" | "organizations.write" | "properties.read" | "properties.write" | "inventory.read" | "inventory.write" | "residents.read" | "bookings.read" | "finance.read" | "finance.review" | "banks.read" | "banks.review" | "reports.read" | "audit.read" | "support.read" | "support.write" | "settings.read" | "settings.write" | "admins.manage")[] | undefined;
+    permissionOverrides?: ("listings.moderate" | "dashboard.read" | "users.read" | "users.write" | "organizations.read" | "organizations.write" | "properties.read" | "properties.write" | "inventory.read" | "inventory.write" | "residents.read" | "bookings.read" | "finance.read" | "finance.review" | "banks.read" | "banks.review" | "reports.read" | "audit.read" | "support.read" | "support.write" | "settings.read" | "settings.write" | "admins.manage")[] | undefined;
 }, {
     reason: string;
     status?: "ACTIVE" | "SUSPENDED" | "REVOKED" | undefined;
     role?: "SUPER_ADMIN" | "OPERATIONS_ADMIN" | "FINANCE_ADMIN" | "SUPPORT_ADMIN" | "ANALYST" | "AUDITOR" | undefined;
-    permissionOverrides?: ("dashboard.read" | "users.read" | "users.write" | "organizations.read" | "organizations.write" | "properties.read" | "properties.write" | "inventory.read" | "inventory.write" | "residents.read" | "bookings.read" | "finance.read" | "finance.review" | "banks.read" | "banks.review" | "reports.read" | "audit.read" | "support.read" | "support.write" | "settings.read" | "settings.write" | "admins.manage")[] | undefined;
+    permissionOverrides?: ("listings.moderate" | "dashboard.read" | "users.read" | "users.write" | "organizations.read" | "organizations.write" | "properties.read" | "properties.write" | "inventory.read" | "inventory.write" | "residents.read" | "bookings.read" | "finance.read" | "finance.review" | "banks.read" | "banks.review" | "reports.read" | "audit.read" | "support.read" | "support.write" | "settings.read" | "settings.write" | "admins.manage")[] | undefined;
 }>, {
     reason: string;
     status?: "ACTIVE" | "SUSPENDED" | "REVOKED" | undefined;
     role?: "SUPER_ADMIN" | "OPERATIONS_ADMIN" | "FINANCE_ADMIN" | "SUPPORT_ADMIN" | "ANALYST" | "AUDITOR" | undefined;
-    permissionOverrides?: ("dashboard.read" | "users.read" | "users.write" | "organizations.read" | "organizations.write" | "properties.read" | "properties.write" | "inventory.read" | "inventory.write" | "residents.read" | "bookings.read" | "finance.read" | "finance.review" | "banks.read" | "banks.review" | "reports.read" | "audit.read" | "support.read" | "support.write" | "settings.read" | "settings.write" | "admins.manage")[] | undefined;
+    permissionOverrides?: ("listings.moderate" | "dashboard.read" | "users.read" | "users.write" | "organizations.read" | "organizations.write" | "properties.read" | "properties.write" | "inventory.read" | "inventory.write" | "residents.read" | "bookings.read" | "finance.read" | "finance.review" | "banks.read" | "banks.review" | "reports.read" | "audit.read" | "support.read" | "support.write" | "settings.read" | "settings.write" | "admins.manage")[] | undefined;
 }, {
     reason: string;
     status?: "ACTIVE" | "SUSPENDED" | "REVOKED" | undefined;
     role?: "SUPER_ADMIN" | "OPERATIONS_ADMIN" | "FINANCE_ADMIN" | "SUPPORT_ADMIN" | "ANALYST" | "AUDITOR" | undefined;
-    permissionOverrides?: ("dashboard.read" | "users.read" | "users.write" | "organizations.read" | "organizations.write" | "properties.read" | "properties.write" | "inventory.read" | "inventory.write" | "residents.read" | "bookings.read" | "finance.read" | "finance.review" | "banks.read" | "banks.review" | "reports.read" | "audit.read" | "support.read" | "support.write" | "settings.read" | "settings.write" | "admins.manage")[] | undefined;
+    permissionOverrides?: ("listings.moderate" | "dashboard.read" | "users.read" | "users.write" | "organizations.read" | "organizations.write" | "properties.read" | "properties.write" | "inventory.read" | "inventory.write" | "residents.read" | "bookings.read" | "finance.read" | "finance.review" | "banks.read" | "banks.review" | "reports.read" | "audit.read" | "support.read" | "support.write" | "settings.read" | "settings.write" | "admins.manage")[] | undefined;
 }>;
 export type UpdatePlatformAdminDto = z.infer<typeof updatePlatformAdminSchema>;
 export declare const updateUserStatusSchema: z.ZodObject<{

@@ -81,7 +81,7 @@ describe('SmsOtpService & mobile helpers', () => {
     });
     const params = new URL(calledUrl).searchParams;
     expect(params.get('to')).toBe('9876543210');
-    expect(params.get('senderid')).toBe('PGINF');
+    expect(params.get('senderid')).toBe('AIBUSC');
     expect(params.get('msg')).toBe(
       '<#> Dear User, PGInfo login verification code is 4829. Valid for 5 minutes. Do not share.\nAbCdEfGhIjK',
     );

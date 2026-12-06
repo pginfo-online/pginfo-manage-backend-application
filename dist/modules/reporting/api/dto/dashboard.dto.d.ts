@@ -6,23 +6,23 @@ export declare const dashboardQuerySchema: z.ZodEffects<z.ZodObject<{
     fy: z.ZodOptional<z.ZodEnum<["true"]>>;
 }, "strip", z.ZodTypeAny, {
     year?: number | undefined;
-    month?: number | undefined;
     propertyId?: string | undefined;
+    month?: number | undefined;
     fy?: "true" | undefined;
 }, {
     year?: number | undefined;
-    month?: number | undefined;
     propertyId?: string | undefined;
+    month?: number | undefined;
     fy?: "true" | undefined;
 }>, {
     year?: number | undefined;
-    month?: number | undefined;
     propertyId?: string | undefined;
+    month?: number | undefined;
     fy?: "true" | undefined;
 }, {
     year?: number | undefined;
-    month?: number | undefined;
     propertyId?: string | undefined;
+    month?: number | undefined;
     fy?: "true" | undefined;
 }>;
 export type DashboardQueryDto = z.infer<typeof dashboardQuerySchema>;

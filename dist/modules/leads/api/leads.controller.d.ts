@@ -13,10 +13,10 @@ export declare class LeadsController {
         updatedAt: Date;
         organizationId: string;
         propertyId: string;
+        source: string | null;
         notes: string | null;
         budget: number | null;
         sharingPreference: string | null;
-        source: string | null;
         visitScheduledAt: Date | null;
     }>;
     findAll(query: QueryLeadsDto, orgId: string): Promise<import("../../../common/pagination/index.js").PaginatedResponse<{
@@ -29,10 +29,10 @@ export declare class LeadsController {
         updatedAt: Date;
         organizationId: string;
         propertyId: string;
+        source: string | null;
         notes: string | null;
         budget: number | null;
         sharingPreference: string | null;
-        source: string | null;
         visitScheduledAt: Date | null;
     }>>;
     stats(query: LeadStatsQueryDto, orgId: string): Promise<{
@@ -58,10 +58,10 @@ export declare class LeadsController {
         updatedAt: Date;
         organizationId: string;
         propertyId: string;
+        source: string | null;
         notes: string | null;
         budget: number | null;
         sharingPreference: string | null;
-        source: string | null;
         visitScheduledAt: Date | null;
     }>;
     update(id: string, dto: UpdateLeadDto, orgId: string): Promise<{
@@ -74,10 +74,10 @@ export declare class LeadsController {
         updatedAt: Date;
         organizationId: string;
         propertyId: string;
+        source: string | null;
         notes: string | null;
         budget: number | null;
         sharingPreference: string | null;
-        source: string | null;
         visitScheduledAt: Date | null;
     }>;
     delete(id: string, orgId: string): Promise<{

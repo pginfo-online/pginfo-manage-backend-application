@@ -23,13 +23,13 @@ declare const refundSchema: z.ZodObject<{
     amount: z.ZodNumber;
     reason: z.ZodString;
 }, "strip", z.ZodTypeAny, {
+    reason: string;
     amount: number;
     idempotencyKey: string;
-    reason: string;
 }, {
+    reason: string;
     amount: number;
     idempotencyKey: string;
-    reason: string;
 }>;
 export declare class AdminCashfreeController {
     private readonly prisma;
@@ -135,15 +135,15 @@ export declare class AdminCashfreeController {
         };
         id: string;
         status: import("@prisma/client").$Enums.MandateStatus;
+        tenant: {
+            firstName: string;
+        };
         rentAmount: number;
         cashfreeSubscriptionId: string | null;
         billingDay: number;
         paidCount: number;
         failureReason: string | null;
         nextChargeDate: Date | null;
-        tenant: {
-            firstName: string;
-        };
     }>>;
     cancelMandate(id: string, actor: PlatformAdminContext): Promise<{
         status: import("@prisma/client").$Enums.MandateStatus;
@@ -152,8 +152,8 @@ export declare class AdminCashfreeController {
         id: string;
         status: string;
         createdAt: Date;
-        amount: number;
         reason: string | null;
+        amount: number;
         paymentId: string;
         ownerAmount: number | null;
         providerId: string | null;

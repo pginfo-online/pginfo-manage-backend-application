@@ -43,6 +43,8 @@ export const envSchema = z.object({
           .refine((ip) => isIP(ip) !== 0, 'Expected a proxy IP address'),
       ),
     ),
+  MONGODB_URI: z.string().min(1).optional(),
+  GOOGLE_MAPS_API_KEY: z.string().trim().optional().default(''),
   API_PREFIX: z.string().default('api/v1'),
   APP_NAME: z.string().default('pginfo'),
   LOG_LEVEL: z

@@ -76,8 +76,8 @@ export declare class StaffController {
         property: {
             id: string;
             name: string;
-            addressLine1: string;
             city: string;
+            addressLine1: string;
         };
         designation: {
             id: string;

@@ -13,6 +13,7 @@ import { HealthModule } from './platform/observability/index.js';
 import { StorageModule } from './platform/storage/index.js';
 
 // Business Modules
+import { ListingsModule } from './modules/listings/listings.module.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
 import { OrganizationsModule } from './modules/organizations/organizations.module.js';
 import { PropertyOperationsModule } from './modules/property-operations/property-operations.module.js';
@@ -69,6 +70,7 @@ import { validate, type EnvConfig } from './config/index.js';
     HealthModule,
 
     // ── Business Modules ─────────────────────────────────────
+    ListingsModule,
     IdentityModule,
     OrganizationsModule,
     PropertyOperationsModule,

@@ -33,18 +33,18 @@ export declare const createRoomSchema: z.ZodObject<{
     bedNames: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     bedRents: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodNumber>>;
 }, "strip", z.ZodTypeAny, {
+    sharingType: "SINGLE" | "DOUBLE" | "TRIPLE" | "FOUR_SHARING" | "FIVE_SHARING" | "SIX_SHARING" | "SEVEN_SHARING" | "EIGHT_SHARING" | "NINE_SHARING" | "TEN_SHARING";
+    gender: string;
     amenities: string[];
+    isVerified: boolean;
     roomNumber: string;
     floor: string;
-    sharingType: "SINGLE" | "DOUBLE" | "TRIPLE" | "FOUR_SHARING" | "FIVE_SHARING" | "SIX_SHARING" | "SEVEN_SHARING" | "EIGHT_SHARING" | "NINE_SHARING" | "TEN_SHARING";
     rentAmount: number;
     unitType: string;
-    gender: string;
     lockInPeriod: string;
     isDisabledForRent: boolean;
     isPublished: boolean;
     images: string[];
-    isVerified: boolean;
     description?: string | undefined;
     availableFrom?: Date | undefined;
     remarks?: string | undefined;
@@ -55,15 +55,16 @@ export declare const createRoomSchema: z.ZodObject<{
     bedNames?: string[] | undefined;
     bedRents?: Record<string, number> | undefined;
 }, {
-    roomNumber: string;
     sharingType: "SINGLE" | "DOUBLE" | "TRIPLE" | "FOUR_SHARING" | "FIVE_SHARING" | "SIX_SHARING" | "SEVEN_SHARING" | "EIGHT_SHARING" | "NINE_SHARING" | "TEN_SHARING";
+    roomNumber: string;
     rentAmount: number;
     description?: string | undefined;
+    gender?: string | undefined;
     amenities?: string[] | undefined;
+    isVerified?: boolean | undefined;
     floor?: string | undefined;
     availableFrom?: string | undefined;
     unitType?: string | undefined;
-    gender?: string | undefined;
     remarks?: string | undefined;
     lockInPeriod?: string | undefined;
     dailyStayMinPaise?: number | null | undefined;
@@ -72,7 +73,6 @@ export declare const createRoomSchema: z.ZodObject<{
     isDisabledForRent?: boolean | undefined;
     isPublished?: boolean | undefined;
     images?: string[] | undefined;
-    isVerified?: boolean | undefined;
     initialBedCount?: number | undefined;
     bedNames?: string[] | undefined;
     bedRents?: Record<string, number> | undefined;
@@ -118,14 +118,15 @@ export declare const updateRoomSchema: z.ZodObject<{
 }, "strip", z.ZodTypeAny, {
     status?: "ARCHIVED" | "UNDER_MAINTENANCE" | "AVAILABLE" | "OCCUPIED" | "PARTIALLY_OCCUPIED" | undefined;
     description?: string | undefined;
+    sharingType?: "SINGLE" | "DOUBLE" | "TRIPLE" | "FOUR_SHARING" | "FIVE_SHARING" | "SIX_SHARING" | "SEVEN_SHARING" | "EIGHT_SHARING" | "NINE_SHARING" | "TEN_SHARING" | undefined;
+    gender?: string | undefined;
     amenities?: string[] | undefined;
+    isVerified?: boolean | undefined;
     roomNumber?: string | undefined;
     floor?: string | undefined;
-    sharingType?: "SINGLE" | "DOUBLE" | "TRIPLE" | "FOUR_SHARING" | "FIVE_SHARING" | "SIX_SHARING" | "SEVEN_SHARING" | "EIGHT_SHARING" | "NINE_SHARING" | "TEN_SHARING" | undefined;
     rentAmount?: number | undefined;
     availableFrom?: Date | undefined;
     unitType?: string | undefined;
-    gender?: string | undefined;
     remarks?: string | null | undefined;
     lockInPeriod?: string | undefined;
     dailyStayMinPaise?: number | null | undefined;
@@ -134,18 +135,18 @@ export declare const updateRoomSchema: z.ZodObject<{
     isDisabledForRent?: boolean | undefined;
     isPublished?: boolean | undefined;
     images?: string[] | undefined;
-    isVerified?: boolean | undefined;
 }, {
     status?: "ARCHIVED" | "UNDER_MAINTENANCE" | "AVAILABLE" | "OCCUPIED" | "PARTIALLY_OCCUPIED" | undefined;
     description?: string | undefined;
+    sharingType?: "SINGLE" | "DOUBLE" | "TRIPLE" | "FOUR_SHARING" | "FIVE_SHARING" | "SIX_SHARING" | "SEVEN_SHARING" | "EIGHT_SHARING" | "NINE_SHARING" | "TEN_SHARING" | undefined;
+    gender?: string | undefined;
     amenities?: string[] | undefined;
+    isVerified?: boolean | undefined;
     roomNumber?: string | undefined;
     floor?: string | undefined;
-    sharingType?: "SINGLE" | "DOUBLE" | "TRIPLE" | "FOUR_SHARING" | "FIVE_SHARING" | "SIX_SHARING" | "SEVEN_SHARING" | "EIGHT_SHARING" | "NINE_SHARING" | "TEN_SHARING" | undefined;
     rentAmount?: number | undefined;
     availableFrom?: string | undefined;
     unitType?: string | undefined;
-    gender?: string | undefined;
     remarks?: string | null | undefined;
     lockInPeriod?: string | undefined;
     dailyStayMinPaise?: number | null | undefined;
@@ -154,7 +155,6 @@ export declare const updateRoomSchema: z.ZodObject<{
     isDisabledForRent?: boolean | undefined;
     isPublished?: boolean | undefined;
     images?: string[] | undefined;
-    isVerified?: boolean | undefined;
 }>;
 export type UpdateRoomDto = z.infer<typeof updateRoomSchema>;
 export declare const createBedSchema: z.ZodObject<{
@@ -260,11 +260,11 @@ export declare const queryRoomsSchema: z.ZodObject<{
     search?: string | undefined;
     status?: "ARCHIVED" | "UNDER_MAINTENANCE" | "AVAILABLE" | "OCCUPIED" | "PARTIALLY_OCCUPIED" | undefined;
     order?: "status" | "roomNumber" | "rentAmount" | undefined;
-    floor?: string | undefined;
     sharingType?: "SINGLE" | "DOUBLE" | "TRIPLE" | "FOUR_SHARING" | "FIVE_SHARING" | "SIX_SHARING" | "SEVEN_SHARING" | "EIGHT_SHARING" | "NINE_SHARING" | "TEN_SHARING" | undefined;
-    unitType?: string | undefined;
     gender?: "UNISEX" | "MALE" | "FEMALE" | undefined;
     inventory?: "true" | undefined;
+    floor?: string | undefined;
+    unitType?: string | undefined;
     renting?: "ACTIVE" | "DISABLED" | "UNPUBLISHED" | undefined;
     occupancy?: "OCCUPIED" | "EMPTY" | "PARTIAL" | "FULL" | undefined;
     verified?: "false" | undefined;
@@ -279,12 +279,12 @@ export declare const queryRoomsSchema: z.ZodObject<{
     status?: "ARCHIVED" | "UNDER_MAINTENANCE" | "AVAILABLE" | "OCCUPIED" | "PARTIALLY_OCCUPIED" | undefined;
     order?: "status" | "roomNumber" | "rentAmount" | undefined;
     limit?: number | undefined;
-    page?: number | undefined;
-    floor?: string | undefined;
     sharingType?: "SINGLE" | "DOUBLE" | "TRIPLE" | "FOUR_SHARING" | "FIVE_SHARING" | "SIX_SHARING" | "SEVEN_SHARING" | "EIGHT_SHARING" | "NINE_SHARING" | "TEN_SHARING" | undefined;
-    unitType?: string | undefined;
     gender?: "UNISEX" | "MALE" | "FEMALE" | undefined;
+    page?: number | undefined;
     inventory?: "true" | undefined;
+    floor?: string | undefined;
+    unitType?: string | undefined;
     renting?: "ACTIVE" | "DISABLED" | "UNPUBLISHED" | undefined;
     occupancy?: "OCCUPIED" | "EMPTY" | "PARTIAL" | "FULL" | undefined;
     verified?: "false" | undefined;

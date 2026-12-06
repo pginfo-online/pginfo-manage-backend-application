@@ -36,6 +36,12 @@ export declare class MandatesController {
             id: string;
             name: string;
         };
+        tenant: {
+            id: string;
+            mobile: string;
+            firstName: string;
+            lastName: string | null;
+        };
         unit: {
             id: string;
             roomNumber: string;
@@ -48,12 +54,6 @@ export declare class MandatesController {
             cashfreeChargeSentAt: Date | null;
             capturedAt: Date | null;
         }[];
-        tenant: {
-            id: string;
-            mobile: string;
-            firstName: string;
-            lastName: string | null;
-        };
     } & {
         id: string;
         status: import("@prisma/client").$Enums.MandateStatus;
@@ -105,6 +105,13 @@ export declare class MandatesController {
             razorpayAccountId: string;
             beneficiaryName: string;
         } | null;
+        tenant: {
+            id: string;
+            email: string | null;
+            mobile: string;
+            firstName: string;
+            lastName: string | null;
+        };
         unit: {
             id: string;
             roomNumber: string;
@@ -117,13 +124,6 @@ export declare class MandatesController {
             cashfreeChargeSentAt: Date | null;
             capturedAt: Date | null;
         }[];
-        tenant: {
-            id: string;
-            email: string | null;
-            mobile: string;
-            firstName: string;
-            lastName: string | null;
-        };
         invoices: {
             id: string;
             status: import("@prisma/client").$Enums.RentInvoiceStatus;
@@ -248,6 +248,13 @@ export declare class MandatesController {
             razorpayAccountId: string;
             beneficiaryName: string;
         } | null;
+        tenant: {
+            id: string;
+            email: string | null;
+            mobile: string;
+            firstName: string;
+            lastName: string | null;
+        };
         unit: {
             id: string;
             roomNumber: string;
@@ -260,13 +267,6 @@ export declare class MandatesController {
             cashfreeChargeSentAt: Date | null;
             capturedAt: Date | null;
         }[];
-        tenant: {
-            id: string;
-            email: string | null;
-            mobile: string;
-            firstName: string;
-            lastName: string | null;
-        };
         invoices: {
             id: string;
             status: import("@prisma/client").$Enums.RentInvoiceStatus;

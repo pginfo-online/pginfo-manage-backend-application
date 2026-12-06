@@ -23,19 +23,19 @@ export declare class AdminCommandService {
         updatedAt: Date;
         organizationId: string;
         description: string | null;
+        city: string;
+        amenities: string[];
+        pincode: string;
+        contactPhone: string | null;
+        totalFloors: number | null;
+        state: string;
+        country: string;
+        contactEmail: string | null;
         addressLine1: string;
         addressLine2: string | null;
-        city: string;
-        state: string;
-        pincode: string;
-        country: string;
         ownerName: string | null;
-        contactPhone: string | null;
-        contactEmail: string | null;
         timezone: string;
         rentDueDay: number;
-        amenities: string[];
-        totalFloors: number | null;
     }>;
     updateRoomStatus(id: string, dto: UpdateRoomStatusDto, actor: PlatformAdminContext, request?: AdminRequestMetadata): Promise<{
         id: string;
@@ -44,15 +44,16 @@ export declare class AdminCommandService {
         updatedAt: Date;
         organizationId: string;
         description: string | null;
+        sharingType: import("@prisma/client").$Enums.SharingType;
+        gender: string;
         amenities: string[];
+        isVerified: boolean;
         propertyId: string;
         roomNumber: string;
         floor: string;
-        sharingType: import("@prisma/client").$Enums.SharingType;
         rentAmount: number;
         availableFrom: Date | null;
         unitType: string;
-        gender: string;
         remarks: string | null;
         lockInPeriod: string | null;
         dailyStayMinPaise: number | null;
@@ -61,7 +62,6 @@ export declare class AdminCommandService {
         isDisabledForRent: boolean;
         isPublished: boolean;
         images: string[];
-        isVerified: boolean;
     }>;
     updateBedStatus(id: string, dto: UpdateBedStatusDto, actor: PlatformAdminContext, request?: AdminRequestMetadata): Promise<{
         id: string;

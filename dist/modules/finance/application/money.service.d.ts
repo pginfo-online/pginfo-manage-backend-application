@@ -24,10 +24,10 @@ export declare class MoneyService {
         updatedAt: Date;
         organizationId: string;
         description: string;
+        category: string;
+        propertyType: import("@prisma/client").$Enums.PropertyType;
         version: number;
         amount: number;
-        propertyType: import("@prisma/client").$Enums.PropertyType;
-        category: string;
         billing: string;
     }>>;
     savePackage(org: string, user: string, dto: PackageInput, id?: string): Promise<{
@@ -38,10 +38,10 @@ export declare class MoneyService {
         updatedAt: Date;
         organizationId: string;
         description: string;
+        category: string;
+        propertyType: import("@prisma/client").$Enums.PropertyType;
         version: number;
         amount: number;
-        propertyType: import("@prisma/client").$Enums.PropertyType;
-        category: string;
         billing: string;
     }>;
     private duesWhere;

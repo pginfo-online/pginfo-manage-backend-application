@@ -13,8 +13,10 @@ export declare class ResidentsController {
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
-        rentDueDay: number | null;
+        securityDeposit: number;
         propertyId: string;
+        monthlyRent: number;
+        rentDueDay: number | null;
         roomId: string | null;
         bedId: string | null;
         whatsappNumber: string | null;
@@ -31,10 +33,8 @@ export declare class ResidentsController {
         tenantType: string;
         noticePeriodDays: number | null;
         agreementPeriodMonths: number | null;
-        monthlyRent: number;
         rentalFrequencyMonths: number;
         skipFirstRent: boolean;
-        securityDeposit: number;
         joiningDate: Date;
         moveInDate: Date | null;
         moveOutDate: Date | null;
@@ -70,8 +70,10 @@ export declare class ResidentsController {
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
-        rentDueDay: number | null;
+        securityDeposit: number;
         propertyId: string;
+        monthlyRent: number;
+        rentDueDay: number | null;
         roomId: string | null;
         bedId: string | null;
         whatsappNumber: string | null;
@@ -88,10 +90,8 @@ export declare class ResidentsController {
         tenantType: string;
         noticePeriodDays: number | null;
         agreementPeriodMonths: number | null;
-        monthlyRent: number;
         rentalFrequencyMonths: number;
         skipFirstRent: boolean;
-        securityDeposit: number;
         joiningDate: Date;
         moveInDate: Date | null;
         moveOutDate: Date | null;
@@ -115,9 +115,9 @@ export declare class ResidentsController {
         };
         room: {
             id: string;
+            sharingType: import("@prisma/client").$Enums.SharingType;
             roomNumber: string;
             floor: string;
-            sharingType: import("@prisma/client").$Enums.SharingType;
         } | null;
         bed: {
             id: string;
@@ -127,12 +127,12 @@ export declare class ResidentsController {
             id: string;
             createdAt: Date;
             organizationId: string;
+            reason: string | null;
             propertyId: string;
+            monthlyRent: number;
             roomId: string;
             bedId: string | null;
-            monthlyRent: number;
             residentId: string;
-            reason: string | null;
             startDate: Date;
             endDate: Date | null;
         }[];
@@ -145,8 +145,10 @@ export declare class ResidentsController {
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
-        rentDueDay: number | null;
+        securityDeposit: number;
         propertyId: string;
+        monthlyRent: number;
+        rentDueDay: number | null;
         roomId: string | null;
         bedId: string | null;
         whatsappNumber: string | null;
@@ -163,10 +165,8 @@ export declare class ResidentsController {
         tenantType: string;
         noticePeriodDays: number | null;
         agreementPeriodMonths: number | null;
-        monthlyRent: number;
         rentalFrequencyMonths: number;
         skipFirstRent: boolean;
-        securityDeposit: number;
         joiningDate: Date;
         moveInDate: Date | null;
         moveOutDate: Date | null;
@@ -185,8 +185,10 @@ export declare class ResidentsController {
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
-        rentDueDay: number | null;
+        securityDeposit: number;
         propertyId: string;
+        monthlyRent: number;
+        rentDueDay: number | null;
         roomId: string | null;
         bedId: string | null;
         whatsappNumber: string | null;
@@ -203,10 +205,8 @@ export declare class ResidentsController {
         tenantType: string;
         noticePeriodDays: number | null;
         agreementPeriodMonths: number | null;
-        monthlyRent: number;
         rentalFrequencyMonths: number;
         skipFirstRent: boolean;
-        securityDeposit: number;
         joiningDate: Date;
         moveInDate: Date | null;
         moveOutDate: Date | null;
@@ -225,8 +225,10 @@ export declare class ResidentsController {
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
-        rentDueDay: number | null;
+        securityDeposit: number;
         propertyId: string;
+        monthlyRent: number;
+        rentDueDay: number | null;
         roomId: string | null;
         bedId: string | null;
         whatsappNumber: string | null;
@@ -243,10 +245,8 @@ export declare class ResidentsController {
         tenantType: string;
         noticePeriodDays: number | null;
         agreementPeriodMonths: number | null;
-        monthlyRent: number;
         rentalFrequencyMonths: number;
         skipFirstRent: boolean;
-        securityDeposit: number;
         joiningDate: Date;
         moveInDate: Date | null;
         moveOutDate: Date | null;
@@ -275,8 +275,10 @@ export declare class ResidentsController {
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
-        rentDueDay: number | null;
+        securityDeposit: number;
         propertyId: string;
+        monthlyRent: number;
+        rentDueDay: number | null;
         roomId: string | null;
         bedId: string | null;
         whatsappNumber: string | null;
@@ -293,10 +295,8 @@ export declare class ResidentsController {
         tenantType: string;
         noticePeriodDays: number | null;
         agreementPeriodMonths: number | null;
-        monthlyRent: number;
         rentalFrequencyMonths: number;
         skipFirstRent: boolean;
-        securityDeposit: number;
         joiningDate: Date;
         moveInDate: Date | null;
         moveOutDate: Date | null;

@@ -128,10 +128,10 @@ export declare const createResidentSchema: z.ZodObject<{
 }, "strip", z.ZodTypeAny, {
     mobile: string;
     firstName: string;
-    propertyId: string;
-    profession: "OTHER" | "STUDENT" | "WORKING_PROFESSIONAL" | "SELF_EMPLOYED";
-    monthlyRent: number;
     securityDeposit: number;
+    propertyId: string;
+    monthlyRent: number;
+    profession: "OTHER" | "STUDENT" | "WORKING_PROFESSIONAL" | "SELF_EMPLOYED";
     joiningDate: Date;
     email?: string | undefined;
     lastName?: string | undefined;
@@ -178,6 +178,7 @@ export declare const createResidentSchema: z.ZodObject<{
     joiningDate: string;
     email?: string | undefined;
     lastName?: string | undefined;
+    securityDeposit?: number | undefined;
     rentDueDay?: number | undefined;
     roomId?: string | undefined;
     bedId?: string | undefined;
@@ -196,7 +197,6 @@ export declare const createResidentSchema: z.ZodObject<{
     noticePeriodDays?: number | undefined;
     agreementPeriodMonths?: number | undefined;
     rentalFrequencyMonths?: 1 | 3 | 6 | 10 | 12 | 11 | undefined;
-    securityDeposit?: number | undefined;
     moveInDate?: string | undefined;
     expectedVacatingDate?: string | undefined;
     lockInEndDate?: string | undefined;
@@ -259,6 +259,7 @@ export declare const updateResidentSchema: z.ZodObject<{
     mobile?: string | undefined;
     firstName?: string | undefined;
     lastName?: string | undefined;
+    monthlyRent?: number | undefined;
     rentDueDay?: number | null | undefined;
     whatsappNumber?: string | null | undefined;
     alternatePhone?: string | undefined;
@@ -274,7 +275,6 @@ export declare const updateResidentSchema: z.ZodObject<{
     tenantType?: "STAFF" | "OTHER" | "STUDENT" | "PROFESSIONAL" | "BACHELOR" | "FAMILY" | "COUPLE" | undefined;
     noticePeriodDays?: number | undefined;
     agreementPeriodMonths?: number | undefined;
-    monthlyRent?: number | undefined;
     expectedVacatingDate?: Date | undefined;
     lockInEndDate?: Date | undefined;
     notes?: string | undefined;
@@ -284,6 +284,7 @@ export declare const updateResidentSchema: z.ZodObject<{
     mobile?: string | undefined;
     firstName?: string | undefined;
     lastName?: string | undefined;
+    monthlyRent?: number | undefined;
     rentDueDay?: number | null | undefined;
     whatsappNumber?: string | null | undefined;
     alternatePhone?: string | undefined;
@@ -299,7 +300,6 @@ export declare const updateResidentSchema: z.ZodObject<{
     tenantType?: "STAFF" | "OTHER" | "STUDENT" | "PROFESSIONAL" | "BACHELOR" | "FAMILY" | "COUPLE" | undefined;
     noticePeriodDays?: number | undefined;
     agreementPeriodMonths?: number | undefined;
-    monthlyRent?: number | undefined;
     expectedVacatingDate?: string | undefined;
     lockInEndDate?: string | undefined;
     notes?: string | undefined;
@@ -312,17 +312,17 @@ export declare const reallocateResidentSchema: z.ZodObject<{
     newRentAmount: z.ZodOptional<z.ZodNumber>;
     reason: z.ZodDefault<z.ZodString>;
 }, "strip", z.ZodTypeAny, {
-    roomId: string;
     reason: string;
+    roomId: string;
     propertyId?: string | undefined;
     bedId?: string | undefined;
     newRentAmount?: number | undefined;
 }, {
     roomId: string;
+    reason?: string | undefined;
     propertyId?: string | undefined;
     bedId?: string | undefined;
     newRentAmount?: number | undefined;
-    reason?: string | undefined;
 }>;
 export type ReallocateResidentDto = z.infer<typeof reallocateResidentSchema>;
 export declare const swapBedsSchema: z.ZodObject<{
@@ -371,12 +371,12 @@ export declare const queryResidentsSchema: z.ZodObject<{
     limit: z.ZodDefault<z.ZodNumber>;
 }, "strip", z.ZodTypeAny, {
     limit: number;
-    sortOrder: "asc" | "desc";
     page: number;
+    sortOrder: "asc" | "desc";
     search?: string | undefined;
     status?: "ACTIVE" | "ARCHIVED" | "PENDING_MOVE_IN" | "NOTICE_PERIOD" | "MOVED_OUT" | undefined;
-    sortBy?: "room" | "status" | "name" | "createdAt" | "rent" | "checkOutDate" | "dues" | undefined;
     propertyId?: string | undefined;
+    sortBy?: "room" | "status" | "name" | "createdAt" | "rent" | "checkOutDate" | "dues" | undefined;
     roomId?: string | undefined;
     kycStatus?: "PENDING" | "ALL" | "UPLOADED" | undefined;
     evictionStatus?: "ALL" | "ON_NOTICE" | "ACTIVE_STAY" | undefined;
@@ -386,10 +386,10 @@ export declare const queryResidentsSchema: z.ZodObject<{
     search?: string | undefined;
     status?: "ACTIVE" | "ARCHIVED" | "PENDING_MOVE_IN" | "NOTICE_PERIOD" | "MOVED_OUT" | undefined;
     limit?: number | undefined;
-    sortBy?: "room" | "status" | "name" | "createdAt" | "rent" | "checkOutDate" | "dues" | undefined;
-    sortOrder?: "asc" | "desc" | undefined;
     page?: number | undefined;
     propertyId?: string | undefined;
+    sortBy?: "room" | "status" | "name" | "createdAt" | "rent" | "checkOutDate" | "dues" | undefined;
+    sortOrder?: "asc" | "desc" | undefined;
     roomId?: string | undefined;
     kycStatus?: "PENDING" | "ALL" | "UPLOADED" | undefined;
     evictionStatus?: "ALL" | "ON_NOTICE" | "ACTIVE_STAY" | undefined;

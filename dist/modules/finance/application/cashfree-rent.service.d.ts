@@ -34,8 +34,8 @@ export declare class CashfreeRentService {
         id: string;
         status: string;
         createdAt: Date;
-        amount: number;
         reason: string | null;
+        amount: number;
         paymentId: string;
         ownerAmount: number | null;
         providerId: string | null;
