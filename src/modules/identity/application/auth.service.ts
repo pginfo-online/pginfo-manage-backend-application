@@ -492,8 +492,9 @@ export class AuthService {
   /**
    * Logs out the user by revoking the refresh token.
    */
-  async logout(rawToken: string, userId: string): Promise<void> {
-    await this.tokenService.revokeToken(rawToken);
+  async logout(rawToken: string): Promise<void> {
+    const userId = await this.tokenService.revokeToken(rawToken);
+    if (!userId) return;
 
     await this.prisma.auditLog.create({
       data: {

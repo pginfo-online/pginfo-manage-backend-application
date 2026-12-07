@@ -320,8 +320,10 @@ let AuthService = AuthService_1 = class AuthService {
         const { tokenPair } = await this.tokenService.rotateRefreshToken(rawToken, meta?.userAgent, meta?.ipAddress, meta?.organizationId);
         return { tokens: tokenPair };
     }
-    async logout(rawToken, userId) {
-        await this.tokenService.revokeToken(rawToken);
+    async logout(rawToken) {
+        const userId = await this.tokenService.revokeToken(rawToken);
+        if (!userId)
+            return;
         await this.prisma.auditLog.create({
             data: {
                 userId,

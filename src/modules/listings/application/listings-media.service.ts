@@ -48,7 +48,11 @@ export class ListingsMediaService {
     @Inject(STORAGE_SERVICE) private readonly storage: StorageService,
   ) {}
 
-  async uploadPhotos(userId: string, files: UploadedImageAsset[]) {
+  async uploadPhotos(
+    userId: string,
+    files: UploadedImageAsset[],
+    folderPrefix = 'pginfo/property-photos',
+  ) {
     if (!files || files.length === 0) {
       throw new BadRequestException('At least one photo file is required');
     }
@@ -76,7 +80,7 @@ export class ListingsMediaService {
           .replace(/[^a-zA-Z0-9_-]/g, '-')
           .slice(0, 60);
         const uploaded = await this.storage.upload(file.buffer, {
-          folder: `pginfo/property-photos/${userId}`,
+          folder: `${folderPrefix}/${userId}`,
           filename: safeName || undefined,
           contentType: file.mimetype,
           organizationId: userId,

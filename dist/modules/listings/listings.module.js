@@ -7,6 +7,8 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
+import { DiningAdminController } from './api/dining-admin.controller.js';
+import { BuffetsController } from './api/buffets.controller.js';
 import { Module } from '@nestjs/common';
 import { AuthenticationModule } from '../../platform/authentication/index.js';
 import { StorageModule } from '../../platform/storage/index.js';
@@ -37,6 +39,8 @@ ListingsModule = __decorate([
     Module({
         imports: [AuthenticationModule, StorageModule, IdentityModule],
         controllers: [
+            BuffetsController,
+            DiningAdminController,
             ListingsPublicController,
             ListingsAccountController,
             ListingsMediaController,

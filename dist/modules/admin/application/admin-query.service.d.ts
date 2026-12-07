@@ -267,13 +267,13 @@ export declare class AdminQueryService {
         organizationId: string;
         description: string | null;
         city: string;
+        contactPhone: string | null;
+        contactEmail: string | null;
         amenities: string[];
         pincode: string;
-        contactPhone: string | null;
         totalFloors: number | null;
         state: string;
         country: string;
-        contactEmail: string | null;
         addressLine1: string;
         addressLine2: string | null;
         ownerName: string | null;
@@ -313,13 +313,13 @@ export declare class AdminQueryService {
         organizationId: string;
         description: string | null;
         city: string;
+        contactPhone: string | null;
+        contactEmail: string | null;
         amenities: string[];
         pincode: string;
-        contactPhone: string | null;
         totalFloors: number | null;
         state: string;
         country: string;
-        contactEmail: string | null;
         addressLine1: string;
         addressLine2: string | null;
         ownerName: string | null;
@@ -346,10 +346,12 @@ export declare class AdminQueryService {
         updatedAt: Date;
         organizationId: string;
         description: string | null;
+        images: string[];
+        isPublished: boolean;
+        isVerified: boolean;
         sharingType: import("@prisma/client").$Enums.SharingType;
         gender: string;
         amenities: string[];
-        isVerified: boolean;
         propertyId: string;
         roomNumber: string;
         floor: string;
@@ -362,8 +364,6 @@ export declare class AdminQueryService {
         dailyStayMaxPaise: number | null;
         areaSqft: number | null;
         isDisabledForRent: boolean;
-        isPublished: boolean;
-        images: string[];
     }>>;
     beds(query: AdminInventoryQueryDto): Promise<import("../../../common/pagination/index.js").PaginatedResponse<{
         room: {

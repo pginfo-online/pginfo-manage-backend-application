@@ -30,16 +30,16 @@ export declare const sendRentReminderSchema: z.ZodObject<{
     kind: z.ZodOptional<z.ZodEnum<["rent", "autopay"]>>;
 }, "strip", z.ZodTypeAny, {
     channel: "WHATSAPP" | "EMAIL" | "BOTH";
+    kind?: "rent" | "autopay" | undefined;
     propertyId?: string | undefined;
     residentId?: string | undefined;
     residentIds?: string[] | undefined;
-    kind?: "rent" | "autopay" | undefined;
 }, {
+    kind?: "rent" | "autopay" | undefined;
     propertyId?: string | undefined;
     residentId?: string | undefined;
     residentIds?: string[] | undefined;
     channel?: "WHATSAPP" | "EMAIL" | "BOTH" | undefined;
-    kind?: "rent" | "autopay" | undefined;
 }>;
 export type SendRentReminderDto = z.infer<typeof sendRentReminderSchema>;
 export declare const queueRentReminderSchema: z.ZodObject<Omit<{
@@ -53,15 +53,15 @@ export declare const queueRentReminderSchema: z.ZodObject<Omit<{
 }, "strict", z.ZodTypeAny, {
     requestId: string;
     channel: "WHATSAPP" | "EMAIL" | "BOTH";
+    kind?: "rent" | "autopay" | undefined;
     propertyId?: string | undefined;
     residentIds?: string[] | undefined;
-    kind?: "rent" | "autopay" | undefined;
 }, {
     requestId: string;
+    kind?: "rent" | "autopay" | undefined;
     propertyId?: string | undefined;
     residentIds?: string[] | undefined;
     channel?: "WHATSAPP" | "EMAIL" | "BOTH" | undefined;
-    kind?: "rent" | "autopay" | undefined;
 }>;
 export declare const queryAnnouncementsSchema: z.ZodObject<{
     propertyId: z.ZodOptional<z.ZodString>;

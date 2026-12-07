@@ -41,12 +41,12 @@ let TokenService = TokenService_1 = class TokenService {
             expiresIn: this.config.get('JWT_ACCESS_EXPIRATION'),
         });
     }
-    async generateRefreshToken(userId, family = uuidv4(), userAgent, ipAddress) {
+    async generateRefreshToken(userId, family = uuidv4(), userAgent, ipAddress, db = this.prisma) {
         const rawToken = randomBytes(40).toString('hex');
         const tokenHash = this.hashToken(rawToken);
         const expiresAt = new Date();
         expiresAt.setDate(expiresAt.getDate() + 7);
-        const record = await this.prisma.refreshToken.create({
+        const record = await db.refreshToken.create({
             data: {
                 userId,
                 tokenHash,
@@ -97,13 +97,17 @@ let TokenService = TokenService_1 = class TokenService {
         if (organizationId && !primaryMembership) {
             throw new UnauthorizedError('The selected organization is no longer available');
         }
-        const nextToken = await this.generateRefreshToken(existingToken.userId, existingToken.family, userAgent, ipAddress);
-        await this.prisma.refreshToken.update({
-            where: { id: existingToken.id },
-            data: {
-                revokedAt: new Date(),
-                replacedBy: nextToken.recordId,
-            },
+        const nextToken = await this.prisma.$transaction(async (tx) => {
+            await tx.$executeRaw `SELECT pg_advisory_xact_lock(hashtextextended(${existingToken.family}, 0))`;
+            const claimed = await tx.refreshToken.updateMany({
+                where: { id: existingToken.id, revokedAt: null },
+                data: { revokedAt: new Date() },
+            });
+            if (!claimed.count)
+                throw new UnauthorizedError('Session changed. Please sign in again.');
+            const next = await this.generateRefreshToken(existingToken.userId, existingToken.family, userAgent, ipAddress, tx);
+            await tx.refreshToken.update({ where: { id: existingToken.id }, data: { replacedBy: next.recordId } });
+            return next;
         });
         const accessToken = await this.generateAccessToken({
             id: existingToken.user.id,
@@ -122,9 +126,16 @@ let TokenService = TokenService_1 = class TokenService {
     }
     async revokeToken(rawToken) {
         const tokenHash = this.hashToken(rawToken);
-        await this.prisma.refreshToken.updateMany({
-            where: { tokenHash, revokedAt: null },
-            data: { revokedAt: new Date() },
+        return this.prisma.$transaction(async (tx) => {
+            const token = await tx.refreshToken.findUnique({ where: { tokenHash }, select: { family: true, userId: true } });
+            if (!token)
+                return null;
+            await tx.$executeRaw `SELECT pg_advisory_xact_lock(hashtextextended(${token.family}, 0))`;
+            await tx.refreshToken.updateMany({
+                where: { userId: token.userId, family: token.family, revokedAt: null },
+                data: { revokedAt: new Date() },
+            });
+            return token.userId;
         });
     }
     async revokeAllUserTokens(userId) {

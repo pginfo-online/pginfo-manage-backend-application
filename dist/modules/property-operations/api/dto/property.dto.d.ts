@@ -37,8 +37,8 @@ export declare const createPropertySchema: z.ZodObject<{
     rentDueDay: number;
     description?: string | undefined;
     contactPhone?: string | undefined;
-    totalFloors?: number | undefined;
     contactEmail?: string | undefined;
+    totalFloors?: number | undefined;
     addressLine2?: string | undefined;
     ownerName?: string | undefined;
 }, {
@@ -49,11 +49,11 @@ export declare const createPropertySchema: z.ZodObject<{
     state: string;
     addressLine1: string;
     description?: string | undefined;
-    amenities?: string[] | undefined;
     contactPhone?: string | undefined;
+    contactEmail?: string | undefined;
+    amenities?: string[] | undefined;
     totalFloors?: number | undefined;
     country?: string | undefined;
-    contactEmail?: string | undefined;
     addressLine2?: string | undefined;
     ownerName?: string | undefined;
     timezone?: string | undefined;
@@ -98,13 +98,13 @@ export declare const updatePropertySchema: z.ZodObject<{
     name?: string | undefined;
     description?: string | undefined;
     city?: string | undefined;
+    contactPhone?: string | undefined;
+    contactEmail?: string | undefined;
     amenities?: string[] | undefined;
     pincode?: string | undefined;
-    contactPhone?: string | undefined;
     totalFloors?: number | undefined;
     state?: string | undefined;
     country?: string | undefined;
-    contactEmail?: string | undefined;
     addressLine1?: string | undefined;
     addressLine2?: string | undefined;
     ownerName?: string | undefined;
@@ -116,13 +116,13 @@ export declare const updatePropertySchema: z.ZodObject<{
     name?: string | undefined;
     description?: string | undefined;
     city?: string | undefined;
+    contactPhone?: string | undefined;
+    contactEmail?: string | undefined;
     amenities?: string[] | undefined;
     pincode?: string | undefined;
-    contactPhone?: string | undefined;
     totalFloors?: number | undefined;
     state?: string | undefined;
     country?: string | undefined;
-    contactEmail?: string | undefined;
     addressLine1?: string | undefined;
     addressLine2?: string | undefined;
     ownerName?: string | undefined;

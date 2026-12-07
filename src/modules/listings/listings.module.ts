@@ -1,3 +1,5 @@
+import { DiningAdminController } from './api/dining-admin.controller.js';
+import { BuffetsController } from './api/buffets.controller.js';
 import { Module, type OnModuleInit } from '@nestjs/common';
 import { AuthenticationModule } from '../../platform/authentication/index.js';
 import { StorageModule } from '../../platform/storage/index.js';
@@ -19,6 +21,8 @@ import { ListingsMongoService } from './infrastructure/listings-mongo.service.js
 @Module({
   imports: [AuthenticationModule, StorageModule, IdentityModule],
   controllers: [
+    BuffetsController,
+    DiningAdminController,
     ListingsPublicController,
     ListingsAccountController,
     ListingsMediaController,

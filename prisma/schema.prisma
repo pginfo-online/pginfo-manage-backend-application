@@ -42,7 +42,10 @@ model User {
   platformAdminsCreated   PlatformAdmin[]         @relation("PlatformAdminCreator")
   adminCasesCreated       AdminCase[]             @relation("AdminCaseCreator")
   adminCasesAssigned      AdminCase[]             @relation("AdminCaseAssignee")
-  platformSettingsUpdated PlatformSetting[]       @relation("PlatformSettingUpdater")
+  platformSettingsUpdated    PlatformSetting[]       @relation("PlatformSettingUpdater")
+  appReleasePoliciesUpdated  AppReleasePolicy[]      @relation("AppReleasePolicyUpdater")
+  appVersionsCreated         AppVersion[]            @relation("AppVersionCreator")
+  appVersionsUpdated         AppVersion[]            @relation("AppVersionUpdater")
 
   @@map("users")
 }
@@ -1555,4 +1558,71 @@ model CashfreeRentRefund {
 
   @@index([paymentId])
   @@map("cashfree_rent_refunds")
+}
+
+// ════════════════════════════════════════════════════════════════
+// Mobile App Version Control & Release Policies
+// ════════════════════════════════════════════════════════════════
+
+enum AppUpdateType {
+  OFF
+  REMIND_LATER
+  OPTIONAL
+  MANDATORY
+  UNDER_MAINTENANCE
+}
+
+model AppReleasePolicy {
+  id                  String        @id @default(uuid()) @db.Uuid
+  platform            String        @unique
+  updateType          AppUpdateType @default(OFF) @map("update_type")
+  latestVersion       String        @default("1.0.0") @map("latest_version")
+  minSupportedVersion String        @default("1.0.0") @map("min_supported_version")
+  latestBuild         Int           @default(1) @map("latest_build")
+  minSupportedBuild   Int           @default(1) @map("min_supported_build")
+  title               String        @default("Update Available")
+  message             String        @default("A new version of PgInfo is available.")
+  releaseNotes        Json          @default("[]") @map("release_notes")
+  storeUrl            String        @default("") @map("store_url")
+  remindIntervalHours Int           @default(24) @map("remind_interval_hours")
+  maintenanceEta      DateTime?     @map("maintenance_eta") @db.Timestamptz
+  isActive            Boolean       @default(true) @map("is_active")
+  revision            Int           @default(1)
+  updatedByUserId     String?       @map("updated_by_user_id") @db.Uuid
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  updatedBy User? @relation("AppReleasePolicyUpdater", fields: [updatedByUserId], references: [id], onDelete: SetNull)
+
+  @@map("app_release_policies")
+}
+
+model AppVersion {
+  id                  String        @id @default(uuid()) @db.Uuid
+  platform            String
+  version             String
+  build               Int
+  minSupportedVersion String        @default("1.0.0") @map("min_supported_version")
+  minSupportedBuild   Int           @default(1) @map("min_supported_build")
+  updateType          AppUpdateType @default(OPTIONAL) @map("update_type")
+  rolloutPercentage   Int           @default(100) @map("rollout_percentage")
+  isActive            Boolean       @default(true) @map("is_active")
+  isMaintenance       Boolean       @default(false) @map("is_maintenance")
+  title               String        @default("Update Available")
+  message             String        @default("A new version of PgInfo is available.")
+  releaseNotes        Json          @default("[]") @map("release_notes")
+  storeUrl            String        @default("") @map("store_url")
+  remindIntervalHours Int           @default(24) @map("remind_interval_hours")
+  maintenanceEta      DateTime?     @map("maintenance_eta") @db.Timestamptz
+  createdByUserId     String?       @map("created_by_user_id") @db.Uuid
+  updatedByUserId     String?       @map("updated_by_user_id") @db.Uuid
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  createdBy User? @relation("AppVersionCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  updatedBy User? @relation("AppVersionUpdater", fields: [updatedByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([platform, version, build])
+  @@index([platform, isActive, build(sort: Desc)])
+  @@map("app_versions")
 }

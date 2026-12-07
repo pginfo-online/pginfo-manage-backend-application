@@ -8,7 +8,7 @@ export interface UploadedImageAsset {
 export declare class ListingsMediaService {
     private readonly storage;
     constructor(storage: StorageService);
-    uploadPhotos(userId: string, files: UploadedImageAsset[]): Promise<{
+    uploadPhotos(userId: string, files: UploadedImageAsset[], folderPrefix?: string): Promise<{
         items: {
             url: string;
             thumbnailUrl: string;

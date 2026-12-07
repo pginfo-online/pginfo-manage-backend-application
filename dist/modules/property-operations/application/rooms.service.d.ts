@@ -25,10 +25,12 @@ export declare class RoomsService {
         updatedAt: Date;
         organizationId: string;
         description: string | null;
+        images: string[];
+        isPublished: boolean;
+        isVerified: boolean;
         sharingType: import("@prisma/client").$Enums.SharingType;
         gender: string;
         amenities: string[];
-        isVerified: boolean;
         propertyId: string;
         roomNumber: string;
         floor: string;
@@ -41,8 +43,6 @@ export declare class RoomsService {
         dailyStayMaxPaise: number | null;
         areaSqft: number | null;
         isDisabledForRent: boolean;
-        isPublished: boolean;
-        images: string[];
     }>;
     floors(propertyId: string, organizationId: string): Promise<string[]>;
     findAll(propertyId: string, orgId: string, query?: QueryRoomsDto): Promise<({
@@ -59,10 +59,12 @@ export declare class RoomsService {
         updatedAt: Date;
         organizationId: string;
         description: string | null;
+        images: string[];
+        isPublished: boolean;
+        isVerified: boolean;
         sharingType: import("@prisma/client").$Enums.SharingType;
         gender: string;
         amenities: string[];
-        isVerified: boolean;
         propertyId: string;
         roomNumber: string;
         floor: string;
@@ -75,8 +77,6 @@ export declare class RoomsService {
         dailyStayMaxPaise: number | null;
         areaSqft: number | null;
         isDisabledForRent: boolean;
-        isPublished: boolean;
-        images: string[];
     })[] | import("../../../common/pagination/index.js").PaginatedResponse<{
         beds: {
             id: string;
@@ -91,10 +91,12 @@ export declare class RoomsService {
         updatedAt: Date;
         organizationId: string;
         description: string | null;
+        images: string[];
+        isPublished: boolean;
+        isVerified: boolean;
         sharingType: import("@prisma/client").$Enums.SharingType;
         gender: string;
         amenities: string[];
-        isVerified: boolean;
         propertyId: string;
         roomNumber: string;
         floor: string;
@@ -107,8 +109,6 @@ export declare class RoomsService {
         dailyStayMaxPaise: number | null;
         areaSqft: number | null;
         isDisabledForRent: boolean;
-        isPublished: boolean;
-        images: string[];
     }>>;
     findById(id: string, orgId: string): Promise<{
         property: {
@@ -153,10 +153,12 @@ export declare class RoomsService {
         updatedAt: Date;
         organizationId: string;
         description: string | null;
+        images: string[];
+        isPublished: boolean;
+        isVerified: boolean;
         sharingType: import("@prisma/client").$Enums.SharingType;
         gender: string;
         amenities: string[];
-        isVerified: boolean;
         propertyId: string;
         roomNumber: string;
         floor: string;
@@ -169,8 +171,6 @@ export declare class RoomsService {
         dailyStayMaxPaise: number | null;
         areaSqft: number | null;
         isDisabledForRent: boolean;
-        isPublished: boolean;
-        images: string[];
     }>;
     update(id: string, dto: UpdateRoomDto, orgId: string, userId: string): Promise<{
         beds: {
@@ -186,10 +186,12 @@ export declare class RoomsService {
         updatedAt: Date;
         organizationId: string;
         description: string | null;
+        images: string[];
+        isPublished: boolean;
+        isVerified: boolean;
         sharingType: import("@prisma/client").$Enums.SharingType;
         gender: string;
         amenities: string[];
-        isVerified: boolean;
         propertyId: string;
         roomNumber: string;
         floor: string;
@@ -202,8 +204,6 @@ export declare class RoomsService {
         dailyStayMaxPaise: number | null;
         areaSqft: number | null;
         isDisabledForRent: boolean;
-        isPublished: boolean;
-        images: string[];
     }>;
     archive(id: string, orgId: string, userId: string): Promise<{
         success: boolean;
@@ -251,10 +251,12 @@ export declare class RoomsService {
         updatedAt: Date;
         organizationId: string;
         description: string | null;
+        images: string[];
+        isPublished: boolean;
+        isVerified: boolean;
         sharingType: import("@prisma/client").$Enums.SharingType;
         gender: string;
         amenities: string[];
-        isVerified: boolean;
         propertyId: string;
         roomNumber: string;
         floor: string;
@@ -267,8 +269,6 @@ export declare class RoomsService {
         dailyStayMaxPaise: number | null;
         areaSqft: number | null;
         isDisabledForRent: boolean;
-        isPublished: boolean;
-        images: string[];
     }>;
     togglePublish(id: string, orgId: string, userId: string): Promise<{
         beds: {
@@ -284,10 +284,12 @@ export declare class RoomsService {
         updatedAt: Date;
         organizationId: string;
         description: string | null;
+        images: string[];
+        isPublished: boolean;
+        isVerified: boolean;
         sharingType: import("@prisma/client").$Enums.SharingType;
         gender: string;
         amenities: string[];
-        isVerified: boolean;
         propertyId: string;
         roomNumber: string;
         floor: string;
@@ -300,8 +302,6 @@ export declare class RoomsService {
         dailyStayMaxPaise: number | null;
         areaSqft: number | null;
         isDisabledForRent: boolean;
-        isPublished: boolean;
-        images: string[];
     }>;
     getInventoryStats(propertyId: string, orgId: string): Promise<any>;
 }

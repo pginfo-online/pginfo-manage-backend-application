@@ -42,7 +42,7 @@ let ListingsMediaService = class ListingsMediaService {
     constructor(storage) {
         this.storage = storage;
     }
-    async uploadPhotos(userId, files) {
+    async uploadPhotos(userId, files, folderPrefix = 'pginfo/property-photos') {
         if (!files || files.length === 0) {
             throw new BadRequestException('At least one photo file is required');
         }
@@ -63,7 +63,7 @@ let ListingsMediaService = class ListingsMediaService {
                 .replace(/[^a-zA-Z0-9_-]/g, '-')
                 .slice(0, 60);
             const uploaded = await this.storage.upload(file.buffer, {
-                folder: `pginfo/property-photos/${userId}`,
+                folder: `${folderPrefix}/${userId}`,
                 filename: safeName || undefined,
                 contentType: file.mimetype,
                 organizationId: userId,

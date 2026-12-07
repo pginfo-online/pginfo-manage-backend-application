@@ -1,3 +1,8 @@
+import { AppReleasesService } from './application/app-releases.service.js';
+import {
+  AdminAppReleasesController,
+  MobileReleasesController,
+} from './api/app-releases.controller.js';
 import { AdminCashfreeController } from './api/admin-cashfree.controller.js';
 import { Module } from '@nestjs/common';
 import { FinanceModule } from '../finance/finance.module.js';
@@ -23,6 +28,8 @@ import { AdminGovernanceService } from './application/admin-governance.service.j
     AdminFinanceController,
     AdminCashfreeController,
     AdminGovernanceController,
+    AdminAppReleasesController,
+    MobileReleasesController,
   ],
   providers: [
     AdminCollectionsService,
@@ -32,6 +39,7 @@ import { AdminGovernanceService } from './application/admin-governance.service.j
     AdminQueryService,
     AdminCommandService,
     AdminGovernanceService,
+    AppReleasesService,
   ],
 })
 export class AdminModule {}

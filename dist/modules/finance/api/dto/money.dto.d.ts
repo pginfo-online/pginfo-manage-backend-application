@@ -22,14 +22,14 @@ export declare const packageSchema: z.ZodEffects<z.ZodObject<{
     name: string;
     isActive: boolean;
     description: string;
-    category: "Maintenance" | "Rent" | "Water" | "Food" | "Housekeeping" | "Laundry" | "Parking" | "Deposit" | "Electricity" | "Internet" | "Repair" | "Late Fine" | "Damage Fine" | "Key Charges" | "Common Areas" | "KYC" | "Agreement" | "Move-out Charges";
+    category: "Laundry" | "Parking" | "Housekeeping" | "Maintenance" | "Rent" | "Water" | "Food" | "Deposit" | "Electricity" | "Internet" | "Repair" | "Late Fine" | "Damage Fine" | "Key Charges" | "Common Areas" | "KYC" | "Agreement" | "Move-out Charges";
     propertyType: "PG" | "HOSTEL" | "CO_LIVING" | "FLAT" | "APARTMENT" | "RK" | "OTHER";
     amount: number;
     billing: "FIXED" | "VARIABLE";
     version?: number | undefined;
 }, {
     name: string;
-    category: "Maintenance" | "Rent" | "Water" | "Food" | "Housekeeping" | "Laundry" | "Parking" | "Deposit" | "Electricity" | "Internet" | "Repair" | "Late Fine" | "Damage Fine" | "Key Charges" | "Common Areas" | "KYC" | "Agreement" | "Move-out Charges";
+    category: "Laundry" | "Parking" | "Housekeeping" | "Maintenance" | "Rent" | "Water" | "Food" | "Deposit" | "Electricity" | "Internet" | "Repair" | "Late Fine" | "Damage Fine" | "Key Charges" | "Common Areas" | "KYC" | "Agreement" | "Move-out Charges";
     propertyType: "PG" | "HOSTEL" | "CO_LIVING" | "FLAT" | "APARTMENT" | "RK" | "OTHER";
     amount: number;
     billing: "FIXED" | "VARIABLE";
@@ -40,14 +40,14 @@ export declare const packageSchema: z.ZodEffects<z.ZodObject<{
     name: string;
     isActive: boolean;
     description: string;
-    category: "Maintenance" | "Rent" | "Water" | "Food" | "Housekeeping" | "Laundry" | "Parking" | "Deposit" | "Electricity" | "Internet" | "Repair" | "Late Fine" | "Damage Fine" | "Key Charges" | "Common Areas" | "KYC" | "Agreement" | "Move-out Charges";
+    category: "Laundry" | "Parking" | "Housekeeping" | "Maintenance" | "Rent" | "Water" | "Food" | "Deposit" | "Electricity" | "Internet" | "Repair" | "Late Fine" | "Damage Fine" | "Key Charges" | "Common Areas" | "KYC" | "Agreement" | "Move-out Charges";
     propertyType: "PG" | "HOSTEL" | "CO_LIVING" | "FLAT" | "APARTMENT" | "RK" | "OTHER";
     amount: number;
     billing: "FIXED" | "VARIABLE";
     version?: number | undefined;
 }, {
     name: string;
-    category: "Maintenance" | "Rent" | "Water" | "Food" | "Housekeeping" | "Laundry" | "Parking" | "Deposit" | "Electricity" | "Internet" | "Repair" | "Late Fine" | "Damage Fine" | "Key Charges" | "Common Areas" | "KYC" | "Agreement" | "Move-out Charges";
+    category: "Laundry" | "Parking" | "Housekeeping" | "Maintenance" | "Rent" | "Water" | "Food" | "Deposit" | "Electricity" | "Internet" | "Repair" | "Late Fine" | "Damage Fine" | "Key Charges" | "Common Areas" | "KYC" | "Agreement" | "Move-out Charges";
     propertyType: "PG" | "HOSTEL" | "CO_LIVING" | "FLAT" | "APARTMENT" | "RK" | "OTHER";
     amount: number;
     billing: "FIXED" | "VARIABLE";

@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../../platform/database/index.js';
@@ -20,7 +21,7 @@ export declare class TokenService {
         orgId: string | null;
         orgRole: string | null;
     }): Promise<string>;
-    generateRefreshToken(userId: string, family?: string, userAgent?: string, ipAddress?: string): Promise<{
+    generateRefreshToken(userId: string, family?: string, userAgent?: string, ipAddress?: string, db?: Pick<Prisma.TransactionClient, 'refreshToken'>): Promise<{
         rawToken: string;
         recordId: string;
         family: string;
@@ -29,6 +30,6 @@ export declare class TokenService {
         tokenPair: TokenPair;
         userId: string;
     }>;
-    revokeToken(rawToken: string): Promise<void>;
+    revokeToken(rawToken: string): Promise<string | null>;
     revokeAllUserTokens(userId: string): Promise<void>;
 }

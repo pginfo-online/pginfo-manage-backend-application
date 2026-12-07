@@ -33,18 +33,18 @@ export declare const createRoomSchema: z.ZodObject<{
     bedNames: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     bedRents: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodNumber>>;
 }, "strip", z.ZodTypeAny, {
+    images: string[];
+    isPublished: boolean;
+    isVerified: boolean;
     sharingType: "SINGLE" | "DOUBLE" | "TRIPLE" | "FOUR_SHARING" | "FIVE_SHARING" | "SIX_SHARING" | "SEVEN_SHARING" | "EIGHT_SHARING" | "NINE_SHARING" | "TEN_SHARING";
     gender: string;
     amenities: string[];
-    isVerified: boolean;
     roomNumber: string;
     floor: string;
     rentAmount: number;
     unitType: string;
     lockInPeriod: string;
     isDisabledForRent: boolean;
-    isPublished: boolean;
-    images: string[];
     description?: string | undefined;
     availableFrom?: Date | undefined;
     remarks?: string | undefined;
@@ -59,9 +59,11 @@ export declare const createRoomSchema: z.ZodObject<{
     roomNumber: string;
     rentAmount: number;
     description?: string | undefined;
+    images?: string[] | undefined;
+    isPublished?: boolean | undefined;
+    isVerified?: boolean | undefined;
     gender?: string | undefined;
     amenities?: string[] | undefined;
-    isVerified?: boolean | undefined;
     floor?: string | undefined;
     availableFrom?: string | undefined;
     unitType?: string | undefined;
@@ -71,8 +73,6 @@ export declare const createRoomSchema: z.ZodObject<{
     dailyStayMaxPaise?: number | null | undefined;
     areaSqft?: number | null | undefined;
     isDisabledForRent?: boolean | undefined;
-    isPublished?: boolean | undefined;
-    images?: string[] | undefined;
     initialBedCount?: number | undefined;
     bedNames?: string[] | undefined;
     bedRents?: Record<string, number> | undefined;
@@ -118,10 +118,12 @@ export declare const updateRoomSchema: z.ZodObject<{
 }, "strip", z.ZodTypeAny, {
     status?: "ARCHIVED" | "UNDER_MAINTENANCE" | "AVAILABLE" | "OCCUPIED" | "PARTIALLY_OCCUPIED" | undefined;
     description?: string | undefined;
+    images?: string[] | undefined;
+    isPublished?: boolean | undefined;
+    isVerified?: boolean | undefined;
     sharingType?: "SINGLE" | "DOUBLE" | "TRIPLE" | "FOUR_SHARING" | "FIVE_SHARING" | "SIX_SHARING" | "SEVEN_SHARING" | "EIGHT_SHARING" | "NINE_SHARING" | "TEN_SHARING" | undefined;
     gender?: string | undefined;
     amenities?: string[] | undefined;
-    isVerified?: boolean | undefined;
     roomNumber?: string | undefined;
     floor?: string | undefined;
     rentAmount?: number | undefined;
@@ -133,15 +135,15 @@ export declare const updateRoomSchema: z.ZodObject<{
     dailyStayMaxPaise?: number | null | undefined;
     areaSqft?: number | null | undefined;
     isDisabledForRent?: boolean | undefined;
-    isPublished?: boolean | undefined;
-    images?: string[] | undefined;
 }, {
     status?: "ARCHIVED" | "UNDER_MAINTENANCE" | "AVAILABLE" | "OCCUPIED" | "PARTIALLY_OCCUPIED" | undefined;
     description?: string | undefined;
+    images?: string[] | undefined;
+    isPublished?: boolean | undefined;
+    isVerified?: boolean | undefined;
     sharingType?: "SINGLE" | "DOUBLE" | "TRIPLE" | "FOUR_SHARING" | "FIVE_SHARING" | "SIX_SHARING" | "SEVEN_SHARING" | "EIGHT_SHARING" | "NINE_SHARING" | "TEN_SHARING" | undefined;
     gender?: string | undefined;
     amenities?: string[] | undefined;
-    isVerified?: boolean | undefined;
     roomNumber?: string | undefined;
     floor?: string | undefined;
     rentAmount?: number | undefined;
@@ -153,8 +155,6 @@ export declare const updateRoomSchema: z.ZodObject<{
     dailyStayMaxPaise?: number | null | undefined;
     areaSqft?: number | null | undefined;
     isDisabledForRent?: boolean | undefined;
-    isPublished?: boolean | undefined;
-    images?: string[] | undefined;
 }>;
 export type UpdateRoomDto = z.infer<typeof updateRoomSchema>;
 export declare const createBedSchema: z.ZodObject<{

@@ -44,7 +44,7 @@ export declare class AuthService {
     }): Promise<{
         tokens: TokenPair;
     }>;
-    logout(rawToken: string, userId: string): Promise<void>;
+    logout(rawToken: string): Promise<void>;
     getMe(userId: string): Promise<{
         id: string;
         email: string | null;

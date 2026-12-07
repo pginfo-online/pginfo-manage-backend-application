@@ -38,7 +38,6 @@ import { ZodValidationPipe } from '../../../common/validation/index.js';
 import {
   JwtAuthGuard,
   CurrentUser,
-  CurrentUserId,
 } from '../../../platform/authentication/index.js';
 import type { AuthenticatedUser } from '../../../common/types/index.js';
 
@@ -169,15 +168,11 @@ export class AuthController {
 
   @Post('logout')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth('JWT')
-  @ApiOperation({ summary: 'Revoke refresh token and log out' })
-  @ApiResponse({ status: 200, description: 'Logged out successfully' })
-  async logout(
-    @Body(new ZodValidationPipe(refreshTokenSchema)) dto: RefreshTokenDto,
-    @CurrentUserId() userId: string,
-  ) {
-    await this.authService.logout(dto.refreshToken, userId);
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  @ApiOperation({ summary: 'Revoke the session identified by its refresh token' })
+  async logout(@Body(new ZodValidationPipe(refreshTokenSchema)) dto: RefreshTokenDto) {
+    await this.authService.logout(dto.refreshToken);
     return { success: true, message: 'Logged out successfully' };
   }
 

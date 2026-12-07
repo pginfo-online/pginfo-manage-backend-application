@@ -17,7 +17,7 @@ import { AuthService } from '../application/auth.service.js';
 import { OtpService } from '../application/otp.service.js';
 import { registerSchema, loginSchema, refreshTokenSchema, sendOtpSchema, resendOtpSchema, otpLoginSchema, otpRegisterSchema, } from './dto/auth.dto.js';
 import { ZodValidationPipe } from '../../../common/validation/index.js';
-import { JwtAuthGuard, CurrentUser, CurrentUserId, } from '../../../platform/authentication/index.js';
+import { JwtAuthGuard, CurrentUser, } from '../../../platform/authentication/index.js';
 let AuthController = class AuthController {
     authService;
     otpService;
@@ -68,8 +68,8 @@ let AuthController = class AuthController {
             organizationId: dto.organizationId,
         });
     }
-    async logout(dto, userId) {
-        await this.authService.logout(dto.refreshToken, userId);
+    async logout(dto) {
+        await this.authService.logout(dto.refreshToken);
         return { success: true, message: 'Logged out successfully' };
     }
     async getMe(user) {
@@ -174,14 +174,12 @@ __decorate([
 __decorate([
     Post('logout'),
     HttpCode(HttpStatus.OK),
-    UseGuards(JwtAuthGuard),
-    ApiBearerAuth('JWT'),
-    ApiOperation({ summary: 'Revoke refresh token and log out' }),
-    ApiResponse({ status: 200, description: 'Logged out successfully' }),
+    UseGuards(ThrottlerGuard),
+    Throttle({ default: { limit: 30, ttl: 60000 } }),
+    ApiOperation({ summary: 'Revoke the session identified by its refresh token' }),
     __param(0, Body(new ZodValidationPipe(refreshTokenSchema))),
-    __param(1, CurrentUserId()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", Promise)
 ], AuthController.prototype, "logout", null);
 __decorate([

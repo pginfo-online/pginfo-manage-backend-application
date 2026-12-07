@@ -16,7 +16,7 @@ export declare class AuthController {
     refresh(dto: RefreshTokenDto, req: Request): Promise<{
         tokens: import("../application/token.service.js").TokenPair;
     }>;
-    logout(dto: RefreshTokenDto, userId: string): Promise<{
+    logout(dto: RefreshTokenDto): Promise<{
         success: boolean;
         message: string;
     }>;
