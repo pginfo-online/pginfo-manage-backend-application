@@ -855,12 +855,14 @@ export class RazorpayWebhookService {
         to: tenantPhone,
         message: alertMessage,
         templateName: 'rent_autopay_failed_fallback',
-        templateParams: {
-          tenant_name: mandate.tenant.firstName,
-          property_name: mandate.property.name,
-          amount: Monetary.formatINR(mandate.rentAmount),
-          payment_link: fallbackPaymentUrl ?? 'Contact your property manager',
-        },
+        templateLanguage: 'en',
+        bodyParameters: [
+          mandate.tenant.firstName,
+          Monetary.formatINR(mandate.rentAmount),
+          mandate.property.name,
+          failureReason,
+          fallbackPaymentUrl ?? 'Contact your property manager',
+        ],
       });
     } catch (err) {
       this.logger.warn(

@@ -77,6 +77,10 @@ export declare class RoomsService {
         dailyStayMaxPaise: number | null;
         areaSqft: number | null;
         isDisabledForRent: boolean;
+    } & {
+        beds: {
+            bedNumber: string;
+        }[];
     })[] | import("../../../common/pagination/index.js").PaginatedResponse<{
         beds: {
             id: string;
@@ -109,6 +113,10 @@ export declare class RoomsService {
         dailyStayMaxPaise: number | null;
         areaSqft: number | null;
         isDisabledForRent: boolean;
+    } & {
+        beds: {
+            bedNumber: string;
+        }[];
     }>>;
     findById(id: string, orgId: string): Promise<{
         property: {

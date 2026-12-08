@@ -147,11 +147,15 @@ let RentNotificationsService = class RentNotificationsService {
             return;
         const resident = payment.resident;
         const values = typeof input.values === 'function' ? await input.values() : input.values;
-        const parameters = [
-            resident.firstName,
-            resident.property.name,
-            ...values,
-        ].map(rentTemplateText);
+        const parameters = (input.templateName === 'rent_autopay_failed_fallback'
+            ? [
+                resident.firstName,
+                values[0] ?? 'Rent Due',
+                resident.property.name,
+                values[1] ?? 'Autopay debit declined',
+                values[2] ?? 'Contact your property manager',
+            ]
+            : [resident.firstName, resident.property.name, ...values]).map((value) => rentTemplateText(value) || '-');
         const result = await this.whatsapp.send({
             to: resident.whatsappNumber || resident.mobile,
             templateName: input.templateName,

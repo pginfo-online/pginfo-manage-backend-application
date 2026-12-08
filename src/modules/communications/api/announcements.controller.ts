@@ -15,6 +15,7 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  Logger,
   ParseUUIDPipe,
   NotFoundException,
   ConflictException,
@@ -52,11 +53,77 @@ import {
 @UseGuards(JwtAuthGuard, RequireOrgGuard, OrgRolesGuard)
 @ApiBearerAuth('JWT')
 export class AnnouncementsController {
+  private readonly logger = new Logger(AnnouncementsController.name);
+  private readonly localBatches = new Map<
+    string,
+    {
+      data: SendRentRemindersJobData;
+      state: 'active' | 'completed' | 'failed';
+      result?: unknown;
+      error?: string;
+    }
+  >();
+
   constructor(
     private readonly announcementsService: AnnouncementsService,
     @InjectQueue(COMMUNICATIONS_QUEUE)
     private readonly queue: Queue<SendRentRemindersJobData>,
   ) {}
+
+  private async hasActiveBullWorker(): Promise<boolean> {
+    try {
+      const workers = await Promise.race([
+        this.queue.getWorkers(),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('Redis timeout')), 1500),
+        ),
+      ]);
+      return Array.isArray(workers) && workers.length > 0;
+    } catch {
+      return false;
+    }
+  }
+
+  private trackLocalBatch(
+    jobId: string,
+    data: SendRentRemindersJobData,
+  ): { requestId?: string } {
+    if (this.localBatches.size >= 500) {
+      const oldestKey = this.localBatches.keys().next().value;
+      if (oldestKey) this.localBatches.delete(oldestKey);
+    }
+    const entry: {
+      data: SendRentRemindersJobData;
+      state: 'active' | 'completed' | 'failed';
+      result?: unknown;
+      error?: string;
+    } = { data, state: 'active' };
+    this.localBatches.set(jobId, entry);
+
+    void this.announcementsService
+      .sendRentReminders(
+        {
+          propertyId: data.propertyId,
+          residentId: data.residentId,
+          residentIds: data.residentIds,
+          channel: data.channel,
+          kind: data.kind,
+        },
+        data.organizationId,
+        data.userId,
+      )
+      .then((result) => {
+        entry.state = 'completed';
+        entry.result = result;
+      })
+      .catch((err: unknown) => {
+        entry.state = 'failed';
+        entry.error = err instanceof Error ? err.message : 'Batch failed';
+        this.logger.warn(`Local reminder batch ${jobId} failed: ${entry.error}`);
+      });
+
+    return {};
+  }
 
   @Post('reminders/rent/batches')
   @HttpCode(HttpStatus.ACCEPTED)
@@ -70,14 +137,31 @@ export class AnnouncementsController {
     const { requestId, ...scope } = dto;
     const jobId = this.batchKey(organizationId, userId, requestId);
     const data = { ...scope, organizationId, userId };
-    await this.queue.add('send-rent-reminders', data, {
-      jobId,
-      // A provider can accept a message before a worker loses its connection.
-      attempts: 1,
-    });
-    const stored = await this.queue.getJob(jobId);
-    if (!stored || JSON.stringify(stored.data) !== JSON.stringify(data))
-      throw new ConflictException('This reminder batch ID is already in use');
+
+    const existingLocal = this.localBatches.get(jobId);
+    if (existingLocal) {
+      if (JSON.stringify(existingLocal.data) !== JSON.stringify(data)) {
+        throw new ConflictException('This reminder batch ID is already in use');
+      }
+      return { requestId };
+    }
+
+    if (await this.hasActiveBullWorker()) {
+      await this.queue.add('send-rent-reminders', data, {
+        jobId,
+        // A provider can accept a message before a worker loses its connection.
+        attempts: 1,
+      });
+      const stored = await this.queue.getJob(jobId);
+      if (!stored || JSON.stringify(stored.data) !== JSON.stringify(data))
+        throw new ConflictException('This reminder batch ID is already in use');
+      return { requestId };
+    }
+
+    this.logger.log(
+      `No active Redis BullMQ worker detected; running reminder batch ${requestId} asynchronously in-process`,
+    );
+    this.trackLocalBatch(jobId, data);
     return { requestId };
   }
 
@@ -88,9 +172,19 @@ export class AnnouncementsController {
     @CurrentOrgId() organizationId: string,
     @CurrentUserId() userId: string,
   ) {
-    const job = await this.queue.getJob(
-      this.batchKey(organizationId, userId, requestId),
-    );
+    const key = this.batchKey(organizationId, userId, requestId);
+    const local = this.localBatches.get(key);
+    if (local) {
+      return {
+        state: local.state,
+        result: local.state === 'completed' ? local.result : null,
+      };
+    }
+
+    const job = await Promise.race([
+      this.queue.getJob(key),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000)),
+    ]).catch(() => null);
     if (!job) throw new NotFoundException('Reminder batch not found');
     const state = await job.getState();
     return {

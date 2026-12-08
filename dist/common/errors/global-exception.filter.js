@@ -29,8 +29,10 @@ let GlobalExceptionFilter = GlobalExceptionFilter_1 = class GlobalExceptionFilte
             else if (typeof exceptionResponse === 'object' &&
                 exceptionResponse !== null) {
                 const resp = exceptionResponse;
-                title = resp['error'] ?? this.statusToTitle(status);
-                detail = resp['message'] ?? exception.message;
+                title = typeof resp['error'] === 'string'
+                    ? resp['error']
+                    : this.statusToTitle(status);
+                detail = typeof resp['message'] === 'string' ? resp['message'] : exception.message;
                 errors = resp['errors'];
             }
             else {
@@ -87,6 +89,7 @@ let GlobalExceptionFilter = GlobalExceptionFilter_1 = class GlobalExceptionFilte
             422: 'Unprocessable Entity',
             429: 'Too Many Requests',
             500: 'Internal Server Error',
+            503: 'Service Unavailable',
         };
         return titles[status] ?? 'Error';
     }
@@ -100,6 +103,7 @@ let GlobalExceptionFilter = GlobalExceptionFilter_1 = class GlobalExceptionFilte
             422: 'validation-error',
             429: 'rate-limited',
             500: 'internal-error',
+            503: 'service-unavailable',
         };
         return types[status] ?? 'unknown-error';
     }

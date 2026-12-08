@@ -45,4 +45,30 @@ export const queryLeadsSchema = z.object({
 export const leadStatsQuerySchema = z.object({
     propertyId: z.string().uuid().optional(),
 });
+export const publicJoinSchema = z.object({
+    propertyId: z.string().uuid(),
+    roomId: z.string().uuid().optional(),
+    name: z.string().min(2, 'Full name is required').max(120).trim(),
+    mobile: z
+        .string()
+        .regex(/^[6-9]\d{9}$/, 'Please enter a valid 10-digit Indian mobile number'),
+    email: z.string().email().max(150).optional(),
+    tenantType: z
+        .enum([
+        'STUDENT',
+        'PROFESSIONAL',
+        'BACHELOR',
+        'FAMILY',
+        'COUPLE',
+        'STAFF',
+        'OTHER',
+    ])
+        .optional(),
+    moveInDate: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .optional(),
+    sharingPreference: z.string().trim().max(60).optional(),
+    notes: z.string().trim().max(500).optional(),
+});
 //# sourceMappingURL=lead.dto.js.map

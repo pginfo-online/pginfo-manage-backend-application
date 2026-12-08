@@ -73,7 +73,16 @@ describe('AnnouncementsService', () => {
     });
 
     const result = await service.send('ann-1', 'org-1', 'user-1');
-    expect(mockWhatsApp.send).toHaveBeenCalled();
+    expect(mockWhatsApp.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        templateName: 'property_announcement',
+        templateLanguage: 'en',
+        bodyParameters: [
+          'All Residents',
+          'Water Maintenance — No water between 2 PM to 5 PM today.',
+        ],
+      }),
+    );
     expect(mockEmail.send).toHaveBeenCalled();
     expect(result.deliveryStats.sentCount).toBe(1);
   });
@@ -257,5 +266,36 @@ describe('AnnouncementsService', () => {
     expect(result.whatsapp).toEqual({ accepted: 0, failed: 0, skipped: 1 });
     expect(result.email.accepted).toBe(1);
     expect(result.missingMandates).toBe(1);
+  });
+
+  it('falls back to rent_due_reminder if Meta rejects rent_overdue with 131008', async () => {
+    mockPrisma.billingRecord.groupBy.mockResolvedValue([
+      {
+        residentId: 'res-1',
+        _sum: { amount: 800000, paidAmount: 0 },
+        _min: { dueDate: new Date('2025-01-01T00:00:00.000Z') },
+      },
+    ]);
+    mockWhatsApp.send
+      .mockResolvedValueOnce({
+        success: false,
+        error: 'WhatsApp provider rejected the message (HTTP 400, code 131008)',
+      })
+      .mockResolvedValueOnce({ success: true, messageId: 'wa-fallback' });
+
+    const result = await service.sendRentReminders(
+      { channel: 'WHATSAPP', residentId: 'res-1' },
+      'org-1',
+      'user-1',
+    );
+    expect(result.whatsapp).toEqual({ accepted: 1, failed: 0, skipped: 0 });
+    expect(result.whatsappMessageId).toBe('wa-fallback');
+    expect(mockWhatsApp.send).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        templateName: 'rent_due_reminder',
+        templateLanguage: 'en',
+      }),
+    );
   });
 });

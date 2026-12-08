@@ -12,11 +12,12 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 };
 var RoomsService_1;
 import { invalidatePropertyLists } from './property-list-cache.js';
+import { compareFloors, compareNatural } from './room-sort.js';
 import { Injectable, Logger, Inject, Optional } from '@nestjs/common';
 import { PrismaService } from '../../../platform/database/index.js';
 import { NotFoundError, ConflictError } from '../../../common/errors/index.js';
 import { buildOffsetResponse } from '../../../common/pagination/index.js';
-import { SharingType } from '@prisma/client';
+import { Prisma, SharingType } from '@prisma/client';
 import { REDIS_CLIENT } from '../../../platform/cache/index.js';
 let RoomsService = RoomsService_1 = class RoomsService {
     prisma;
@@ -163,7 +164,7 @@ let RoomsService = RoomsService_1 = class RoomsService {
         const rows = await this.prisma.room.groupBy({
             by: ['floor'], where: { propertyId, organizationId, status: { not: 'ARCHIVED' } }, orderBy: { floor: 'asc' },
         });
-        return rows.map(row => row.floor);
+        return rows.map((row) => row.floor).sort(compareFloors);
     }
     async findAll(propertyId, orgId, query) {
         const vacant = { status: 'AVAILABLE', isDisabledForRent: false };
@@ -220,33 +221,74 @@ let RoomsService = RoomsService_1 = class RoomsService {
         if (query?.occupancy === 'FULL')
             filters.push({ beds: { none: { status: { notIn: ['OCCUPIED', 'RESERVED', 'ARCHIVED'] } } } });
         const scopedWhere = filters.length ? { AND: [where, ...filters] } : where;
-        const orderBy = [{ floor: 'asc' }, { [query?.order ?? 'roomNumber']: query?.direction ?? 'asc' }, { id: 'asc' }];
-        const [rooms, total] = await Promise.all([
-            this.prisma.room.findMany({
+        const beds = {
+            where: { status: { not: 'ARCHIVED' } },
+            select: {
+                id: true,
+                bedNumber: true,
+                isDisabledForRent: true,
+                status: true,
+            },
+        };
+        const withSortedBeds = (room) => ({
+            ...room,
+            beds: [...room.beds].sort((a, b) => compareNatural(a.bedNumber, b.bedNumber)),
+        });
+        const direction = query?.direction === 'desc' ? -1 : 1;
+        const order = query?.order ?? 'roomNumber';
+        const compare = (a, b) => {
+            const floor = compareFloors(a.floor, b.floor);
+            if (floor !== 0)
+                return floor;
+            if (order === 'rentAmount') {
+                const difference = (a.rentAmount - b.rentAmount) * direction;
+                if (difference !== 0)
+                    return difference;
+            }
+            else if (order === 'status') {
+                const occupancy = ((a._count?.beds ?? 0) - (b._count?.beds ?? 0)) * direction;
+                if (occupancy !== 0)
+                    return occupancy;
+                const status = compareNatural(a.status, b.status) * direction;
+                if (status !== 0)
+                    return status;
+            }
+            return compareNatural(a.roomNumber, b.roomNumber) * direction || a.id.localeCompare(b.id);
+        };
+        if (!query) {
+            const rooms = await this.prisma.room.findMany({
                 where: scopedWhere,
-                ...(query
-                    ? { skip: (query.page - 1) * query.limit, take: query.limit }
-                    : {}),
-                include: {
-                    beds: {
-                        where: { status: { not: 'ARCHIVED' } },
-                        select: {
-                            id: true,
-                            bedNumber: true,
-                            isDisabledForRent: true,
-                            status: true,
-                        },
-                        orderBy: { bedNumber: 'asc' },
-                    },
+                include: { beds },
+            });
+            return rooms.sort(compare).map(withSortedBeds);
+        }
+        return this.prisma.$transaction(async (tx) => {
+            const keys = await tx.room.findMany({
+                where: scopedWhere,
+                select: {
+                    id: true,
+                    floor: true,
+                    roomNumber: true,
+                    rentAmount: true,
+                    status: true,
+                    ...(order === 'status' ? {
+                        _count: { select: { beds: { where: held } } },
+                    } : {}),
                 },
-                orderBy,
-            }),
-            this.prisma.room.count({ where: scopedWhere }),
-        ]);
-        const result = query
-            ? buildOffsetResponse(rooms, total, query.page, query.limit)
-            : rooms;
-        return result;
+            });
+            const start = (query.page - 1) * query.limit;
+            const ids = keys.sort(compare).slice(start, start + query.limit).map((room) => room.id);
+            const rooms = ids.length === 0 ? [] : await tx.room.findMany({
+                where: { propertyId, organizationId: orgId, id: { in: ids } },
+                include: { beds },
+            });
+            const byId = new Map(rooms.map((room) => [room.id, withSortedBeds(room)]));
+            const data = ids.flatMap((id) => {
+                const room = byId.get(id);
+                return room ? [room] : [];
+            });
+            return buildOffsetResponse(data, keys.length, query.page, query.limit);
+        }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
     }
     async findById(id, orgId) {
         const room = await this.prisma.room.findFirst({

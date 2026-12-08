@@ -6,7 +6,11 @@ import { queueRentReminderSchema, type CreateAnnouncementDto, type SendRentRemin
 export declare class AnnouncementsController {
     private readonly announcementsService;
     private readonly queue;
+    private readonly logger;
+    private readonly localBatches;
     constructor(announcementsService: AnnouncementsService, queue: Queue<SendRentRemindersJobData>);
+    private hasActiveBullWorker;
+    private trackLocalBatch;
     queueRentReminders(dto: z.infer<typeof queueRentReminderSchema>, organizationId: string, userId: string): Promise<{
         requestId: string;
     }>;
@@ -92,6 +96,7 @@ export declare class AnnouncementsController {
             recipientsTotal: number;
             sentCount: number;
             failedCount: number;
+            lastWhatsappError: string | null;
         };
     }>;
     sendRentReminders(dto: SendRentReminderDto, orgId: string, userId: string): Promise<{

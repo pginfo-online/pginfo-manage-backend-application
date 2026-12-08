@@ -525,6 +525,18 @@ let PaymentsService = class PaymentsService {
             ...(query.residentId ? { residentId: query.residentId } : {}),
             ...(query.status ? { status: query.status } : {}),
             ...(query.mode ? { mode: query.mode } : {}),
+            ...(query.collectionType
+                ? {
+                    OR: [
+                        { billingRecord: { type: query.collectionType } },
+                        {
+                            allocations: {
+                                some: { billingRecord: { type: query.collectionType } },
+                            },
+                        },
+                    ],
+                }
+                : {}),
             ...paymentPropertyScope(query.propertyId),
             ...(query.search
                 ? {
@@ -545,13 +557,19 @@ let PaymentsService = class PaymentsService {
                 }
                 : {}),
         };
+        const dir = query.sortOrder === 'asc' ? 'asc' : 'desc';
+        const orderBy = query.sortBy === 'amount'
+            ? [{ amount: dir }, { id: 'desc' }]
+            : query.sortBy === 'tenant'
+                ? [{ resident: { firstName: dir } }, { id: 'desc' }]
+                : [{ collectionDate: dir }, { id: 'desc' }];
         const [total, payments] = await Promise.all([
             this.prisma.payment.count({ where }),
             this.prisma.payment.findMany({
                 where,
                 skip: (query.page - 1) * query.limit,
                 take: query.limit,
-                orderBy: [{ collectionDate: 'desc' }, { id: 'desc' }],
+                orderBy,
                 omit: { razorpaySignature: true, idempotencyKey: true },
                 include: {
                     billingRecord: { select: { propertyId: true } },

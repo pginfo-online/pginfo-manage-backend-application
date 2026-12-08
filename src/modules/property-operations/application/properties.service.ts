@@ -155,6 +155,8 @@ export class PropertiesService {
             id: true,
             name: true,
             city: true,
+            state: true,
+            addressLine2: true,
             type: true,
             _count: {
               select: { rooms: { where: { status: { not: 'ARCHIVED' } } } },

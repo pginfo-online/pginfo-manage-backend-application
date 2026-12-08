@@ -86,6 +86,7 @@ export declare class AnnouncementsService {
             recipientsTotal: number;
             sentCount: number;
             failedCount: number;
+            lastWhatsappError: string | null;
         };
     }>;
     whatsappReminderHistory(orgId: string, residentId: string): Promise<unknown>;

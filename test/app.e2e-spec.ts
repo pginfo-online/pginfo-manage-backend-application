@@ -8,6 +8,7 @@ import { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { randomInt } from 'node:crypto';
 import { GlobalExceptionFilter } from '../src/common/errors/global-exception.filter.js';
+import { PrismaService } from '../src/platform/database/index.js';
 import { SmsOtpService } from '../src/modules/identity/infrastructure/sms-otp.service.js';
 
 describe('HealthController (e2e)', () => {
@@ -103,6 +104,16 @@ describe('Mobile OTP authentication (e2e)', () => {
         .send({ mobile, otp: code })
         .expect(401);
 
+      const duplicateEmail = `fixture-${mobile}@example.test`;
+      await app.get(PrismaService).user.create({
+        data: { email: duplicateEmail, firstName: 'Existing fixture' },
+      });
+      await api
+        .post('/api/v1/auth/otp/register')
+        .send({ ...newAccount, email: duplicateEmail })
+        .expect(409);
+
+      // Registration must be able to retry the same valid OTP after rollback.
       const created = await api
         .post('/api/v1/auth/otp/register')
         .send(newAccount)

@@ -30,7 +30,9 @@ import {
 } from './dto/dashboard.dto.js';
 import {
   activityQuerySchema,
+  notificationsQuerySchema,
   type ActivityQueryDto,
+  type NotificationsQueryDto,
 } from './dto/activity.dto.js';
 
 @ApiTags('Dashboards & Analytics')
@@ -117,5 +119,15 @@ export class DashboardController {
     @Query(new ZodValidationPipe(activityQuerySchema)) query: ActivityQueryDto,
   ) {
     return this.dashboardService.getActivity(orgId, query);
+  }
+
+  @Get('notifications')
+  @ApiOperation({ summary: 'Get organization-wide activity feed for notifications drawer' })
+  async getNotifications(
+    @CurrentOrgId() orgId: string,
+    @Query(new ZodValidationPipe(notificationsQuerySchema))
+    query: NotificationsQueryDto,
+  ) {
+    return this.dashboardService.getNotifications(orgId, query);
   }
 }

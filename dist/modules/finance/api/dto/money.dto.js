@@ -44,7 +44,17 @@ export const moneyQuerySchema = z.object({
         .enum(['DATE_ASC', 'DATE_DESC', 'ROOM', 'AMOUNT_DESC', 'AMOUNT_ASC'])
         .default('DATE_ASC'),
     date: z
-        .enum(['ALL', 'TODAY', 'YESTERDAY', '30_DAYS', '3_MONTHS', '6_MONTHS'])
+        .enum([
+        'ALL',
+        'TODAY',
+        'YESTERDAY',
+        '7_DAYS',
+        'THIS_MONTH',
+        '30_DAYS',
+        '3_MONTHS',
+        '6_MONTHS',
+        'CUSTOM',
+    ])
         .default('ALL'),
     defaulter: z.enum(['ALL', 'RENT', 'OTHER']).default('ALL'),
     type: z
@@ -61,7 +71,7 @@ export const moneyQuerySchema = z.object({
     startDate: moneyDate.optional(),
     endDate: moneyDate.optional(),
     mode: z.nativeEnum(PaymentMode).optional(),
-});
+}).refine((d) => !d.startDate || !d.endDate || d.startDate <= d.endDate, 'End date must be on or after start date');
 export const offerSchema = z
     .object({
     amount: paise,

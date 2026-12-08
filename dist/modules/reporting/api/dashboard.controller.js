@@ -17,7 +17,7 @@ import { JwtAuthGuard, CurrentOrgId, } from '../../../platform/authentication/in
 import { RequireOrgGuard, OrgRolesGuard, } from '../../../platform/authorization/index.js';
 import { ZodValidationPipe } from '../../../common/validation/index.js';
 import { dashboardQuerySchema, dashboardPropertiesQuerySchema, } from './dto/dashboard.dto.js';
-import { activityQuerySchema, } from './dto/activity.dto.js';
+import { activityQuerySchema, notificationsQuerySchema, } from './dto/activity.dto.js';
 let DashboardController = class DashboardController {
     dashboardService;
     constructor(dashboardService) {
@@ -40,6 +40,9 @@ let DashboardController = class DashboardController {
     }
     async getActivity(orgId, query) {
         return this.dashboardService.getActivity(orgId, query);
+    }
+    async getNotifications(orgId, query) {
+        return this.dashboardService.getNotifications(orgId, query);
     }
 };
 __decorate([
@@ -104,6 +107,15 @@ __decorate([
     __metadata("design:paramtypes", [String, Object]),
     __metadata("design:returntype", Promise)
 ], DashboardController.prototype, "getActivity", null);
+__decorate([
+    Get('notifications'),
+    ApiOperation({ summary: 'Get organization-wide activity feed for notifications drawer' }),
+    __param(0, CurrentOrgId()),
+    __param(1, Query(new ZodValidationPipe(notificationsQuerySchema))),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:returntype", Promise)
+], DashboardController.prototype, "getNotifications", null);
 DashboardController = __decorate([
     ApiTags('Dashboards & Analytics'),
     Controller('dashboard'),

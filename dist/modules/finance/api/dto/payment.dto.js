@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { calendarDateSchema } from '../../../../common/validation/date.js';
-import { PaymentMode, PaymentStatus } from '@prisma/client';
+import { BillingType, PaymentMode, PaymentStatus } from '@prisma/client';
 import { moneyDate } from './money.dto.js';
 export const recordPaymentSchema = z.object({
     residentId: z.string().uuid(),
@@ -29,6 +29,9 @@ export const queryPaymentsSchema = z
     propertyId: z.string().uuid().optional(),
     status: z.nativeEnum(PaymentStatus).optional(),
     mode: z.nativeEnum(PaymentMode).optional(),
+    collectionType: z.nativeEnum(BillingType).optional(),
+    sortBy: z.enum(['collectionDate', 'amount', 'tenant']).optional(),
+    sortOrder: z.enum(['asc', 'desc']).default('desc'),
     search: z.string().trim().max(100).optional(),
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(20),

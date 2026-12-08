@@ -1,5 +1,5 @@
 import { ConfigService } from '@nestjs/config';
-import type { OtpPurpose } from '@prisma/client';
+import type { OtpPurpose, Prisma } from '@prisma/client';
 import { PrismaService } from '../../../platform/database/index.js';
 import type { EnvConfig } from '../../../config/index.js';
 import { SmsOtpService } from '../infrastructure/sms-otp.service.js';
@@ -34,4 +34,5 @@ export declare class OtpService {
         userAgent?: string;
     }): Promise<SendOtpResult>;
     verifyAndConsumeOtp(mobileInput: string, otpInput: string, purpose: OtpPurpose): Promise<string>;
+    verifyAndConsumeOtp<T>(mobileInput: string, otpInput: string, purpose: OtpPurpose, complete: (mobile: string, tx: Prisma.TransactionClient) => Promise<T>): Promise<T>;
 }

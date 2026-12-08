@@ -133,10 +133,10 @@ export declare class AdminFinanceController {
             dueDate: Date;
             failureReason: string | null;
             razorpayPaymentId: string | null;
+            collectionType: import("@prisma/client").$Enums.RentCollectionType;
             invoiceNumber: string;
             platformFee: number;
             transferAmount: number;
-            collectionType: import("@prisma/client").$Enums.RentCollectionType;
             paidAt: Date | null;
             razorpayTransferId: string | null;
         }[];
@@ -222,9 +222,9 @@ export declare class AdminFinanceController {
             invoice: {
                 organizationId: string;
                 razorpayPaymentId: string | null;
+                collectionType: import("@prisma/client").$Enums.RentCollectionType;
                 invoiceNumber: string;
                 platformFee: number;
-                collectionType: import("@prisma/client").$Enums.RentCollectionType;
                 razorpayTransferId: string | null;
             } | undefined;
             resident: {

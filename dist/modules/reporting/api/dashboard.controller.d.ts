@@ -1,6 +1,6 @@
 import { DashboardService } from '../application/dashboard.service.js';
 import { type DashboardQueryDto, type DashboardPropertiesQueryDto } from './dto/dashboard.dto.js';
-import { type ActivityQueryDto } from './dto/activity.dto.js';
+import { type ActivityQueryDto, type NotificationsQueryDto } from './dto/activity.dto.js';
 export declare class DashboardController {
     private readonly dashboardService;
     constructor(dashboardService: DashboardService);
@@ -263,4 +263,5 @@ export declare class DashboardController {
         metadata: import("@prisma/client/runtime/library").JsonValue;
         action: string;
     }>>;
+    getNotifications(orgId: string, query: NotificationsQueryDto): Promise<import("../../../common/pagination/index.js").PaginatedResponse<Record<string, unknown>>>;
 }

@@ -10,6 +10,9 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var WhatsAppHttpAdapter_1;
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+const TEMPLATE_DEFAULT_LANGUAGE = {
+    rent_payment_link: 'en_US',
+};
 let WhatsAppHttpAdapter = WhatsAppHttpAdapter_1 = class WhatsAppHttpAdapter {
     config;
     logger = new Logger(WhatsAppHttpAdapter_1.name);
@@ -33,19 +36,21 @@ let WhatsAppHttpAdapter = WhatsAppHttpAdapter_1 = class WhatsAppHttpAdapter {
                     error: 'Meta WhatsApp credentials are incomplete',
                 };
             }
-            const language = options.templateLanguage ??
-                this.config.get('META_WHATSAPP_TEMPLATE_LANGUAGE');
-            const version = this.config.get('META_WHATSAPP_API_VERSION');
-            const named = this.config.get('META_WHATSAPP_TEMPLATE_PARAMETER_FORMAT') === 'NAMED';
             const reminderTemplate = this.config.get('META_WHATSAPP_RENT_REMINDER_TEMPLATE');
             const templateName = options.templateName ??
                 (options.rentReminder ? reminderTemplate : undefined);
+            const language = options.templateLanguage ??
+                (templateName ? TEMPLATE_DEFAULT_LANGUAGE[templateName] : undefined) ??
+                this.config.get('META_WHATSAPP_TEMPLATE_LANGUAGE');
+            const version = this.config.get('META_WHATSAPP_API_VERSION');
+            const named = this.config.get('META_WHATSAPP_TEMPLATE_PARAMETER_FORMAT') === 'NAMED';
             if (options.rentReminder && !templateName) {
                 return {
                     success: false,
                     error: 'Configure an approved WhatsApp rent reminder template',
                 };
             }
+            const sanitizeParam = (val) => val.replace(/\s+/g, ' ').trim() || '-';
             const templateParams = options.templateParams ??
                 (options.rentReminder
                     ? {
@@ -54,10 +59,13 @@ let WhatsAppHttpAdapter = WhatsAppHttpAdapter_1 = class WhatsAppHttpAdapter {
                     }
                     : {});
             const parameters = options.bodyParameters
-                ? options.bodyParameters.map((text) => ({ type: 'text', text }))
+                ? options.bodyParameters.map((text) => ({
+                    type: 'text',
+                    text: sanitizeParam(text),
+                }))
                 : Object.entries(templateParams).map(([name, text]) => ({
                     type: 'text',
-                    text,
+                    text: sanitizeParam(text),
                     ...(named ? { parameter_name: name } : {}),
                 }));
             const components = [
@@ -119,8 +127,9 @@ let WhatsAppHttpAdapter = WhatsAppHttpAdapter_1 = class WhatsAppHttpAdapter {
             if (!response.ok) {
                 const code = body?.error?.code;
                 const subcode = body?.error?.error_subcode;
+                const detail = body?.error?.error_data?.details || body?.error?.message;
                 const error = `WhatsApp provider rejected the message (HTTP ${response.status}${code ? `, code ${code}` : ''}${subcode ? `, subcode ${subcode}` : ''})`;
-                this.logger.warn(error);
+                this.logger.warn(detail ? `${error}: ${detail}` : error);
                 return {
                     success: false,
                     error,

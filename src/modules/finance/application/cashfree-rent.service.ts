@@ -341,6 +341,7 @@ export class CashfreeRentService {
             .catch(() => null);
           return [
             rentTemplateAmount(payment.amount),
+            'Autopay debit could not be completed',
             link?.paymentLink ?? 'Contact your property manager',
           ];
         },

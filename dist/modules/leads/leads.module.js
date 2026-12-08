@@ -6,12 +6,13 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 };
 import { Module } from '@nestjs/common';
 import { LeadsController } from './api/leads.controller.js';
+import { PublicJoinController } from './api/public-join.controller.js';
 import { LeadsService } from './application/leads.service.js';
 let LeadsModule = class LeadsModule {
 };
 LeadsModule = __decorate([
     Module({
-        controllers: [LeadsController],
+        controllers: [LeadsController, PublicJoinController],
         providers: [LeadsService],
         exports: [LeadsService],
     })

@@ -14,6 +14,7 @@ describe('RoomsService', () => {
         findUnique: vi.fn(),
         findFirst: vi.fn(),
         findMany: vi.fn(),
+        groupBy: vi.fn(),
         create: vi.fn(),
         update: vi.fn(),
         count: vi.fn(),
@@ -191,5 +192,36 @@ describe('RoomsService', () => {
         data: { isPublished: false },
       }),
     );
+  });
+
+  it('orders floors and room numbers naturally rather than lexicographically', async () => {
+    mockPrisma.room.groupBy.mockResolvedValue([
+      { floor: '8' },
+      { floor: 'Ground' },
+      { floor: '3rd' },
+      { floor: '1' },
+      { floor: '0' },
+      { floor: '1st' },
+      { floor: '3' },
+    ]);
+
+    const sortedFloors = await service.floors('prop-1', 'org-1');
+    expect(sortedFloors).toEqual(['0', 'Ground', '1', '1st', '3', '3rd', '8']);
+
+    mockPrisma.room.findMany.mockResolvedValue([
+      { id: 'r3', floor: 'Ground', roomNumber: '101', rentAmount: 800000, status: 'AVAILABLE', beds: [] },
+      { id: 'r2', floor: '0', roomNumber: '20', rentAmount: 600000, status: 'AVAILABLE', beds: [] },
+      { id: 'r1', floor: '0', roomNumber: '100', rentAmount: 700000, status: 'AVAILABLE', beds: [] },
+      { id: 'r4', floor: '1st', roomNumber: '105', rentAmount: 900000, status: 'AVAILABLE', beds: [] },
+    ]);
+    const page = await service.findAll('prop-1', 'org-1', { page: 2, limit: 2 });
+    expect(page).toMatchObject({
+      data: [{ roomNumber: '101' }, { roomNumber: '105' }],
+      meta: { total: 4, page: 2, hasMore: false },
+    });
+    expect(mockPrisma.room.findMany).toHaveBeenLastCalledWith({
+      where: { propertyId: 'prop-1', organizationId: 'org-1', id: { in: ['r3', 'r4'] } },
+      include: { beds: expect.any(Object) },
+    });
   });
 });

@@ -114,6 +114,7 @@ export const updateResidentSchema = z.object({
     alternatePhone: z
         .string()
         .regex(/^[6-9]\d{9}$/)
+        .nullable()
         .optional(),
     sendWhatsappReminder: z.boolean().optional(),
     stayType: z.enum(['LONG_TERM', 'SHORT_TERM']).optional(),
@@ -137,10 +138,11 @@ export const updateResidentSchema = z.object({
         .string()
         .regex(/^[6-9]\d{9}$/)
         .nullable().optional(),
-    idProofUrl: z.string().url().optional(),
-    agreementUrl: z.string().url().optional(),
+    idProofUrl: z.string().url().nullable().optional(),
+    agreementUrl: z.string().url().nullable().optional(),
     profession: z.nativeEnum(Profession).optional(),
     monthlyRent: z.coerce.number().int().positive().optional(),
+    securityDeposit: z.coerce.number().int().min(0).optional(),
     status: z.nativeEnum(ResidentStatus).optional(),
     expectedVacatingDate: z
         .string()

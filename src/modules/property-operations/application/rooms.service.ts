@@ -1,4 +1,5 @@
 import { invalidatePropertyLists } from './property-list-cache.js';
+import { compareFloors, compareNatural } from './room-sort.js';
 import { Injectable, Logger, Inject, Optional } from '@nestjs/common';
 import { PrismaService } from '../../../platform/database/index.js';
 import { NotFoundError, ConflictError } from '../../../common/errors/index.js';
@@ -196,7 +197,7 @@ export class RoomsService {
     const rows = await this.prisma.room.groupBy({
       by: ['floor'], where: { propertyId, organizationId, status: { not: 'ARCHIVED' } }, orderBy: { floor: 'asc' },
     });
-    return rows.map(row => row.floor);
+    return rows.map((row) => row.floor).sort(compareFloors);
   }
 
   async findAll(propertyId: string, orgId: string, query?: QueryRoomsDto) {
@@ -248,35 +249,78 @@ export class RoomsService {
     else if (query?.occupancy) filters.push({ beds: { some: held } });
     if (query?.occupancy === 'FULL') filters.push({ beds: { none: { status: { notIn: ['OCCUPIED', 'RESERVED', 'ARCHIVED'] } } } });
     const scopedWhere: Prisma.RoomWhereInput = filters.length ? { AND: [where, ...filters] } : where;
-    const orderBy: Prisma.RoomOrderByWithRelationInput[] = [{floor: 'asc'}, {[query?.order ?? 'roomNumber']: query?.direction ?? 'asc'}, {id: 'asc'}];
-    const [rooms, total] = await Promise.all([
-      this.prisma.room.findMany({
+    const beds = {
+      where: { status: { not: 'ARCHIVED' } },
+      select: {
+        id: true,
+        bedNumber: true,
+        isDisabledForRent: true,
+        status: true,
+      },
+    } satisfies Prisma.BedFindManyArgs;
+    const withSortedBeds = <T extends { beds: { bedNumber: string }[] }>(
+      room: T,
+    ) => ({
+      ...room,
+      beds: [...room.beds].sort((a, b) => compareNatural(a.bedNumber, b.bedNumber)),
+    });
+    const direction = query?.direction === 'desc' ? -1 : 1;
+    const order = query?.order ?? 'roomNumber';
+    const compare = (
+      a: { id: string; floor: string; roomNumber: string; rentAmount: number; status: string; _count?: { beds: number } },
+      b: typeof a,
+    ) => {
+      const floor = compareFloors(a.floor, b.floor);
+      if (floor !== 0) return floor;
+      if (order === 'rentAmount') {
+        const difference = (a.rentAmount - b.rentAmount) * direction;
+        if (difference !== 0) return difference;
+      } else if (order === 'status') {
+        const occupancy = ((a._count?.beds ?? 0) - (b._count?.beds ?? 0)) * direction;
+        if (occupancy !== 0) return occupancy;
+        const status = compareNatural(a.status, b.status) * direction;
+        if (status !== 0) return status;
+      }
+      return compareNatural(a.roomNumber, b.roomNumber) * direction || a.id.localeCompare(b.id);
+    };
+
+    if (!query) {
+      const rooms = await this.prisma.room.findMany({
         where: scopedWhere,
-        ...(query
-          ? { skip: (query.page - 1) * query.limit, take: query.limit }
-          : {}),
-        include: {
-          beds: {
-            where: { status: { not: 'ARCHIVED' } },
-            select: {
-              id: true,
-              bedNumber: true,
-              isDisabledForRent: true,
-              status: true,
-            },
-            orderBy: { bedNumber: 'asc' },
-          },
+        include: { beds },
+      });
+      return rooms.sort(compare).map(withSortedBeds);
+    }
+
+    // Preserve natural ordering while loading the full room and bed records
+    // only for the requested page.
+    return this.prisma.$transaction(async (tx) => {
+      const keys = await tx.room.findMany({
+        where: scopedWhere,
+        select: {
+          id: true,
+          floor: true,
+          roomNumber: true,
+          rentAmount: true,
+          status: true,
+          ...(order === 'status' ? {
+            _count: { select: { beds: { where: held } } },
+          } : {}),
         },
-        orderBy,
-      }),
-      this.prisma.room.count({ where: scopedWhere }),
-    ]);
-
-    const result = query
-      ? buildOffsetResponse(rooms, total, query.page, query.limit)
-      : rooms;
-
-    return result;
+      });
+      const start = (query.page - 1) * query.limit;
+      const ids = keys.sort(compare).slice(start, start + query.limit).map((room) => room.id);
+      const rooms = ids.length === 0 ? [] : await tx.room.findMany({
+        where: { propertyId, organizationId: orgId, id: { in: ids } },
+        include: { beds },
+      });
+      const byId = new Map(rooms.map((room) => [room.id, withSortedBeds(room)]));
+      const data = ids.flatMap((id) => {
+        const room = byId.get(id);
+        return room ? [room] : [];
+      });
+      return buildOffsetResponse(data, keys.length, query.page, query.limit);
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
   }
 
   /**

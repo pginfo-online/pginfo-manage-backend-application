@@ -6,6 +6,7 @@ import type {
   CreateLeadDto,
   UpdateLeadDto,
   QueryLeadsDto,
+  PublicJoinDto,
 } from '../api/dto/lead.dto.js';
 import { Prisma } from '@prisma/client';
 
@@ -138,5 +139,142 @@ export class LeadsService {
     await this.findById(id, orgId);
     await this.prisma.lead.delete({ where: { id } });
     return { success: true, message: 'Lead deleted successfully' };
+  }
+
+  /**
+   * Returns sanitized property and optional room context for public QR tenant onboarding.
+   */
+  async getPublicJoinContext(propertyId: string, roomId?: string) {
+    const property = await this.prisma.property.findFirst({
+      where: { id: propertyId, status: { not: 'ARCHIVED' } },
+      select: {
+        id: true,
+        name: true,
+        type: true,
+        addressLine1: true,
+        addressLine2: true,
+        city: true,
+        state: true,
+        rooms: {
+          where: {
+            status: { not: 'ARCHIVED' },
+            isDisabledForRent: false,
+            ...(roomId ? { id: roomId } : {}),
+          },
+          select: {
+            id: true,
+            roomNumber: true,
+            floor: true,
+            sharingType: true,
+            rentAmount: true,
+          },
+          take: 50,
+        },
+      },
+    });
+
+    if (!property) {
+      throw new NotFoundError('Property', propertyId);
+    }
+
+    const selectedRoom = roomId
+      ? (property.rooms.find((r) => r.id === roomId) ?? null)
+      : null;
+
+    return {
+      property: {
+        id: property.id,
+        name: property.name,
+        type: property.type,
+        address: [
+          property.addressLine1,
+          property.addressLine2,
+          property.city,
+          property.state,
+        ]
+          .filter(Boolean)
+          .join(', '),
+      },
+      selectedRoom,
+      availableRooms: roomId ? [] : property.rooms,
+    };
+  }
+
+  /**
+   * Records a tenant self-onboarding submission coming from the scanned QR flow.
+   */
+  async submitPublicJoin(dto: PublicJoinDto) {
+    const property = await this.prisma.property.findFirst({
+      where: { id: dto.propertyId, status: { not: 'ARCHIVED' } },
+      select: { id: true, organizationId: true, name: true },
+    });
+    if (!property) {
+      throw new NotFoundError('Property', dto.propertyId);
+    }
+
+    const room = dto.roomId
+      ? await this.prisma.room.findFirst({
+          where: {
+            id: dto.roomId,
+            propertyId: property.id,
+            status: { not: 'ARCHIVED' },
+          },
+          select: { id: true, roomNumber: true, rentAmount: true, sharingType: true },
+        })
+      : null;
+
+    const noteParts = [
+      'Submitted via QR tenant self-onboarding',
+      room ? `Requested Room: ${room.roomNumber}` : undefined,
+      dto.tenantType ? `Tenant Type: ${dto.tenantType}` : undefined,
+      dto.moveInDate ? `Preferred Move-in: ${dto.moveInDate}` : undefined,
+      dto.notes ? `Notes: ${dto.notes}` : undefined,
+    ].filter(Boolean);
+
+    const lead = await this.prisma.lead.create({
+      data: {
+        organizationId: property.organizationId,
+        propertyId: property.id,
+        name: dto.name,
+        mobile: dto.mobile,
+        email: dto.email,
+        budget: room?.rentAmount ?? undefined,
+        sharingPreference:
+          dto.sharingPreference || room?.sharingType || undefined,
+        source: 'qr_self_onboarding',
+        notes: noteParts.join(' · '),
+        visitScheduledAt: dto.moveInDate
+          ? new Date(`${dto.moveInDate}T09:00:00.000Z`)
+          : undefined,
+      },
+    });
+
+    await this.prisma.auditLog.create({
+      data: {
+        organizationId: property.organizationId,
+        action: 'lead.qr_submission',
+        entityType: 'Lead',
+        entityId: lead.id,
+        metadata: {
+          propertyId: property.id,
+          propertyName: property.name,
+          roomId: room?.id ?? null,
+          roomNumber: room?.roomNumber ?? null,
+          name: lead.name,
+        },
+      },
+    });
+
+    this.logger.log(
+      `Public QR tenant request ${lead.id} submitted for property ${property.id}`,
+    );
+
+    return {
+      id: lead.id,
+      status: 'SUBMITTED',
+      propertyName: property.name,
+      roomNumber: room?.roomNumber ?? null,
+      message: 'Your details have been shared with the property manager.',
+    };
   }
 }

@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../platform/database/index.js';
-import type { ActivityQueryDto } from '../api/dto/activity.dto.js';
+import type { ActivityQueryDto, NotificationsQueryDto } from '../api/dto/activity.dto.js';
 import type { DashboardPropertiesQueryDto } from '../api/dto/dashboard.dto.js';
 export declare class DashboardService {
     private readonly prisma;
@@ -30,6 +30,7 @@ export declare class DashboardService {
         metadata: Prisma.JsonValue;
         action: string;
     }>>;
+    getNotifications(orgId: string, query: NotificationsQueryDto): Promise<import("../../../common/pagination/index.js").PaginatedResponse<Record<string, unknown>>>;
     getMetrics(orgId: string, propertyId?: string, month?: number, year?: number, fy?: boolean): Promise<{
         period: {
             month: number;

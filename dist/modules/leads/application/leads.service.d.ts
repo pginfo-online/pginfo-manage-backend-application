@@ -1,5 +1,5 @@
 import { PrismaService } from '../../../platform/database/index.js';
-import type { CreateLeadDto, UpdateLeadDto, QueryLeadsDto } from '../api/dto/lead.dto.js';
+import type { CreateLeadDto, UpdateLeadDto, QueryLeadsDto, PublicJoinDto } from '../api/dto/lead.dto.js';
 export declare class LeadsService {
     private readonly prisma;
     private readonly logger;
@@ -83,6 +83,35 @@ export declare class LeadsService {
     }>;
     delete(id: string, orgId: string): Promise<{
         success: boolean;
+        message: string;
+    }>;
+    getPublicJoinContext(propertyId: string, roomId?: string): Promise<{
+        property: {
+            id: string;
+            name: string;
+            type: import("@prisma/client").$Enums.PropertyType;
+            address: string;
+        };
+        selectedRoom: {
+            id: string;
+            sharingType: import("@prisma/client").$Enums.SharingType;
+            roomNumber: string;
+            floor: string;
+            rentAmount: number;
+        } | null;
+        availableRooms: {
+            id: string;
+            sharingType: import("@prisma/client").$Enums.SharingType;
+            roomNumber: string;
+            floor: string;
+            rentAmount: number;
+        }[];
+    }>;
+    submitPublicJoin(dto: PublicJoinDto): Promise<{
+        id: string;
+        status: string;
+        propertyName: string;
+        roomNumber: string | null;
         message: string;
     }>;
 }

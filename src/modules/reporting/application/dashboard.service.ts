@@ -5,7 +5,10 @@ import { dateKeyInTimeZone } from '../../../common/time/property-date.js';
 import { confirmedCollectionLines } from '../../finance/domain/collection-lines.js';
 import { Monetary } from '../../finance/domain/monetary.js';
 import { buildOffsetResponse } from '../../../common/pagination/index.js';
-import type { ActivityQueryDto } from '../api/dto/activity.dto.js';
+import type {
+  ActivityQueryDto,
+  NotificationsQueryDto,
+} from '../api/dto/activity.dto.js';
 import type { DashboardPropertiesQueryDto } from '../api/dto/dashboard.dto.js';
 
 type BillingAmount = bigint | Prisma.Decimal | null;
@@ -153,6 +156,45 @@ export class DashboardService {
       this.prisma.auditLog.count({ where }),
     ]);
     return buildOffsetResponse(items, total, query.page, query.limit);
+  }
+
+  async getNotifications(orgId: string, query: NotificationsQueryDto) {
+    const conditions = [Prisma.sql`audit.organization_id = ${orgId}::uuid`];
+    if (query.entityType && query.entityType !== 'ALL') {
+      conditions.push(Prisma.sql`audit.entity_type = ${query.entityType}`);
+    }
+    if (query.search) {
+      const term = `%${query.search.replace(/[\\%_]/g, '\\$&')}%`;
+      conditions.push(
+        Prisma.sql`(audit.action ILIKE ${term} OR COALESCE(audit.entity_type, '') ILIKE ${term} OR concat_ws(' ', actor.first_name, actor.last_name) ILIKE ${term})`,
+      );
+    }
+    const where = Prisma.join(conditions, ' AND ');
+    const [items, counts] = await Promise.all([
+      this.prisma.$queryRaw<Record<string, unknown>[]>`
+        SELECT audit.id, audit.action, audit.entity_type AS "entityType",
+               audit.entity_id AS "entityId", audit.metadata,
+               audit.created_at AS "createdAt",
+               NULLIF(concat_ws(' ', actor.first_name, actor.last_name), '') AS actor
+        FROM audit_logs audit
+        LEFT JOIN users actor ON actor.id = audit.user_id
+        WHERE ${where}
+        ORDER BY audit.created_at DESC, audit.id DESC
+        OFFSET ${(query.page - 1) * query.limit} LIMIT ${query.limit}
+      `,
+      this.prisma.$queryRaw<{ count: bigint }[]>`
+        SELECT count(*) AS count
+        FROM audit_logs audit
+        LEFT JOIN users actor ON actor.id = audit.user_id
+        WHERE ${where}
+      `,
+    ]);
+    return buildOffsetResponse(
+      items,
+      Number(counts[0]?.count ?? 0),
+      query.page,
+      query.limit,
+    );
   }
 
   /**

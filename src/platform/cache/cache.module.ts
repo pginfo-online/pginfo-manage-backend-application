@@ -25,14 +25,10 @@ export const REDIS_CLIENT = 'REDIS_CLIENT';
 
         const client = new Redis({
           ...redisOptions,
-          retryStrategy: (times: number) => {
-            if (times > 10) {
-              logger.error('Redis connection failed after 10 retries');
-              return null; // Stop retrying
-            }
-            return Math.min(times * 200, 5000);
-          },
-          lazyConnect: true,
+          retryStrategy: (times: number) => Math.min(times * 250, 5_000),
+          maxRetriesPerRequest: 1,
+          commandTimeout: 2_000,
+          enableOfflineQueue: false,
         });
 
         client.on('connect', () => logger.log('Redis connected'));
@@ -55,15 +51,12 @@ export class CacheModule implements OnApplicationShutdown {
 
   async onApplicationShutdown(): Promise<void> {
     try {
-      if (
-        this.client &&
-        (this.client.status === 'ready' || this.client.status === 'connecting')
-      ) {
+      if (this.client.status === 'ready') {
         this.logger.log('Disconnecting Redis client gracefully...');
         await this.client.quit();
       }
-    } catch {
-      this.client?.disconnect();
+    } finally {
+      this.client.disconnect();
     }
   }
 }

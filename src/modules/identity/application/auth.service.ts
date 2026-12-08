@@ -184,7 +184,8 @@ export class AuthService {
     dto: LoginDto,
     meta?: { ipAddress?: string; userAgent?: string },
   ): Promise<AuthResult> {
-    const account = 'email' in dto ? { email: dto.email } : { mobile: dto.mobile };
+    const account =
+      'email' in dto ? { email: dto.email } : { mobile: dto.mobile };
     const user = await this.prisma.user.findUnique({
       where: account,
       include: {
@@ -284,36 +285,15 @@ export class AuthService {
       throw new Error('OtpService is not initialized');
     }
 
-    const mobile = await this.otpService.verifyAndConsumeOtp(
-      dto.mobile,
-      dto.otp,
-      'REGISTER',
-    );
-
-    const existingMobile = await this.prisma.user.findUnique({
-      where: { mobile },
-      select: { id: true },
-    });
-    if (existingMobile) {
-      throw new ConflictError('A user with this mobile number already exists');
-    }
-
-    if (dto.email) {
-      const existingEmail = await this.prisma.user.findUnique({
-        where: { email: dto.email },
-        select: { id: true },
-      });
-      if (existingEmail) {
-        throw new ConflictError('A user with this email address already exists');
-      }
-    }
-
     const organizationName =
       dto.organizationName ?? `${dto.firstName}'s Properties`;
-    let registration: { user: User; organization: Organization };
+    let registration: AuthResult;
     try {
-      registration = await this.prisma.$transaction(
-        async (tx) => {
+      registration = await this.otpService.verifyAndConsumeOtp(
+        dto.mobile,
+        dto.otp,
+        'REGISTER',
+        async (mobile, tx) => {
           const user = await tx.user.create({
             data: {
               email: dto.email ?? null,
@@ -344,9 +324,36 @@ export class AuthService {
             },
           });
 
-          return { user, organization };
+          const accessToken = await this.tokenService.generateAccessToken({
+            id: user.id,
+            email: user.email ?? '',
+            orgId: organization.id,
+            orgRole: 'OWNER',
+          });
+          const refreshToken = await this.tokenService.generateRefreshToken(
+            user.id,
+            undefined,
+            meta?.userAgent,
+            meta?.ipAddress,
+            tx,
+          );
+          return {
+            tokens: {
+              accessToken,
+              refreshToken: refreshToken.rawToken,
+              expiresIn: '15m',
+            },
+            user: {
+              id: user.id,
+              email: user.email,
+              firstName: user.firstName,
+              lastName: user.lastName,
+              mobile: user.mobile,
+              activeOrganizationId: organization.id,
+              activeOrganizationRole: 'OWNER',
+            },
+          };
         },
-        { timeout: 30000, maxWait: 15000 },
       );
     } catch (error) {
       if (
@@ -381,37 +388,7 @@ export class AuthService {
       throw error;
     }
 
-    const { user, organization } = registration;
-    const refreshToken = await this.tokenService.generateRefreshToken(
-      user.id,
-      undefined,
-      meta?.userAgent,
-      meta?.ipAddress,
-    );
-
-    const accessToken = await this.tokenService.generateAccessToken({
-      id: user.id,
-      email: user.email ?? '',
-      orgId: organization.id,
-      orgRole: 'OWNER',
-    });
-
-    return {
-      tokens: {
-        accessToken,
-        refreshToken: refreshToken.rawToken,
-        expiresIn: '15m',
-      },
-      user: {
-        id: user.id,
-        email: user.email,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        mobile: user.mobile,
-        activeOrganizationId: organization.id,
-        activeOrganizationRole: 'OWNER',
-      },
-    };
+    return registration;
   }
 
   private async issueUserSession(

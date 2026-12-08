@@ -133,12 +133,23 @@ let MoneyService = class MoneyService {
         const today = new Date(dateKeyInTimeZone(new Date(), 'Asia/Kolkata'));
         let from;
         let to;
-        if (q.date !== 'ALL') {
+        if (q.startDate || q.endDate) {
+            if (q.startDate)
+                from = new Date(q.startDate);
+            if (q.endDate)
+                to = new Date(q.endDate);
+        }
+        else if (q.date !== 'ALL' && q.date !== 'CUSTOM') {
             from = new Date(today);
             to = new Date(today);
             if (q.date === 'YESTERDAY') {
                 from.setUTCDate(from.getUTCDate() - 1);
                 to = new Date(from);
+            }
+            if (q.date === '7_DAYS')
+                from.setUTCDate(from.getUTCDate() - 6);
+            if (q.date === 'THIS_MONTH') {
+                from = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1));
             }
             if (q.date === '30_DAYS')
                 from.setUTCDate(from.getUTCDate() - 29);
@@ -221,10 +232,11 @@ let MoneyService = class MoneyService {
         const endKey = end.toISOString().slice(0, 10);
         const scope = Prisma.sql `organization_id=${org}::uuid ${propertyId ? Prisma.sql `AND property_id=${propertyId}::uuid` : Prisma.empty}`;
         const [dues, collections, expenses, categories, reconciliation] = await Promise.all([
-            this.prisma.$queryRaw(Prisma.sql `SELECT COALESCE(SUM(amount::bigint-paid_amount),0)::float8 AS "allDues", COALESCE(SUM(amount::bigint-paid_amount) FILTER(WHERE due_date<=${todayKey}::date),0)::float8 AS "currentDues", COALESCE(SUM(amount::bigint-paid_amount) FILTER(WHERE due_date>=${startKey}::date AND due_date<${endKey}::date),0)::float8 AS "monthDues", COALESCE(SUM(amount::bigint-paid_amount) FILTER(WHERE type='RENT'),0)::float8 AS "unpaidRent" FROM billing_records WHERE ${scope} AND status IN ('ISSUED','DUE','PARTIALLY_PAID','OVERDUE')`),
+            this.prisma.$queryRaw(Prisma.sql `SELECT COALESCE(SUM(amount::bigint-paid_amount),0)::float8 AS "allDues", COALESCE(SUM(amount::bigint-paid_amount) FILTER(WHERE due_date<=${todayKey}::date),0)::float8 AS "currentDues", COALESCE(SUM(amount::bigint-paid_amount) FILTER(WHERE due_date>${todayKey}::date),0)::float8 AS "futureDues", COALESCE(SUM(amount::bigint-paid_amount) FILTER(WHERE due_date<${todayKey}::date),0)::float8 AS "overdueDues", COALESCE(SUM(amount::bigint-paid_amount) FILTER(WHERE due_date=${todayKey}::date),0)::float8 AS "todayDues", COALESCE(SUM(amount::bigint-paid_amount) FILTER(WHERE due_date>=${startKey}::date AND due_date<${endKey}::date),0)::float8 AS "monthDues", COALESCE(SUM(amount::bigint-paid_amount) FILTER(WHERE due_date>=${startKey}::date AND due_date<${endKey}::date AND type='RENT'),0)::float8 AS "monthRentDues", COALESCE(SUM(amount::bigint-paid_amount) FILTER(WHERE due_date>=${startKey}::date AND due_date<${endKey}::date AND type='ELECTRICITY'),0)::float8 AS "monthElectricityDues", COALESCE(SUM(amount::bigint-paid_amount) FILTER(WHERE due_date>=${startKey}::date AND due_date<${endKey}::date AND type='SECURITY_DEPOSIT'),0)::float8 AS "monthDepositDues", COALESCE(SUM(amount::bigint-paid_amount) FILTER(WHERE type='RENT'),0)::float8 AS "unpaidRent", COALESCE(SUM(amount::bigint-paid_amount) FILTER(WHERE type='SECURITY_DEPOSIT'),0)::float8 AS "unpaidDeposits" FROM billing_records WHERE ${scope} AND status IN ('ISSUED','DUE','PARTIALLY_PAID','OVERDUE')`),
             this.prisma.$queryRaw(Prisma.sql `
             WITH collections AS (${confirmedCollectionLines(org, propertyId)})
             SELECT COALESCE(SUM(amount), 0)::float8 AS "totalCollection",
+              COALESCE(SUM(amount) FILTER (WHERE collection_date = ${todayKey}::date), 0)::float8 AS "todayCollection",
               COALESCE(SUM(amount) FILTER (WHERE collection_date >= ${startKey}::date AND collection_date < ${endKey}::date
                 AND category IS NULL), 0)::float8 AS "monthUnattributedCollection",
               COALESCE(SUM(amount) FILTER (WHERE collection_date >= ${startKey}::date AND collection_date < ${endKey}::date), 0)::float8 AS "monthCollection",
@@ -233,10 +245,12 @@ let MoneyService = class MoneyService {
               COALESCE(SUM(amount) FILTER (WHERE collection_date >= ${startKey}::date AND collection_date < ${endKey}::date
                 AND category = 'RENT'), 0)::float8 AS "monthRentCollection",
               COALESCE(SUM(amount) FILTER (WHERE collection_date >= ${startKey}::date AND collection_date < ${endKey}::date
-                AND category = 'ELECTRICITY'), 0)::float8 AS "monthElectricityCollection"
+                AND category = 'ELECTRICITY'), 0)::float8 AS "monthElectricityCollection",
+              COALESCE(SUM(amount) FILTER (WHERE collection_date >= ${startKey}::date AND collection_date < ${endKey}::date
+                AND category = 'SECURITY_DEPOSIT'), 0)::float8 AS "monthDepositCollection"
             FROM collections
           `),
-            this.prisma.$queryRaw(Prisma.sql `SELECT COALESCE(SUM(e.amount),0)::float8 AS "monthExpenses", COALESCE(SUM(e.amount) FILTER(WHERE LOWER(c.name) IN ('salary','salaries')),0)::float8 AS "salaryExpenses", COALESCE(SUM(e.amount) FILTER(WHERE LOWER(c.name) IN ('rent','rent expenses')),0)::float8 AS "rentExpenses" FROM expenses e JOIN expense_categories c ON c.id=e.category_id WHERE e.organization_id=${org}::uuid AND e.expense_date>=${startKey}::date AND e.expense_date<${endKey}::date ${propertyId ? Prisma.sql `AND e.property_id=${propertyId}::uuid` : Prisma.empty}`),
+            this.prisma.$queryRaw(Prisma.sql `SELECT COALESCE(SUM(e.amount) FILTER(WHERE e.expense_date>=${startKey}::date AND e.expense_date<${endKey}::date),0)::float8 AS "monthExpenses", COALESCE(SUM(e.amount),0)::float8 AS "totalExpenses", COALESCE(SUM(e.amount) FILTER(WHERE e.expense_date>=${startKey}::date AND e.expense_date<${endKey}::date AND LOWER(c.name) IN ('salary','salaries')),0)::float8 AS "salaryExpenses", COALESCE(SUM(e.amount) FILTER(WHERE e.expense_date>=${startKey}::date AND e.expense_date<${endKey}::date AND LOWER(c.name) IN ('rent','rent expenses')),0)::float8 AS "rentExpenses", COALESCE(SUM(e.amount) FILTER(WHERE e.expense_date>=${startKey}::date AND e.expense_date<${endKey}::date AND LOWER(c.name) LIKE '%electric%'),0)::float8 AS "electricityExpenses", COALESCE(SUM(e.amount) FILTER(WHERE e.expense_date>=${startKey}::date AND e.expense_date<${endKey}::date AND LOWER(c.name) LIKE '%maint%'),0)::float8 AS "maintenanceExpenses" FROM expenses e JOIN expense_categories c ON c.id=e.category_id WHERE e.organization_id=${org}::uuid ${propertyId ? Prisma.sql `AND e.property_id=${propertyId}::uuid` : Prisma.empty}`),
             this.prisma.expenseCategory.count({
                 where: { organizationId: org, isActive: true },
             }),

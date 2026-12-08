@@ -60,8 +60,10 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         exceptionResponse !== null
       ) {
         const resp = exceptionResponse as Record<string, unknown>;
-        title = (resp['error'] as string) ?? this.statusToTitle(status);
-        detail = (resp['message'] as string) ?? exception.message;
+        title = typeof resp['error'] === 'string'
+          ? resp['error']
+          : this.statusToTitle(status);
+        detail = typeof resp['message'] === 'string' ? resp['message'] : exception.message;
         errors = resp['errors'] as
           Array<{ field: string; message: string }> | undefined;
       } else {
@@ -129,6 +131,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       422: 'Unprocessable Entity',
       429: 'Too Many Requests',
       500: 'Internal Server Error',
+      503: 'Service Unavailable',
     };
     return titles[status] ?? 'Error';
   }
@@ -143,6 +146,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       422: 'validation-error',
       429: 'rate-limited',
       500: 'internal-error',
+      503: 'service-unavailable',
     };
     return types[status] ?? 'unknown-error';
   }

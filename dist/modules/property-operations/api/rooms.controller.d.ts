@@ -69,6 +69,10 @@ export declare class RoomsController {
         dailyStayMaxPaise: number | null;
         areaSqft: number | null;
         isDisabledForRent: boolean;
+    } & {
+        beds: {
+            bedNumber: string;
+        }[];
     })[] | import("../../../common/pagination/index.js").PaginatedResponse<{
         beds: {
             id: string;
@@ -101,6 +105,10 @@ export declare class RoomsController {
         dailyStayMaxPaise: number | null;
         areaSqft: number | null;
         isDisabledForRent: boolean;
+    } & {
+        beds: {
+            bedNumber: string;
+        }[];
     }>>;
     floors(propertyId: string, orgId: string): Promise<string[]>;
     findRoomsPage(propertyId: string, query: QueryRoomsDto, orgId: string): Promise<({
@@ -135,6 +143,10 @@ export declare class RoomsController {
         dailyStayMaxPaise: number | null;
         areaSqft: number | null;
         isDisabledForRent: boolean;
+    } & {
+        beds: {
+            bedNumber: string;
+        }[];
     })[] | import("../../../common/pagination/index.js").PaginatedResponse<{
         beds: {
             id: string;
@@ -167,6 +179,10 @@ export declare class RoomsController {
         dailyStayMaxPaise: number | null;
         areaSqft: number | null;
         isDisabledForRent: boolean;
+    } & {
+        beds: {
+            bedNumber: string;
+        }[];
     }>>;
     findOneRoom(id: string, orgId: string): Promise<{
         property: {

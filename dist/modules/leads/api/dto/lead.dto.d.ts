@@ -105,3 +105,35 @@ export declare const leadStatsQuerySchema: z.ZodObject<{
     propertyId?: string | undefined;
 }>;
 export type LeadStatsQueryDto = z.infer<typeof leadStatsQuerySchema>;
+export declare const publicJoinSchema: z.ZodObject<{
+    propertyId: z.ZodString;
+    roomId: z.ZodOptional<z.ZodString>;
+    name: z.ZodString;
+    mobile: z.ZodString;
+    email: z.ZodOptional<z.ZodString>;
+    tenantType: z.ZodOptional<z.ZodEnum<["STUDENT", "PROFESSIONAL", "BACHELOR", "FAMILY", "COUPLE", "STAFF", "OTHER"]>>;
+    moveInDate: z.ZodOptional<z.ZodString>;
+    sharingPreference: z.ZodOptional<z.ZodString>;
+    notes: z.ZodOptional<z.ZodString>;
+}, "strip", z.ZodTypeAny, {
+    name: string;
+    mobile: string;
+    propertyId: string;
+    email?: string | undefined;
+    roomId?: string | undefined;
+    tenantType?: "STAFF" | "OTHER" | "STUDENT" | "PROFESSIONAL" | "BACHELOR" | "FAMILY" | "COUPLE" | undefined;
+    moveInDate?: string | undefined;
+    notes?: string | undefined;
+    sharingPreference?: string | undefined;
+}, {
+    name: string;
+    mobile: string;
+    propertyId: string;
+    email?: string | undefined;
+    roomId?: string | undefined;
+    tenantType?: "STAFF" | "OTHER" | "STUDENT" | "PROFESSIONAL" | "BACHELOR" | "FAMILY" | "COUPLE" | undefined;
+    moveInDate?: string | undefined;
+    notes?: string | undefined;
+    sharingPreference?: string | undefined;
+}>;
+export type PublicJoinDto = z.infer<typeof publicJoinSchema>;

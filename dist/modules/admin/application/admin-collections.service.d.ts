@@ -38,9 +38,9 @@ export declare class AdminCollectionsService {
             invoice: {
                 organizationId: string;
                 razorpayPaymentId: string | null;
+                collectionType: import("@prisma/client").$Enums.RentCollectionType;
                 invoiceNumber: string;
                 platformFee: number;
-                collectionType: import("@prisma/client").$Enums.RentCollectionType;
                 razorpayTransferId: string | null;
             } | undefined;
             resident: {

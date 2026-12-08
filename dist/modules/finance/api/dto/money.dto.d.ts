@@ -55,13 +55,13 @@ export declare const packageSchema: z.ZodEffects<z.ZodObject<{
     description?: string | undefined;
     version?: number | undefined;
 }>;
-export declare const moneyQuerySchema: z.ZodObject<{
+export declare const moneyQuerySchema: z.ZodEffects<z.ZodObject<{
     propertyId: z.ZodOptional<z.ZodString>;
     search: z.ZodDefault<z.ZodString>;
     page: z.ZodDefault<z.ZodNumber>;
     limit: z.ZodDefault<z.ZodNumber>;
     sort: z.ZodDefault<z.ZodEnum<["DATE_ASC", "DATE_DESC", "ROOM", "AMOUNT_DESC", "AMOUNT_ASC"]>>;
-    date: z.ZodDefault<z.ZodEnum<["ALL", "TODAY", "YESTERDAY", "30_DAYS", "3_MONTHS", "6_MONTHS"]>>;
+    date: z.ZodDefault<z.ZodEnum<["ALL", "TODAY", "YESTERDAY", "7_DAYS", "THIS_MONTH", "30_DAYS", "3_MONTHS", "6_MONTHS", "CUSTOM"]>>;
     defaulter: z.ZodDefault<z.ZodEnum<["ALL", "RENT", "OTHER"]>>;
     type: z.ZodOptional<z.ZodEnum<["RENT", "SECURITY_DEPOSIT", "ELECTRICITY", "WIFI", "MAINTENANCE", "OTHER"]>>;
     active: z.ZodDefault<z.ZodEnum<["ALL", "ACTIVE", "DISABLED"]>>;
@@ -79,7 +79,7 @@ export declare const moneyQuerySchema: z.ZodObject<{
 }, "strip", z.ZodTypeAny, {
     search: string;
     sort: "DATE_ASC" | "DATE_DESC" | "ROOM" | "AMOUNT_DESC" | "AMOUNT_ASC";
-    date: "ALL" | "TODAY" | "YESTERDAY" | "30_DAYS" | "3_MONTHS" | "6_MONTHS";
+    date: "ALL" | "THIS_MONTH" | "TODAY" | "YESTERDAY" | "7_DAYS" | "30_DAYS" | "3_MONTHS" | "6_MONTHS" | "CUSTOM";
     limit: number;
     page: number;
     defaulter: "OTHER" | "RENT" | "ALL";
@@ -93,7 +93,33 @@ export declare const moneyQuerySchema: z.ZodObject<{
     search?: string | undefined;
     type?: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "MAINTENANCE" | "WIFI" | undefined;
     sort?: "DATE_ASC" | "DATE_DESC" | "ROOM" | "AMOUNT_DESC" | "AMOUNT_ASC" | undefined;
-    date?: "ALL" | "TODAY" | "YESTERDAY" | "30_DAYS" | "3_MONTHS" | "6_MONTHS" | undefined;
+    date?: "ALL" | "THIS_MONTH" | "TODAY" | "YESTERDAY" | "7_DAYS" | "30_DAYS" | "3_MONTHS" | "6_MONTHS" | "CUSTOM" | undefined;
+    limit?: number | undefined;
+    page?: number | undefined;
+    propertyId?: string | undefined;
+    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
+    startDate?: string | undefined;
+    endDate?: string | undefined;
+    defaulter?: "OTHER" | "RENT" | "ALL" | undefined;
+    active?: "ACTIVE" | "DISABLED" | "ALL" | undefined;
+}>, {
+    search: string;
+    sort: "DATE_ASC" | "DATE_DESC" | "ROOM" | "AMOUNT_DESC" | "AMOUNT_ASC";
+    date: "ALL" | "THIS_MONTH" | "TODAY" | "YESTERDAY" | "7_DAYS" | "30_DAYS" | "3_MONTHS" | "6_MONTHS" | "CUSTOM";
+    limit: number;
+    page: number;
+    defaulter: "OTHER" | "RENT" | "ALL";
+    active: "ACTIVE" | "DISABLED" | "ALL";
+    type?: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "MAINTENANCE" | "WIFI" | undefined;
+    propertyId?: string | undefined;
+    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
+    startDate?: string | undefined;
+    endDate?: string | undefined;
+}, {
+    search?: string | undefined;
+    type?: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "MAINTENANCE" | "WIFI" | undefined;
+    sort?: "DATE_ASC" | "DATE_DESC" | "ROOM" | "AMOUNT_DESC" | "AMOUNT_ASC" | undefined;
+    date?: "ALL" | "THIS_MONTH" | "TODAY" | "YESTERDAY" | "7_DAYS" | "30_DAYS" | "3_MONTHS" | "6_MONTHS" | "CUSTOM" | undefined;
     limit?: number | undefined;
     page?: number | undefined;
     propertyId?: string | undefined;

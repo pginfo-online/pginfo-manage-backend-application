@@ -223,7 +223,7 @@ export declare const updateResidentSchema: z.ZodObject<{
     email: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     mobile: z.ZodOptional<z.ZodString>;
     whatsappNumber: z.ZodOptional<z.ZodNullable<z.ZodString>>;
-    alternatePhone: z.ZodOptional<z.ZodString>;
+    alternatePhone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     sendWhatsappReminder: z.ZodOptional<z.ZodBoolean>;
     stayType: z.ZodOptional<z.ZodEnum<["LONG_TERM", "SHORT_TERM"]>>;
     tenantType: z.ZodOptional<z.ZodEnum<["STUDENT", "PROFESSIONAL", "BACHELOR", "FAMILY", "COUPLE", "STAFF", "OTHER"]>>;
@@ -233,8 +233,8 @@ export declare const updateResidentSchema: z.ZodObject<{
     permanentAddress: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     parentName: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     parentPhone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
-    idProofUrl: z.ZodOptional<z.ZodString>;
-    agreementUrl: z.ZodOptional<z.ZodString>;
+    idProofUrl: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+    agreementUrl: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     profession: z.ZodOptional<z.ZodNativeEnum<{
         STUDENT: "STUDENT";
         WORKING_PROFESSIONAL: "WORKING_PROFESSIONAL";
@@ -242,6 +242,7 @@ export declare const updateResidentSchema: z.ZodObject<{
         OTHER: "OTHER";
     }>>;
     monthlyRent: z.ZodOptional<z.ZodNumber>;
+    securityDeposit: z.ZodOptional<z.ZodNumber>;
     status: z.ZodOptional<z.ZodNativeEnum<{
         PENDING_MOVE_IN: "PENDING_MOVE_IN";
         ACTIVE: "ACTIVE";
@@ -259,17 +260,18 @@ export declare const updateResidentSchema: z.ZodObject<{
     mobile?: string | undefined;
     firstName?: string | undefined;
     lastName?: string | undefined;
+    securityDeposit?: number | undefined;
     monthlyRent?: number | undefined;
     rentDueDay?: number | null | undefined;
     whatsappNumber?: string | null | undefined;
-    alternatePhone?: string | undefined;
+    alternatePhone?: string | null | undefined;
     sendWhatsappReminder?: boolean | undefined;
     emergencyContact?: string | null | undefined;
     permanentAddress?: string | null | undefined;
     parentName?: string | null | undefined;
     parentPhone?: string | null | undefined;
-    idProofUrl?: string | undefined;
-    agreementUrl?: string | undefined;
+    idProofUrl?: string | null | undefined;
+    agreementUrl?: string | null | undefined;
     profession?: "OTHER" | "STUDENT" | "WORKING_PROFESSIONAL" | "SELF_EMPLOYED" | undefined;
     stayType?: "LONG_TERM" | "SHORT_TERM" | undefined;
     tenantType?: "STAFF" | "OTHER" | "STUDENT" | "PROFESSIONAL" | "BACHELOR" | "FAMILY" | "COUPLE" | undefined;
@@ -284,17 +286,18 @@ export declare const updateResidentSchema: z.ZodObject<{
     mobile?: string | undefined;
     firstName?: string | undefined;
     lastName?: string | undefined;
+    securityDeposit?: number | undefined;
     monthlyRent?: number | undefined;
     rentDueDay?: number | null | undefined;
     whatsappNumber?: string | null | undefined;
-    alternatePhone?: string | undefined;
+    alternatePhone?: string | null | undefined;
     sendWhatsappReminder?: boolean | undefined;
     emergencyContact?: string | null | undefined;
     permanentAddress?: string | null | undefined;
     parentName?: string | null | undefined;
     parentPhone?: string | null | undefined;
-    idProofUrl?: string | undefined;
-    agreementUrl?: string | undefined;
+    idProofUrl?: string | null | undefined;
+    agreementUrl?: string | null | undefined;
     profession?: "OTHER" | "STUDENT" | "WORKING_PROFESSIONAL" | "SELF_EMPLOYED" | undefined;
     stayType?: "LONG_TERM" | "SHORT_TERM" | undefined;
     tenantType?: "STAFF" | "OTHER" | "STUDENT" | "PROFESSIONAL" | "BACHELOR" | "FAMILY" | "COUPLE" | undefined;

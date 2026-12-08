@@ -7,6 +7,10 @@ import type {
 } from '../domain/notification.interfaces.js';
 import type { EnvConfig } from '../../../config/index.js';
 
+const TEMPLATE_DEFAULT_LANGUAGE: Record<string, string> = {
+  rent_payment_link: 'en_US',
+};
+
 @Injectable()
 export class WhatsAppHttpAdapter implements WhatsAppAdapter {
   private readonly logger = new Logger(WhatsAppHttpAdapter.name);
@@ -31,24 +35,27 @@ export class WhatsAppHttpAdapter implements WhatsAppAdapter {
           error: 'Meta WhatsApp credentials are incomplete',
         };
       }
-      const language =
-        options.templateLanguage ??
-        this.config.get('META_WHATSAPP_TEMPLATE_LANGUAGE');
-      const version = this.config.get('META_WHATSAPP_API_VERSION');
-      const named =
-        this.config.get('META_WHATSAPP_TEMPLATE_PARAMETER_FORMAT') === 'NAMED';
       const reminderTemplate = this.config.get(
         'META_WHATSAPP_RENT_REMINDER_TEMPLATE',
       );
       const templateName =
         options.templateName ??
         (options.rentReminder ? reminderTemplate : undefined);
+      const language =
+        options.templateLanguage ??
+        (templateName ? TEMPLATE_DEFAULT_LANGUAGE[templateName] : undefined) ??
+        this.config.get('META_WHATSAPP_TEMPLATE_LANGUAGE');
+      const version = this.config.get('META_WHATSAPP_API_VERSION');
+      const named =
+        this.config.get('META_WHATSAPP_TEMPLATE_PARAMETER_FORMAT') === 'NAMED';
       if (options.rentReminder && !templateName) {
         return {
           success: false,
           error: 'Configure an approved WhatsApp rent reminder template',
         };
       }
+      const sanitizeParam = (val: string) =>
+        val.replace(/\s+/g, ' ').trim() || '-';
       const templateParams =
         options.templateParams ??
         (options.rentReminder
@@ -58,10 +65,13 @@ export class WhatsAppHttpAdapter implements WhatsAppAdapter {
             }
           : {});
       const parameters = options.bodyParameters
-        ? options.bodyParameters.map((text) => ({ type: 'text', text }))
+        ? options.bodyParameters.map((text) => ({
+            type: 'text',
+            text: sanitizeParam(text),
+          }))
         : Object.entries(templateParams).map(([name, text]) => ({
             type: 'text',
-            text,
+            text: sanitizeParam(text),
             ...(named ? { parameter_name: name } : {}),
           }));
       const components = [
@@ -137,14 +147,20 @@ export class WhatsAppHttpAdapter implements WhatsAppAdapter {
         return { success: true, messageId: `wa_${Date.now()}` };
       }
       const body = (await response.json().catch(() => null)) as {
-        error?: { code?: number; error_subcode?: number };
+        error?: {
+          code?: number;
+          error_subcode?: number;
+          message?: string;
+          error_data?: { details?: string };
+        };
         messages?: { id?: string }[];
       } | null;
       if (!response.ok) {
         const code = body?.error?.code;
         const subcode = body?.error?.error_subcode;
+        const detail = body?.error?.error_data?.details || body?.error?.message;
         const error = `WhatsApp provider rejected the message (HTTP ${response.status}${code ? `, code ${code}` : ''}${subcode ? `, subcode ${subcode}` : ''})`;
-        this.logger.warn(error);
+        this.logger.warn(detail ? `${error}: ${detail}` : error);
         return {
           success: false,
           error,

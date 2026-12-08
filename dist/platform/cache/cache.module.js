@@ -24,14 +24,13 @@ let CacheModule = CacheModule_1 = class CacheModule {
     }
     async onApplicationShutdown() {
         try {
-            if (this.client &&
-                (this.client.status === 'ready' || this.client.status === 'connecting')) {
+            if (this.client.status === 'ready') {
                 this.logger.log('Disconnecting Redis client gracefully...');
                 await this.client.quit();
             }
         }
-        catch {
-            this.client?.disconnect();
+        finally {
+            this.client.disconnect();
         }
     }
 };
@@ -46,14 +45,10 @@ CacheModule = CacheModule_1 = __decorate([
                     const redisOptions = buildRedisConnectionOptions(config);
                     const client = new Redis({
                         ...redisOptions,
-                        retryStrategy: (times) => {
-                            if (times > 10) {
-                                logger.error('Redis connection failed after 10 retries');
-                                return null;
-                            }
-                            return Math.min(times * 200, 5000);
-                        },
-                        lazyConnect: true,
+                        retryStrategy: (times) => Math.min(times * 250, 5_000),
+                        maxRetriesPerRequest: 1,
+                        commandTimeout: 2_000,
+                        enableOfflineQueue: false,
                     });
                     client.on('connect', () => logger.log('Redis connected'));
                     client.on('error', (err) => logger.error(`Redis error: ${err.message}`));

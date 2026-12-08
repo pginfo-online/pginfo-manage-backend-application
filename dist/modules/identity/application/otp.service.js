@@ -172,7 +172,7 @@ let OtpService = class OtpService {
             resendAfterSeconds: Math.max(0, Math.ceil((issuedAt.getTime() + cooldownSeconds * 1000 - now) / 1000)),
         };
     }
-    async verifyAndConsumeOtp(mobileInput, otpInput, purpose) {
+    async verifyAndConsumeOtp(mobileInput, otpInput, purpose, complete) {
         const mobile = normalizeIndianMobile(mobileInput);
         if (!mobile) {
             throw new AppError('INVALID_MOBILE', 'Please enter a valid 10-digit Indian mobile number.', HttpStatus.BAD_REQUEST);
@@ -233,13 +233,22 @@ let OtpService = class OtpService {
                 throw attemptsExceeded();
             throw new AppError('OTP_INVALID', `Invalid OTP. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining.`, HttpStatus.UNAUTHORIZED);
         }
-        const consumed = await this.prisma.otpVerification.updateMany({
-            where: available,
-            data: { consumedAt: now },
-        });
-        if (consumed.count !== 1)
-            throw unavailable();
-        return mobile;
+        const consume = async (db) => {
+            const consumed = await db.otpVerification.updateMany({
+                where: { ...available, expiresAt: { gt: new Date() } },
+                data: { consumedAt: new Date() },
+            });
+            if (consumed.count !== 1)
+                throw unavailable();
+        };
+        if (!complete) {
+            await consume(this.prisma);
+            return mobile;
+        }
+        return this.prisma.$transaction(async (tx) => {
+            await consume(tx);
+            return complete(mobile, tx);
+        }, { timeout: 30_000, maxWait: 15_000 });
     }
 };
 OtpService = OtpService_1 = __decorate([

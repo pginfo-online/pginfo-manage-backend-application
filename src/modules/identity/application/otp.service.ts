@@ -7,7 +7,7 @@ import {
   randomInt,
   timingSafeEqual,
 } from 'node:crypto';
-import type { OtpPurpose } from '@prisma/client';
+import type { OtpPurpose, Prisma } from '@prisma/client';
 import { PrismaService } from '../../../platform/database/index.js';
 import type { EnvConfig } from '../../../config/index.js';
 import {
@@ -255,7 +255,19 @@ export class OtpService {
     mobileInput: string,
     otpInput: string,
     purpose: OtpPurpose,
-  ): Promise<string> {
+  ): Promise<string>;
+  async verifyAndConsumeOtp<T>(
+    mobileInput: string,
+    otpInput: string,
+    purpose: OtpPurpose,
+    complete: (mobile: string, tx: Prisma.TransactionClient) => Promise<T>,
+  ): Promise<T>;
+  async verifyAndConsumeOtp<T>(
+    mobileInput: string,
+    otpInput: string,
+    purpose: OtpPurpose,
+    complete?: (mobile: string, tx: Prisma.TransactionClient) => Promise<T>,
+  ): Promise<string | T> {
     const mobile = normalizeIndianMobile(mobileInput);
     if (!mobile) {
       throw new AppError(
@@ -350,12 +362,29 @@ export class OtpService {
       );
     }
 
-    const consumed = await this.prisma.otpVerification.updateMany({
-      where: available,
-      data: { consumedAt: now },
-    });
-    if (consumed.count !== 1) throw unavailable();
+    const consume = async (
+      db: Pick<Prisma.TransactionClient, 'otpVerification'>,
+    ) => {
+      const consumed = await db.otpVerification.updateMany({
+        where: { ...available, expiresAt: { gt: new Date() } },
+        data: { consumedAt: new Date() },
+      });
+      if (consumed.count !== 1) throw unavailable();
+    };
 
-    return mobile;
+    if (!complete) {
+      await consume(this.prisma);
+      return mobile;
+    }
+
+    // Keep failed-attempt accounting outside this transaction. Only a valid
+    // code is reserved together with the writes that complete registration.
+    return this.prisma.$transaction(
+      async (tx) => {
+        await consume(tx);
+        return complete(mobile, tx);
+      },
+      { timeout: 30_000, maxWait: 15_000 },
+    );
   }
 }

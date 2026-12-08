@@ -124,7 +124,14 @@ let AnnouncementsService = AnnouncementsService_1 = class AnnouncementsService {
         };
         const residents = await this.prisma.resident.findMany({
             where: whereResident,
-            select: { id: true, firstName: true, email: true, mobile: true },
+            select: {
+                id: true,
+                firstName: true,
+                email: true,
+                mobile: true,
+                whatsappNumber: true,
+                sendWhatsappReminder: true,
+            },
         });
         await this.prisma.announcement.update({
             where: { id },
@@ -132,17 +139,28 @@ let AnnouncementsService = AnnouncementsService_1 = class AnnouncementsService {
         });
         let sentCount = 0;
         let failedCount = 0;
+        let lastWhatsappError = null;
+        const noticeTarget = rentTemplateText(announcement.property?.name || 'All Residents') ||
+            'PGInfo';
+        const noticeBody = rentTemplateText(`${announcement.title} — ${announcement.body}`) ||
+            announcement.title;
         for (const resident of residents) {
             try {
-                if (resident.mobile) {
+                const phone = resident.whatsappNumber || resident.mobile;
+                if (phone && resident.sendWhatsappReminder !== false) {
                     const res = await this.whatsappAdapter.send({
-                        to: resident.mobile,
-                        message: `📢 *${announcement.title}*\n\nDear ${resident.firstName},\n\n${announcement.body}\n\n— Property Management`,
+                        to: phone,
+                        templateName: 'property_announcement',
+                        templateLanguage: 'en',
+                        bodyParameters: [noticeTarget, noticeBody],
+                        message: `PGInfo notice for ${noticeTarget}: ${noticeBody}.`,
                     });
                     if (res.success)
                         sentCount++;
-                    else
+                    else {
                         failedCount++;
+                        lastWhatsappError ??= res.error ?? 'WhatsApp announcement rejected';
+                    }
                 }
                 if (resident.email) {
                     await this.emailAdapter.send({
@@ -175,6 +193,7 @@ let AnnouncementsService = AnnouncementsService_1 = class AnnouncementsService {
                     recipientsCount: residents.length,
                     sentCount,
                     failedCount,
+                    lastWhatsappError,
                 },
             },
         });
@@ -184,6 +203,7 @@ let AnnouncementsService = AnnouncementsService_1 = class AnnouncementsService {
                 recipientsTotal: residents.length,
                 sentCount,
                 failedCount,
+                lastWhatsappError,
             },
         };
     }
@@ -358,16 +378,17 @@ let AnnouncementsService = AnnouncementsService_1 = class AnnouncementsService {
                         ? 'META_WHATSAPP_RENT_OVERDUE_BUTTON_PREFIX'
                         : 'META_WHATSAPP_RENT_REMINDER_BUTTON_PREFIX');
                     const buttonMismatch = Boolean(approvedPrefix && approvedPrefix !== hostedPrefix);
+                    const jwtSecret = this.config.get('JWT_SECRET');
                     const rentTemplate = {
                         templateName: overdueDays ? 'rent_overdue' : 'rent_reminder',
-                        ...(approvedPrefix && !buttonMismatch
+                        ...(!buttonMismatch && jwtSecret
                             ? {
-                                urlButtonParameter: rentReminderToken(orgId, resident.id, resident.propertyId, this.config.get('JWT_SECRET')),
+                                urlButtonParameter: rentReminderToken(orgId, resident.id, resident.propertyId, jwtSecret),
                             }
                             : {}),
                         templateLanguage: 'en',
                         bodyParameters: [
-                            resident.firstName,
+                            resident.firstName || 'Tenant',
                             resident.property?.name ?? 'Accommodation',
                             resident.room?.roomNumber ?? 'Unassigned',
                             rentTemplateAmount(due),
@@ -378,7 +399,35 @@ let AnnouncementsService = AnnouncementsService_1 = class AnnouncementsService {
                             resident.property?.ownerName ||
                                 resident.property?.name ||
                                 'PGInfo',
-                        ].map(rentTemplateText),
+                        ].map((value) => rentTemplateText(value) || '-'),
+                    };
+                    const sendRentWhatsApp = async () => {
+                        const primary = await this.whatsappAdapter.send({
+                            to: resident.whatsappNumber || resident.mobile,
+                            message,
+                            ...whatsappTemplate,
+                        });
+                        if (!autopay &&
+                            !primary.success &&
+                            !primary.acceptanceUnknown &&
+                            primary.error &&
+                            /(?:code 131008|code 132000|code 132001|code 132012)/.test(primary.error)) {
+                            const fallback = await this.whatsappAdapter.send({
+                                to: resident.whatsappNumber || resident.mobile,
+                                message,
+                                templateName: 'rent_due_reminder',
+                                templateLanguage: 'en',
+                                bodyParameters: [
+                                    rentTemplateText(resident.firstName || 'Tenant') || 'Tenant',
+                                    Monetary.formatINR(due),
+                                    rentTemplateText(resident.property?.name ?? 'Accommodation') ||
+                                        'PGInfo',
+                                ],
+                            });
+                            if (fallback.success)
+                                return fallback;
+                        }
+                        return primary;
                     };
                     const whatsappTemplate = autopay
                         ? {
@@ -412,11 +461,7 @@ let AnnouncementsService = AnnouncementsService_1 = class AnnouncementsService {
                                     error: 'The approved WhatsApp Pay button does not use the PGInfo reminder URL',
                                     messageId: undefined,
                                 })
-                                : this.whatsappAdapter.send({
-                                    to: resident.whatsappNumber || resident.mobile,
-                                    message,
-                                    ...whatsappTemplate,
-                                })
+                                : sendRentWhatsApp()
                             : undefined,
                         dto.channel !== 'WHATSAPP' && resident.email
                             ? this.emailAdapter.send({ to: resident.email, subject, html })

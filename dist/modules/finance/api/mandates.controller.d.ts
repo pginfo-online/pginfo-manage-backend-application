@@ -143,10 +143,10 @@ export declare class MandatesController {
             billingRecordId: string | null;
             razorpayOrderId: string | null;
             razorpayPaymentId: string | null;
+            collectionType: import("@prisma/client").$Enums.RentCollectionType;
             invoiceNumber: string;
             platformFee: number;
             transferAmount: number;
-            collectionType: import("@prisma/client").$Enums.RentCollectionType;
             paidAt: Date | null;
             razorpayTransferId: string | null;
             fallbackPaymentUrl: string | null;
@@ -286,10 +286,10 @@ export declare class MandatesController {
             billingRecordId: string | null;
             razorpayOrderId: string | null;
             razorpayPaymentId: string | null;
+            collectionType: import("@prisma/client").$Enums.RentCollectionType;
             invoiceNumber: string;
             platformFee: number;
             transferAmount: number;
-            collectionType: import("@prisma/client").$Enums.RentCollectionType;
             paidAt: Date | null;
             razorpayTransferId: string | null;
             fallbackPaymentUrl: string | null;

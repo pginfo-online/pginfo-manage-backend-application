@@ -74,7 +74,9 @@ describe('AuthService', () => {
     };
 
     mockOtpService = {
-      verifyAndConsumeOtp: vi.fn().mockResolvedValue('9876543210'),
+      verifyAndConsumeOtp: vi.fn(async (_mobile, _otp, _purpose, complete) =>
+        complete ? complete('9876543210', mockTransaction) : '9876543210',
+      ),
     };
 
     authService = new AuthService(
@@ -185,10 +187,16 @@ describe('AuthService', () => {
       expect(mockPrisma.user.findUnique).toHaveBeenCalledWith(
         expect.objectContaining({ where: { mobile: '9876543210' } }),
       );
-      expect(verify).toHaveBeenCalledWith('owner-password-hash', 'OwnerPassword1');
+      expect(verify).toHaveBeenCalledWith(
+        'owner-password-hash',
+        'OwnerPassword1',
+      );
       expect(result.user.activeOrganizationId).toBe('owner-org');
       expect(result.user.activeOrganizationRole).toBe('OWNER');
-      expect(loginSchema.safeParse({ mobile: 'abc9876543210', password: 'pass' }).success).toBe(false);
+      expect(
+        loginSchema.safeParse({ mobile: 'abc9876543210', password: 'pass' })
+          .success,
+      ).toBe(false);
     } finally {
       verify.mockRestore();
     }
@@ -247,6 +255,7 @@ describe('AuthService', () => {
       '9876543210',
       '7890',
       'REGISTER',
+      expect.any(Function),
     );
     expect(mockTransaction.user.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
