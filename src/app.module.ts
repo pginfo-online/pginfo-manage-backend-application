@@ -30,6 +30,7 @@ import { MetersModule } from './modules/meters/meters.module.js';
 import { TemplatesModule } from './modules/templates/templates.module.js';
 import { ReviewsModule } from './modules/reviews/reviews.module.js';
 import { AdminModule } from './modules/admin/admin.module.js';
+import { SupportModule } from './modules/support/support.module.js';
 
 // Config
 import { validate, type EnvConfig } from './config/index.js';
@@ -87,6 +88,7 @@ import { validate, type EnvConfig } from './config/index.js';
     TemplatesModule,
     ReviewsModule,
     AdminModule,
+    SupportModule,
   ],
 })
 export class AppModule {}

@@ -58,12 +58,13 @@ let CloudinaryStorageService = class CloudinaryStorageService {
             format: result.format ?? options.contentType ?? 'unknown',
         };
     }
-    async delete(publicId) {
+    async delete(publicId, authenticated = false) {
         this.assertConfigured();
         for (const resourceType of ['image', 'raw', 'video']) {
             const result = await cloudinary.uploader.destroy(publicId, {
                 invalidate: true,
                 resource_type: resourceType,
+                type: authenticated ? 'authenticated' : 'upload',
             });
             if (result.result === 'ok')
                 return;
@@ -72,8 +73,16 @@ let CloudinaryStorageService = class CloudinaryStorageService {
             }
         }
     }
-    async getSignedUrl(publicId, expiresInSeconds = 3600) {
+    async getSignedUrl(publicId, expiresInSeconds = 3600, format) {
         this.assertConfigured();
+        if (format) {
+            return cloudinary.utils.private_download_url(publicId, format, {
+                resource_type: 'image',
+                type: 'authenticated',
+                expires_at: Math.floor(Date.now() / 1000) + expiresInSeconds,
+                attachment: false,
+            });
+        }
         return cloudinary.url(publicId, {
             secure: true,
             sign_url: true,

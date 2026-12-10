@@ -4,7 +4,7 @@ export declare class CloudinaryStorageService implements StorageService {
     private readonly configured;
     constructor(config: ConfigService);
     upload(file: Buffer, options: UploadOptions): Promise<UploadResult>;
-    delete(publicId: string): Promise<void>;
-    getSignedUrl(publicId: string, expiresInSeconds?: number): Promise<string>;
+    delete(publicId: string, authenticated?: boolean): Promise<void>;
+    getSignedUrl(publicId: string, expiresInSeconds?: number, format?: string): Promise<string>;
     private assertConfigured;
 }

@@ -1,7 +1,7 @@
 export interface StorageService {
     upload(file: Buffer, options: UploadOptions): Promise<UploadResult>;
-    delete(publicId: string): Promise<void>;
-    getSignedUrl(publicId: string, expiresInSeconds?: number): Promise<string>;
+    delete(publicId: string, authenticated?: boolean): Promise<void>;
+    getSignedUrl(publicId: string, expiresInSeconds?: number, format?: string): Promise<string>;
 }
 export interface UploadOptions {
     folder: string;

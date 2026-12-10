@@ -36,6 +36,7 @@ AdminModule = __decorate([
             AdminAppReleasesController,
             MobileReleasesController,
         ],
+        exports: [AdminAuditService, PlatformAdminGuard],
         providers: [
             AdminCollectionsService,
             PlatformAdminGuard,

@@ -32,6 +32,12 @@ model User {
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
+  supportTickets             SupportTicket[] @relation("SupportRequester")
+  assignedSupportTickets     SupportTicket[] @relation("SupportAssignee")
+  supportTicketEvents        SupportTicketEvent[]
+  supportDemos               SupportDemo[]
+  supportNotifications       SupportNotification[]
+
   // Relations
   listingIdentity           ListingIdentityLink?
   memberships             OrganizationMember[]
@@ -1625,4 +1631,165 @@ model AppVersion {
   @@unique([platform, version, build])
   @@index([platform, isActive, build(sort: Desc)])
   @@map("app_versions")
+}
+
+enum SupportTicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_FOR_CUSTOMER
+  RESOLVED
+  CLOSED
+
+  @@map("support_ticket_status")
+}
+
+enum SupportPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+
+  @@map("support_priority")
+}
+
+enum SupportDemoStatus {
+  REQUESTED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+
+  @@map("support_demo_status")
+}
+
+enum SupportResourceKind {
+  FAQ
+  TUTORIAL
+
+  @@map("support_resource_kind")
+}
+
+model SupportTicket {
+  id             String              @id @default(uuid()) @db.Uuid
+  number         Int                 @unique @default(autoincrement())
+  requesterId    String              @map("requester_id") @db.Uuid
+  assigneeId     String?             @map("assignee_id") @db.Uuid
+  description    String              @db.VarChar(4000)
+  reportedUrgent Boolean             @default(false) @map("reported_urgent")
+  status         SupportTicketStatus @default(OPEN)
+  priority       SupportPriority     @default(NORMAL)
+  resolution     String?             @db.VarChar(2000)
+  requestKey     String              @map("request_key") @db.Uuid
+  requestHash    String              @map("request_hash") @db.Char(64)
+  version        Int                 @default(1)
+  resolvedAt     DateTime?           @map("resolved_at") @db.Timestamptz
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+
+  requester     User                  @relation("SupportRequester", fields: [requesterId], references: [id], onDelete: Restrict)
+  assignee      User?                 @relation("SupportAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  attachments   SupportAttachment[]
+  events        SupportTicketEvent[]
+  notifications SupportNotification[]
+
+  @@unique([requesterId, requestKey])
+  @@index([requesterId, createdAt(sort: Desc), id])
+  @@index([requesterId, status, createdAt(sort: Desc), id])
+  @@index([status, createdAt(sort: Desc), id])
+  @@index([priority, status])
+  @@index([assigneeId, status])
+  @@index([createdAt(sort: Desc), id])
+  @@index([resolvedAt])
+  @@map("support_tickets")
+}
+
+model SupportAttachment {
+  id          String @id @default(uuid()) @db.Uuid
+  ticketId    String @map("ticket_id") @db.Uuid
+  storageId   String @unique @map("storage_id")
+  filename    String @db.VarChar(120)
+  contentType String @map("content_type") @db.VarChar(32)
+  format      String @db.VarChar(12)
+  bytes       Int
+  ticket      SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId])
+  @@map("support_attachments")
+}
+
+model SupportTicketEvent {
+  id        String              @id @default(uuid()) @db.Uuid
+  ticketId  String              @map("ticket_id") @db.Uuid
+  actorId   String              @map("actor_id") @db.Uuid
+  version   Int
+  status    SupportTicketStatus
+  changes   Json
+  createdAt DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  ticket    SupportTicket       @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  actor     User                @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@unique([ticketId, version])
+  @@map("support_ticket_events")
+}
+
+model SupportDemo {
+  id          String            @id @default(uuid()) @db.Uuid
+  requesterId String           @map("requester_id") @db.Uuid
+  fullName    String            @map("full_name") @db.VarChar(120)
+  contact     String            @db.VarChar(16)
+  capacity    Int
+  scheduledAt DateTime          @map("scheduled_at") @db.Timestamptz
+  status      SupportDemoStatus @default(REQUESTED)
+  message     String?           @db.VarChar(1000)
+  requestKey  String            @map("request_key") @db.Uuid
+  requestHash String            @map("request_hash") @db.Char(64)
+  version     Int               @default(1)
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+
+  requester     User                  @relation(fields: [requesterId], references: [id], onDelete: Restrict)
+  notifications SupportNotification[]
+
+  @@unique([requesterId, requestKey])
+  @@index([status, scheduledAt, id])
+  @@index([scheduledAt, id])
+  @@map("support_demos")
+}
+
+model SupportResource {
+  id          String              @id @default(uuid()) @db.Uuid
+  kind        SupportResourceKind
+  title       String              @db.VarChar(160)
+  body        String?             @db.VarChar(4000)
+  videoUrl    String?             @map("video_url") @db.VarChar(2048)
+  thumbnailUrl String?            @map("thumbnail_url") @db.VarChar(2048)
+  storageId   String?             @unique @map("storage_id")
+  published   Boolean             @default(false)
+  sortOrder   Int                 @default(0) @map("sort_order")
+  version     Int                 @default(1)
+  createdAt   DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([kind, published, sortOrder, id])
+  @@index([kind, sortOrder, id])
+  @@map("support_resources")
+}
+
+model SupportNotification {
+  id          String         @id @default(uuid()) @db.Uuid
+  recipientId String         @map("recipient_id") @db.Uuid
+  ticketId    String?        @map("ticket_id") @db.Uuid
+  demoId      String?        @map("demo_id") @db.Uuid
+  title       String         @db.VarChar(160)
+  message     String         @db.VarChar(2000)
+  readAt      DateTime?      @map("read_at") @db.Timestamptz
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  recipient   User           @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  ticket      SupportTicket? @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  demo        SupportDemo?   @relation(fields: [demoId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, createdAt(sort: Desc), id])
+  @@index([recipientId, readAt])
+  @@index([ticketId])
+  @@index([demoId])
+  @@map("support_notifications")
 }

@@ -11,12 +11,16 @@ export interface StorageService {
   /**
    * Delete a file by its public ID or URL.
    */
-  delete(publicId: string): Promise<void>;
+  delete(publicId: string, authenticated?: boolean): Promise<void>;
 
   /**
    * Generate a short-lived signed URL for private file access.
    */
-  getSignedUrl(publicId: string, expiresInSeconds?: number): Promise<string>;
+  getSignedUrl(
+    publicId: string,
+    expiresInSeconds?: number,
+    format?: string,
+  ): Promise<string>;
 }
 
 export interface UploadOptions {

@@ -31,6 +31,7 @@ import { AdminGovernanceService } from './application/admin-governance.service.j
     AdminAppReleasesController,
     MobileReleasesController,
   ],
+  exports: [AdminAuditService, PlatformAdminGuard],
   providers: [
     AdminCollectionsService,
     PlatformAdminGuard,

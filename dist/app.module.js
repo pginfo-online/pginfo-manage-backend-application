@@ -32,6 +32,7 @@ import { MetersModule } from './modules/meters/meters.module.js';
 import { TemplatesModule } from './modules/templates/templates.module.js';
 import { ReviewsModule } from './modules/reviews/reviews.module.js';
 import { AdminModule } from './modules/admin/admin.module.js';
+import { SupportModule } from './modules/support/support.module.js';
 import { validate } from './config/index.js';
 let AppModule = class AppModule {
 };
@@ -79,6 +80,7 @@ AppModule = __decorate([
             TemplatesModule,
             ReviewsModule,
             AdminModule,
+            SupportModule,
         ],
     })
 ], AppModule);

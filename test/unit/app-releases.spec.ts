@@ -55,6 +55,36 @@ describe('AppReleasesService (PostgreSQL)', () => {
     expect(service.evaluateClientAction(policy, '2.0.0', 10, 10), 'none');
   });
 
+  it('does not treat a stale lower version with a higher build as newer', () => {
+    const prisma = {} as never;
+    const audit = {} as never;
+    const service = new AppReleasesService(prisma, audit);
+    const policy = {
+      platform: 'android' as const,
+      revision: 2,
+      mode: 'optional' as const,
+      updateType: 'optional' as const,
+      build: 25,
+      latestBuild: 25,
+      minSupportedBuild: 1,
+      latestVersion: '1.0.4',
+      minSupportedVersion: '1.0.0',
+      rolloutPercentage: 100,
+      isMaintenance: false,
+      title: 'Update',
+      message: 'Please update',
+      releaseNotes: [],
+      url: 'https://play.google.com/store/apps/details?id=com.pginfo.onlinee',
+      storeUrl: 'https://play.google.com/store/apps/details?id=com.pginfo.onlinee',
+      remindIntervalHours: 24,
+      maintenanceEta: null,
+      isActive: true,
+      updatedAt: null,
+    };
+
+    expect(service.evaluateClientAction(policy, '1.0.6', 8)).toBe('none');
+  });
+
   it('publishes policy to PostgreSQL, writes audit log, and invalidates Redis cache', async () => {
     const updatedRow = {
       id: '22222222-2222-2222-2222-222222222222',

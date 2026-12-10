@@ -225,10 +225,17 @@ let AppReleasesService = class AppReleasesService {
             clientBuild > 0;
         const hasVersion = typeof clientVersion === 'string' &&
             /^\d+\.\d+\.\d+$/.test(clientVersion.trim());
+        const minVersionComparison = hasVersion
+            ? compareSemver(clientVersion.trim(), policy.minSupportedVersion)
+            : 0;
         const belowMinBuild = hasBuild && clientBuild < policy.minSupportedBuild;
-        const belowMinVersion = hasVersion &&
-            compareSemver(clientVersion.trim(), policy.minSupportedVersion) < 0;
-        if (belowMinBuild || belowMinVersion) {
+        const belowMinimum = minVersionComparison < 0 ||
+            (hasVersion &&
+                minVersionComparison === 0 &&
+                hasBuild &&
+                clientBuild < policy.minSupportedBuild) ||
+            belowMinBuild;
+        if (belowMinimum) {
             return 'mandatory';
         }
         if (typeof clientBucket === 'number' &&
@@ -237,13 +244,19 @@ let AppReleasesService = class AppReleasesService {
             clientBucket >= policy.rolloutPercentage) {
             return 'none';
         }
-        const belowLatestBuild = hasBuild && clientBuild < policy.latestBuild;
-        const belowLatestVersion = hasVersion &&
-            compareSemver(clientVersion.trim(), policy.latestVersion) < 0;
         if (!hasBuild && !hasVersion) {
             return policy.mode;
         }
-        if (belowLatestBuild || belowLatestVersion) {
+        const latestVersionComparison = hasVersion
+            ? compareSemver(clientVersion.trim(), policy.latestVersion)
+            : 0;
+        const belowLatest = hasVersion
+            ? latestVersionComparison < 0 ||
+                (latestVersionComparison === 0 &&
+                    hasBuild &&
+                    clientBuild < policy.latestBuild)
+            : hasBuild && clientBuild < policy.latestBuild;
+        if (belowLatest) {
             return policy.mode;
         }
         return 'none';
