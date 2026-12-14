@@ -24,6 +24,8 @@ import {
 import { ZodValidationPipe } from '../../../common/validation/index.js';
 import {
   dashboardQuerySchema,
+  periodSchema,
+  type PeriodQuery,
   dashboardPropertiesQuerySchema,
   type DashboardQueryDto,
   type DashboardPropertiesQueryDto,
@@ -67,9 +69,18 @@ export class DashboardController {
   @ApiOperation({ summary: 'Get today’s confirmed net collections for Home' })
   getTodayCollection(
     @CurrentOrgId() orgId: string,
-    @Query(new ZodValidationPipe(dashboardQuerySchema)) query: DashboardQueryDto,
+    @Query(new ZodValidationPipe(dashboardQuerySchema))
+    query: DashboardQueryDto,
   ) {
     return this.dashboardService.getTodayCollection(orgId, query.propertyId);
+  }
+
+  @Get('period')
+  getPeriod(
+    @CurrentOrgId() orgId: string,
+    @Query(new ZodValidationPipe(periodSchema)) query: PeriodQuery,
+  ) {
+    return this.dashboardService.getPeriod(orgId, query);
   }
 
   @Get('metrics')
@@ -122,7 +133,9 @@ export class DashboardController {
   }
 
   @Get('notifications')
-  @ApiOperation({ summary: 'Get organization-wide activity feed for notifications drawer' })
+  @ApiOperation({
+    summary: 'Get organization-wide activity feed for notifications drawer',
+  })
   async getNotifications(
     @CurrentOrgId() orgId: string,
     @Query(new ZodValidationPipe(notificationsQuerySchema))

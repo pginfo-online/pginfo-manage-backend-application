@@ -16,7 +16,7 @@ import { DashboardService } from '../application/dashboard.service.js';
 import { JwtAuthGuard, CurrentOrgId, } from '../../../platform/authentication/index.js';
 import { RequireOrgGuard, OrgRolesGuard, } from '../../../platform/authorization/index.js';
 import { ZodValidationPipe } from '../../../common/validation/index.js';
-import { dashboardQuerySchema, dashboardPropertiesQuerySchema, } from './dto/dashboard.dto.js';
+import { dashboardQuerySchema, periodSchema, dashboardPropertiesQuerySchema, } from './dto/dashboard.dto.js';
 import { activityQuerySchema, notificationsQuerySchema, } from './dto/activity.dto.js';
 let DashboardController = class DashboardController {
     dashboardService;
@@ -31,6 +31,9 @@ let DashboardController = class DashboardController {
     }
     getTodayCollection(orgId, query) {
         return this.dashboardService.getTodayCollection(orgId, query.propertyId);
+    }
+    getPeriod(orgId, query) {
+        return this.dashboardService.getPeriod(orgId, query);
     }
     async getMetrics(orgId, query) {
         return this.dashboardService.getMetrics(orgId, query.propertyId, query.month, query.year, query.fy === 'true');
@@ -75,6 +78,14 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], DashboardController.prototype, "getTodayCollection", null);
 __decorate([
+    Get('period'),
+    __param(0, CurrentOrgId()),
+    __param(1, Query(new ZodValidationPipe(periodSchema))),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:returntype", void 0)
+], DashboardController.prototype, "getPeriod", null);
+__decorate([
     Get('metrics'),
     ApiOperation({
         summary: 'Get aggregate operational and financial indicators (occupancy, dues, collections, net profit)',
@@ -109,7 +120,9 @@ __decorate([
 ], DashboardController.prototype, "getActivity", null);
 __decorate([
     Get('notifications'),
-    ApiOperation({ summary: 'Get organization-wide activity feed for notifications drawer' }),
+    ApiOperation({
+        summary: 'Get organization-wide activity feed for notifications drawer',
+    }),
     __param(0, CurrentOrgId()),
     __param(1, Query(new ZodValidationPipe(notificationsQuerySchema))),
     __metadata("design:type", Function),

@@ -27,3 +27,9 @@ export const dashboardPropertiesQuerySchema = z.object({
 export type DashboardPropertiesQueryDto = z.infer<
   typeof dashboardPropertiesQuerySchema
 >;
+
+export const periodSchema = z.object({
+  propertyId: z.string().uuid().optional(),
+  range: z.enum(['today', 'month', 'lastMonth', 'year', 'lastYear']),
+});
+export type PeriodQuery = z.infer<typeof periodSchema>;

@@ -9,7 +9,10 @@ import type {
   ActivityQueryDto,
   NotificationsQueryDto,
 } from '../api/dto/activity.dto.js';
-import type { DashboardPropertiesQueryDto } from '../api/dto/dashboard.dto.js';
+import type {
+  PeriodQuery,
+  DashboardPropertiesQueryDto,
+} from '../api/dto/dashboard.dto.js';
 
 type BillingAmount = bigint | Prisma.Decimal | null;
 
@@ -54,6 +57,77 @@ export class DashboardService {
 
   constructor(private readonly prisma: PrismaService) {}
 
+  async getPeriod(orgId: string, { range, propertyId }: PeriodQuery) {
+    const property = propertyId
+      ? await this.prisma.property.findFirst({
+          where: { organizationId: orgId, id: propertyId },
+          select: { timezone: true },
+        })
+      : null;
+    if (propertyId && !property)
+      throw new NotFoundException('Property not found');
+    const zone = property?.timezone ?? 'Asia/Kolkata';
+    const now = new Date(dateKeyInTimeZone(new Date(), zone));
+    const annual = range === 'year' || range === 'lastYear';
+    const y = now.getUTCFullYear() - Number(range === 'lastYear');
+    const m = annual ? 0 : now.getUTCMonth() - Number(range === 'lastMonth');
+    const start = range === 'today' ? now : new Date(Date.UTC(y, m, 1));
+    const end =
+      range === 'today'
+        ? new Date(+now + 86400000)
+        : new Date(Date.UTC(y, m + (annual ? 12 : 1), 1));
+    const from = start.toISOString().slice(0, 10);
+    const until = end.toISOString().slice(0, 10);
+    const scope = {
+      organizationId: orgId,
+      ...(propertyId ? { propertyId } : {}),
+    };
+    const filter = propertyId
+      ? Prisma.sql`AND property_id=${propertyId}::uuid`
+      : Prisma.empty;
+    const [[payments], [bills], expenses, deposits] = await Promise.all([
+      this.prisma.$queryRaw<{ collected: bigint; rent: bigint }[]>`
+        SELECT COALESCE(sum(amount),0) collected, COALESCE(sum(amount) FILTER(WHERE category='RENT'),0) rent
+        FROM (${confirmedCollectionLines(orgId, propertyId)}) lines
+        WHERE collection_date>=${from}::date AND collection_date<${until}::date`,
+      this.prisma.$queryRaw<{ dues: bigint }[]>`
+        SELECT COALESCE(sum(greatest(amount::bigint-paid_amount,0)),0) dues FROM billing_records
+        WHERE organization_id=${orgId}::uuid ${filter} AND due_date>=${from}::date AND due_date<${until}::date
+        AND status IN ('ISSUED','DUE','PARTIALLY_PAID','OVERDUE')`,
+      this.prisma.expense.aggregate({
+        where: { ...scope, expenseDate: { gte: start, lt: end } },
+        _sum: { amount: true },
+      }),
+      this.prisma.resident.aggregate({
+        where: {
+          ...scope,
+          status: { in: ['ACTIVE', 'NOTICE_PERIOD', 'PENDING_MOVE_IN'] },
+        },
+        _sum: { securityDeposit: true },
+      }),
+    ]);
+    const totals = {
+      from,
+      collected: Number(payments.collected),
+      rent: Number(payments.rent),
+      dues: Number(bills.dues),
+      expenses: expenses._sum.amount ?? 0,
+      deposits: deposits._sum.securityDeposit ?? 0,
+    };
+    if (range !== 'lastMonth') return totals;
+    const bounds = Prisma.sql`created_at >= (${from}::date::timestamp AT TIME ZONE ${zone}) AND created_at < (${until}::date::timestamp AT TIME ZONE ${zone})`;
+    const [growth] = await this.prisma.$queryRaw<
+      { rooms: number; beds: number; tenants: number }[]
+    >`
+      WITH portfolio AS (SELECT id,created_at FROM rooms WHERE organization_id=${orgId}::uuid ${filter})
+      SELECT (SELECT count(*)::int FROM portfolio WHERE ${bounds}) rooms,
+       (SELECT count(*)::int FROM beds WHERE organization_id=${orgId}::uuid AND room_id IN (SELECT id FROM portfolio) AND ${bounds}) beds,
+       (SELECT count(*)::int FROM residents WHERE organization_id=${orgId}::uuid ${filter}
+        AND status <> 'PENDING_MOVE_IN' AND coalesce(move_in_date,joining_date)<${until}::date
+        AND (move_out_date>=${from}::date OR (move_out_date IS NULL AND status IN ('ACTIVE','NOTICE_PERIOD')))) tenants`;
+    return { ...totals, ...growth };
+  }
+
   async getTodayCollection(orgId: string, propertyId?: string) {
     const property = propertyId
       ? await this.prisma.property.findFirst({
@@ -61,8 +135,12 @@ export class DashboardService {
           select: { timezone: true },
         })
       : null;
-    if (propertyId && !property) throw new NotFoundException('Property not found');
-    const today = dateKeyInTimeZone(new Date(), property?.timezone ?? 'Asia/Kolkata');
+    if (propertyId && !property)
+      throw new NotFoundException('Property not found');
+    const today = dateKeyInTimeZone(
+      new Date(),
+      property?.timezone ?? 'Asia/Kolkata',
+    );
     const [row] = await this.prisma.$queryRaw<{ amount: bigint }[]>`
       SELECT COALESCE(SUM(amount), 0) AS amount
       FROM (${confirmedCollectionLines(orgId, propertyId)}) AS confirmed
@@ -704,10 +782,16 @@ export class DashboardService {
           },
         },
       }),
-      this.prisma.$queryRaw<Array<{
-        propertyId: string; active: number; notice: number;
-        missingId: number; missingAgreement: number; missingEmail: number;
-      }>>`
+      this.prisma.$queryRaw<
+        Array<{
+          propertyId: string;
+          active: number;
+          notice: number;
+          missingId: number;
+          missingAgreement: number;
+          missingEmail: number;
+        }>
+      >`
         SELECT property_id AS "propertyId",
           COUNT(*) FILTER (WHERE status IN ('ACTIVE','NOTICE_PERIOD'))::int AS active,
           COUNT(*) FILTER (WHERE status = 'NOTICE_PERIOD')::int AS notice,

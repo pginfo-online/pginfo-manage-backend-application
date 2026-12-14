@@ -19,4 +19,8 @@ export const dashboardPropertiesQuerySchema = z.object({
     search: z.string().trim().max(100).default(''),
     page: z.coerce.number().int().min(1).default(1),
 });
+export const periodSchema = z.object({
+    propertyId: z.string().uuid().optional(),
+    range: z.enum(['today', 'month', 'lastMonth', 'year', 'lastYear']),
+});
 //# sourceMappingURL=dashboard.dto.js.map

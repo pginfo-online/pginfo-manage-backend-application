@@ -1,13 +1,13 @@
 import { DashboardService } from '../application/dashboard.service.js';
-import { type DashboardQueryDto, type DashboardPropertiesQueryDto } from './dto/dashboard.dto.js';
+import { type PeriodQuery, type DashboardQueryDto, type DashboardPropertiesQueryDto } from './dto/dashboard.dto.js';
 import { type ActivityQueryDto, type NotificationsQueryDto } from './dto/activity.dto.js';
 export declare class DashboardController {
     private readonly dashboardService;
     constructor(dashboardService: DashboardService);
     getProperties(orgId: string, query: DashboardPropertiesQueryDto): Promise<{
         items: {
-            id: string;
             type: import("@prisma/client").$Enums.PropertyType;
+            id: string;
             name: string;
         }[];
         hasMore: boolean;
@@ -20,6 +20,14 @@ export declare class DashboardController {
         financial: {
             todayCollectedPaise: number;
         };
+    }>;
+    getPeriod(orgId: string, query: PeriodQuery): Promise<{
+        from: string;
+        collected: number;
+        rent: number;
+        dues: number;
+        expenses: number;
+        deposits: number;
     }>;
     getMetrics(orgId: string, query: DashboardQueryDto): Promise<{
         period: {
@@ -260,8 +268,8 @@ export declare class DashboardController {
     getActivity(orgId: string, query: ActivityQueryDto): Promise<import("../../../common/pagination/index.js").PaginatedResponse<Record<string, unknown>> | import("../../../common/pagination/index.js").PaginatedResponse<{
         id: string;
         createdAt: Date;
-        metadata: import("@prisma/client/runtime/library").JsonValue;
         action: string;
+        metadata: import("@prisma/client/runtime/library").JsonValue;
     }>>;
     getNotifications(orgId: string, query: NotificationsQueryDto): Promise<import("../../../common/pagination/index.js").PaginatedResponse<Record<string, unknown>>>;
 }
