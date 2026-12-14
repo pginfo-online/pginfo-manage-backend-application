@@ -110,6 +110,22 @@ export class ResidentsService {
         : 'ACTIVE';
 
     return this.prisma.$transaction(async (tx) => {
+      // Claim the lead in the allocation transaction, so failed onboarding
+      // leaves it available and concurrent requests cannot convert it twice.
+      if (dto.leadId) {
+        const claimed = await tx.lead.updateMany({
+          where: {
+            id: dto.leadId,
+            organizationId: orgId,
+            propertyId: dto.propertyId,
+            mobile: dto.mobile,
+            status: { notIn: ['CONVERTED', 'LOST'] },
+          },
+          data: { status: 'CONVERTED' },
+        });
+        if (claimed.count !== 1)
+          throw new ConflictError('Lead changed or unavailable. Check the property and mobile number.');
+      }
       let reservedForBooking = false;
       if (dto.bookingId) {
         const booking = await tx.booking.findFirst({
@@ -328,6 +344,7 @@ export class ResidentsService {
           organizationId: orgId,
           userId,
           action: 'resident.create',
+          ...(dto.leadId ? { metadata: { leadId: dto.leadId } } : {}),
           entityType: 'Resident',
           entityId: resident.id,
         },

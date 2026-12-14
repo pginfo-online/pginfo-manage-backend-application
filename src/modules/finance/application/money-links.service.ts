@@ -119,6 +119,22 @@ export class MoneyLinksService {
           );
         return pending;
       }
+      // Open checkouts defer automatic collection. Limit that window for
+      // mandates and in-person QR payments. Reuse above never extends a link.
+      const shortCheckout =
+        kind === 'qr' ||
+        (await tx.tenantMandate.findFirst({
+          where: {
+            organizationId: org,
+            tenantId: residentId,
+            collectionMode: 'AUTOPAY',
+            status: {
+              in: ['CREATED', 'AUTHENTICATED', 'ACTIVE', 'PENDING', 'PAUSED'],
+            },
+          },
+          select: { id: true },
+        }));
+      const lifetimeMinutes = shortCheckout ? 30 : 24 * 60;
       const quote = await this.splits.quote(
         tx,
         org,
@@ -139,7 +155,7 @@ export class MoneyLinksService {
           notes: 'Cashfree rent payment link',
           recordedBy: user,
           ...(orderCheckout ? { cashfreeOrderId: id } : { paymentLinkId: id }),
-          paymentLinkExpiresAt: new Date(Date.now() + 30 * 60_000),
+          paymentLinkExpiresAt: new Date(Date.now() + lifetimeMinutes * 60_000),
           cashfreeSplit: { create: quote },
         },
         include: { cashfreeSplit: true },

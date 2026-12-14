@@ -39,8 +39,8 @@ export const updateLeadSchema = z.object({
   visitScheduledAt: z
     .string()
     .datetime()
-    .optional()
-    .transform((d) => (d ? new Date(d) : undefined)),
+    .nullish()
+    .transform((d) => (d ? new Date(d) : d === null ? null : undefined)),
 });
 
 export type UpdateLeadDto = z.infer<typeof updateLeadSchema>;

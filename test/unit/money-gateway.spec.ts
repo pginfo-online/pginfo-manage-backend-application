@@ -142,71 +142,114 @@ describe('Cashfree money payment links', () => {
     expect(gateway.createLink).not.toHaveBeenCalled();
   });
 
-  it('persists a single immutable split before contacting Cashfree', async () => {
-    const split = {
-      payoutAccountId: 'bank',
-      ownerAmount: 970000,
-      commissionAmount: 30000,
-      vendorId: 'vendor',
-    };
-    const db: any = {
-      $queryRaw: vi.fn(),
-      billingRecord: {
-        fields: { paidAmount: {} },
-        aggregate: vi
-          .fn()
-          .mockResolvedValue({ _sum: { amount: 1000000, paidAmount: 0 } }),
-      },
-      payment: {
-        findFirst: vi.fn().mockResolvedValue(null),
-        create: vi.fn(({ data }) => ({ ...data, cashfreeSplit: split })),
-        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
-      },
-      auditLog: { create: vi.fn() },
-    };
-    db.$transaction = vi.fn((fn) => fn(db));
-    const gateway = {
-      isLinkConfigured: vi.fn().mockReturnValue(true),
-      createLink: vi.fn(async ({ id }) => ({
-        link_id: id,
-        link_url: 'https://payments.cashfree.com/links/test',
-        link_status: 'ACTIVE',
-        link_currency: 'INR',
-        link_amount: 10000,
-        order_splits: [{ vendor_id: 'vendor', amount: 9700 }],
-      })),
-    };
-    const money = {
-      paymentContext: vi.fn().mockResolvedValue({
-        totalDues: 1000000,
-        bills: [{ propertyId: 'property' }],
-        resident: { firstName: 'Fixture', mobile: '9999999999' },
-      }),
-    };
-    const service = new MoneyLinksService(
-      db,
-      gateway as any,
-      money as any,
-      { quote: vi.fn().mockResolvedValue(split) } as any,
-      { get: vi.fn().mockReturnValue('link') } as any,
-    );
-    const result = await service.create('resident', 'org', 'user');
-    expect(result.paymentLink).toBe('https://payments.cashfree.com/links/test');
-    expect(db.payment.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          mode: 'CASHFREE',
-          cashfreeSplit: { create: split },
+  it.each([
+    ['link', false, 1440, 'link'],
+    ['link', false, 1440, 'order'],
+    ['link', true, 30, 'order'],
+    ['qr', false, 30, 'link'],
+  ] as const)(
+    'persists split and sets %s checkout expiry (autopay %s) to %i minutes for %s mode',
+    async (kind, autopay, minutes, mode) => {
+      const split = {
+        payoutAccountId: 'bank',
+        ownerAmount: 970000,
+        commissionAmount: 30000,
+        vendorId: 'vendor',
+      };
+      const db: any = {
+        $queryRaw: vi.fn(),
+        tenantMandate: {
+          findFirst: vi
+            .fn()
+            .mockResolvedValue(autopay ? { id: 'active' } : null),
+        },
+        billingRecord: {
+          fields: { paidAmount: {} },
+          aggregate: vi
+            .fn()
+            .mockResolvedValue({ _sum: { amount: 1000000, paidAmount: 0 } }),
+        },
+        payment: {
+          findFirst: vi.fn().mockResolvedValue(null),
+          create: vi.fn(({ data }) => ({ ...data, cashfreeSplit: split })),
+          updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+        },
+        auditLog: { create: vi.fn() },
+      };
+      db.$transaction = vi.fn((fn) => fn(db));
+      const gateway = {
+        isLinkConfigured: vi.fn().mockReturnValue(true),
+        createOrder: vi.fn(async ({ id }) => ({
+          order_id: id,
+          order_status: 'ACTIVE',
+          payment_session_id: 'session',
+          order_currency: 'INR',
+          order_amount: 10000,
+          order_splits: [{ vendor_id: 'vendor', amount: 9700 }],
+        })),
+        createLink: vi.fn(async ({ id }) => ({
+          link_id: id,
+          link_url: 'https://payments.cashfree.com/links/test',
+          link_status: 'ACTIVE',
+          link_currency: 'INR',
+          link_amount: 10000,
+          order_splits: [{ vendor_id: 'vendor', amount: 9700 }],
+        })),
+      };
+      const money = {
+        paymentContext: vi.fn().mockResolvedValue({
+          totalDues: 1000000,
+          bills: [{ propertyId: 'property' }],
+          resident: { firstName: 'Fixture', mobile: '9999999999' },
         }),
-      }),
-    );
-    expect(db.payment.create.mock.invocationCallOrder[0]).toBeLessThan(
-      gateway.createLink.mock.invocationCallOrder[0]!,
-    );
-    expect(gateway.createLink).toHaveBeenCalledWith(
-      expect.objectContaining({ id: result.paymentId, ownerAmount: 970000 }),
-    );
-  });
+      };
+      const service = new MoneyLinksService(
+        db,
+        gateway as any,
+        money as any,
+        { quote: vi.fn().mockResolvedValue(split) } as any,
+        {
+          get: (key: string) =>
+            key === 'CASHFREE_RENT_CHECKOUT_URL'
+              ? 'https://example.org/pay'
+              : mode,
+        } as any,
+      );
+      const start = Date.now();
+      const result = await service.create('resident', 'org', 'user', kind);
+      expect(result.expiresAt.getTime()).toBeGreaterThanOrEqual(
+        start + minutes * 60000,
+      );
+      expect(result.expiresAt.getTime()).toBeLessThanOrEqual(
+        Date.now() + minutes * 60000,
+      );
+      const create =
+        mode === 'order' ? gateway.createOrder : gateway.createLink;
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({ expiresAt: result.expiresAt }),
+      );
+      if (mode === 'order')
+        expect(result.paymentLink).toContain('https://example.org/pay#invite=');
+      else
+        expect(result.paymentLink).toBe(
+          'https://payments.cashfree.com/links/test',
+        );
+      expect(db.payment.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            mode: 'CASHFREE',
+            cashfreeSplit: { create: split },
+          }),
+        }),
+      );
+      expect(db.payment.create.mock.invocationCallOrder[0]).toBeLessThan(
+        create.mock.invocationCallOrder[0]!,
+      );
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({ id: result.paymentId, ownerAmount: 970000 }),
+      );
+    },
+  );
 });
 
 describe('Authoritative Money link webhook routing', () => {

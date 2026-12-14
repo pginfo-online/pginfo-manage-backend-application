@@ -47,6 +47,7 @@ const openingBalanceSchema = z
 
 export const createResidentSchema = z.object({
   bookingId: z.string().uuid().optional(),
+  leadId: z.string().uuid().optional(),
   onboardingKey: z.string().uuid().optional(),
   propertyId: z.string().uuid(),
   roomId: z.string().uuid().optional(),

@@ -35,7 +35,7 @@ bash
 # 1. Confirm both processes are online with no crash loop
 pm2 list
 # 2. Verify HTTPS API + Database + Redis DB 1 readiness
-curl -fsS --retry 5 --retry-delay 3 https://api.payindia.studio/health/ready
+curl -fsS --retry 5 --retry-delay 3 https://api.pginfo.space/health/ready
 # 3. Verify worker startup & queue delivery end-to-end
 cd /var/www/pginfo_backend
 set -a && source .env && set +a
@@ -54,7 +54,7 @@ cp .env ".env.backup.$(date +%Y%m%d-%H%M%S)"
 nano .env
 # Restart both API and Worker so both pick up the new environment variables
 pm2 restart pginfo-manage-api pginfo-manage-worker
-curl -fsS https://api.payindia.studio/health/ready
+curl -fsS https://api.pginfo.space/health/ready
 E. Fast Rollback (If a Deployment Fails)
 
 If no breaking migration was applied, roll back to $PREV_COMMIT immediately:
@@ -66,7 +66,7 @@ pnpm install --frozen-lockfile --prod=false
 pnpm prisma:generate
 pnpm build
 pm2 restart pginfo-manage-api pginfo-manage-worker
-curl -fsS https://api.payindia.studio/health/ready
+curl -fsS https://api.pginfo.space/health/ready
 
 (If a .env edit broke startup, restore the backup with cp .env.backup.<timestamp> .env && chmod 600 .env && pm2 restart pginfo-manage-api pginfo-manage-worker.)
 

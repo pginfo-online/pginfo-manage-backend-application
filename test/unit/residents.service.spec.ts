@@ -86,6 +86,49 @@ describe('ResidentsService', () => {
     ).rejects.toThrow(ConflictError);
   });
 
+  it.each([0, 1])(
+    'only creates a tenant when an eligible lead is claimed (%i)',
+    async (count) => {
+      mockPrisma.property.findFirst.mockResolvedValue({
+        id: 'prop-1',
+        timezone: 'Asia/Kolkata',
+        rentDueDay: 1,
+      });
+      mockPrisma.lead = { updateMany: vi.fn().mockResolvedValue({ count }) };
+      mockPrisma.resident.create.mockResolvedValue({ id: 'resident-1' });
+      const result = service.create(
+        {
+          propertyId: 'prop-1',
+          leadId: 'lead-1',
+          firstName: 'Ankit',
+          mobile: '9876543210',
+          monthlyRent: 800000,
+          securityDeposit: 0,
+          joiningDate: new Date('2026-11-01'),
+          profession: 'STUDENT',
+        },
+        'org-1',
+        'user-1',
+      );
+      if (count === 0) {
+        await expect(result).rejects.toThrow(ConflictError);
+        expect(mockPrisma.resident.create).not.toHaveBeenCalled();
+      } else {
+        await expect(result).resolves.toMatchObject({ id: 'resident-1' });
+      }
+      expect(mockPrisma.lead.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: 'lead-1',
+          organizationId: 'org-1',
+          propertyId: 'prop-1',
+          mobile: '9876543210',
+          status: { notIn: ['CONVERTED', 'LOST'] },
+        },
+        data: { status: 'CONVERTED' },
+      });
+    },
+  );
+
   it('creates opening dues and collections in the resident transaction', async () => {
     mockPrisma.property.findFirst.mockResolvedValue({
       id: 'prop-1',
