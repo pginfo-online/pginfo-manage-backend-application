@@ -5,20 +5,20 @@ export declare const adminDashboardQuerySchema: z.ZodEffects<z.ZodObject<{
     organizationId: z.ZodOptional<z.ZodString>;
 }, "strip", z.ZodTypeAny, {
     organizationId?: string | undefined;
-    to?: Date | undefined;
     from?: Date | undefined;
+    to?: Date | undefined;
 }, {
     organizationId?: string | undefined;
-    to?: Date | undefined;
     from?: Date | undefined;
+    to?: Date | undefined;
 }>, {
     organizationId?: string | undefined;
-    to?: Date | undefined;
     from?: Date | undefined;
+    to?: Date | undefined;
 }, {
     organizationId?: string | undefined;
-    to?: Date | undefined;
     from?: Date | undefined;
+    to?: Date | undefined;
 }>;
 export type AdminDashboardQueryDto = z.infer<typeof adminDashboardQuerySchema>;
 export declare const adminPortfolioQuerySchema: z.ZodEffects<z.ZodObject<{
@@ -31,27 +31,27 @@ export declare const adminPortfolioQuerySchema: z.ZodEffects<z.ZodObject<{
 }, "strip", z.ZodTypeAny, {
     limit: number;
     organizationId?: string | undefined;
+    from?: Date | undefined;
     to?: Date | undefined;
     page?: number | undefined;
-    from?: Date | undefined;
 }, {
     organizationId?: string | undefined;
-    limit?: number | undefined;
+    from?: Date | undefined;
     to?: Date | undefined;
     page?: number | undefined;
-    from?: Date | undefined;
+    limit?: number | undefined;
 }>, {
     limit: number;
     organizationId?: string | undefined;
+    from?: Date | undefined;
     to?: Date | undefined;
     page?: number | undefined;
-    from?: Date | undefined;
 }, {
     organizationId?: string | undefined;
-    limit?: number | undefined;
+    from?: Date | undefined;
     to?: Date | undefined;
     page?: number | undefined;
-    from?: Date | undefined;
+    limit?: number | undefined;
 }>;
 export type AdminPortfolioQueryDto = z.infer<typeof adminPortfolioQuerySchema>;
 export declare const adminListQuerySchema: z.ZodObject<{
@@ -59,13 +59,13 @@ export declare const adminListQuerySchema: z.ZodObject<{
     limit: z.ZodDefault<z.ZodNumber>;
     search: z.ZodOptional<z.ZodString>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
     page: number;
+    limit: number;
     search?: string | undefined;
 }, {
     search?: string | undefined;
-    limit?: number | undefined;
     page?: number | undefined;
+    limit?: number | undefined;
 }>;
 export type AdminListQueryDto = z.infer<typeof adminListQuerySchema>;
 export declare const adminUsersQuerySchema: z.ZodObject<{
@@ -76,8 +76,8 @@ export declare const adminUsersQuerySchema: z.ZodObject<{
     isActive: z.ZodEffects<z.ZodOptional<z.ZodBoolean>, boolean | undefined, unknown>;
     organizationId: z.ZodOptional<z.ZodString>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
     page: number;
+    limit: number;
     search?: string | undefined;
     isActive?: boolean | undefined;
     organizationId?: string | undefined;
@@ -85,8 +85,8 @@ export declare const adminUsersQuerySchema: z.ZodObject<{
     search?: string | undefined;
     isActive?: unknown;
     organizationId?: string | undefined;
-    limit?: number | undefined;
     page?: number | undefined;
+    limit?: number | undefined;
 }>;
 export type AdminUsersQueryDto = z.infer<typeof adminUsersQuerySchema>;
 export declare const adminOrganizationsQuerySchema: z.ZodObject<{
@@ -96,15 +96,15 @@ export declare const adminOrganizationsQuerySchema: z.ZodObject<{
 } & {
     isActive: z.ZodEffects<z.ZodOptional<z.ZodBoolean>, boolean | undefined, unknown>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
     page: number;
+    limit: number;
     search?: string | undefined;
     isActive?: boolean | undefined;
 }, {
     search?: string | undefined;
     isActive?: unknown;
-    limit?: number | undefined;
     page?: number | undefined;
+    limit?: number | undefined;
 }>;
 export type AdminOrganizationsQueryDto = z.infer<typeof adminOrganizationsQuerySchema>;
 export declare const adminPropertiesQuerySchema: z.ZodObject<{
@@ -120,8 +120,8 @@ export declare const adminPropertiesQuerySchema: z.ZodObject<{
         UNDER_MAINTENANCE: "UNDER_MAINTENANCE";
     }>>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
     page: number;
+    limit: number;
     search?: string | undefined;
     status?: "ACTIVE" | "INACTIVE" | "ARCHIVED" | "UNDER_MAINTENANCE" | undefined;
     organizationId?: string | undefined;
@@ -129,8 +129,8 @@ export declare const adminPropertiesQuerySchema: z.ZodObject<{
     search?: string | undefined;
     status?: "ACTIVE" | "INACTIVE" | "ARCHIVED" | "UNDER_MAINTENANCE" | undefined;
     organizationId?: string | undefined;
-    limit?: number | undefined;
     page?: number | undefined;
+    limit?: number | undefined;
 }>;
 export type AdminPropertiesQueryDto = z.infer<typeof adminPropertiesQuerySchema>;
 export declare const adminInventoryQuerySchema: z.ZodObject<{
@@ -155,8 +155,8 @@ export declare const adminInventoryQuerySchema: z.ZodObject<{
         ARCHIVED: "ARCHIVED";
     }>>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
     page: number;
+    limit: number;
     search?: string | undefined;
     organizationId?: string | undefined;
     propertyId?: string | undefined;
@@ -165,8 +165,8 @@ export declare const adminInventoryQuerySchema: z.ZodObject<{
 }, {
     search?: string | undefined;
     organizationId?: string | undefined;
-    limit?: number | undefined;
     page?: number | undefined;
+    limit?: number | undefined;
     propertyId?: string | undefined;
     roomStatus?: "ARCHIVED" | "UNDER_MAINTENANCE" | "AVAILABLE" | "OCCUPIED" | "PARTIALLY_OCCUPIED" | undefined;
     bedStatus?: "ARCHIVED" | "UNDER_MAINTENANCE" | "AVAILABLE" | "OCCUPIED" | "RESERVED" | undefined;
@@ -181,8 +181,8 @@ export declare const adminResidentsQuerySchema: z.ZodObject<{
     propertyId: z.ZodOptional<z.ZodString>;
     status: z.ZodOptional<z.ZodEnum<["PENDING_MOVE_IN", "ACTIVE", "NOTICE_PERIOD", "MOVED_OUT", "ARCHIVED"]>>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
     page: number;
+    limit: number;
     search?: string | undefined;
     status?: "ACTIVE" | "ARCHIVED" | "PENDING_MOVE_IN" | "NOTICE_PERIOD" | "MOVED_OUT" | undefined;
     organizationId?: string | undefined;
@@ -191,8 +191,8 @@ export declare const adminResidentsQuerySchema: z.ZodObject<{
     search?: string | undefined;
     status?: "ACTIVE" | "ARCHIVED" | "PENDING_MOVE_IN" | "NOTICE_PERIOD" | "MOVED_OUT" | undefined;
     organizationId?: string | undefined;
-    limit?: number | undefined;
     page?: number | undefined;
+    limit?: number | undefined;
     propertyId?: string | undefined;
 }>;
 export type AdminResidentsQueryDto = z.infer<typeof adminResidentsQuerySchema>;
@@ -205,8 +205,8 @@ export declare const adminBookingsQuerySchema: z.ZodObject<{
     propertyId: z.ZodOptional<z.ZodString>;
     status: z.ZodOptional<z.ZodEnum<["CONFIRMED", "CHECKED_IN", "CANCELLED", "EXPIRED"]>>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
     page: number;
+    limit: number;
     search?: string | undefined;
     status?: "CONFIRMED" | "CHECKED_IN" | "CANCELLED" | "EXPIRED" | undefined;
     organizationId?: string | undefined;
@@ -215,8 +215,8 @@ export declare const adminBookingsQuerySchema: z.ZodObject<{
     search?: string | undefined;
     status?: "CONFIRMED" | "CHECKED_IN" | "CANCELLED" | "EXPIRED" | undefined;
     organizationId?: string | undefined;
-    limit?: number | undefined;
     page?: number | undefined;
+    limit?: number | undefined;
     propertyId?: string | undefined;
 }>;
 export type AdminBookingsQueryDto = z.infer<typeof adminBookingsQuerySchema>;
@@ -230,8 +230,8 @@ export declare const adminComplaintsQuerySchema: z.ZodObject<{
     status: z.ZodOptional<z.ZodEnum<["RECEIVED", "VERIFIED", "NEED_MORE_TIME", "TEAM_WORKING", "PENDING", "RESOLVED"]>>;
     urgency: z.ZodOptional<z.ZodEnum<["LOW", "MEDIUM", "HIGH", "CRITICAL"]>>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
     page: number;
+    limit: number;
     search?: string | undefined;
     status?: "RECEIVED" | "VERIFIED" | "NEED_MORE_TIME" | "TEAM_WORKING" | "PENDING" | "RESOLVED" | undefined;
     organizationId?: string | undefined;
@@ -241,8 +241,8 @@ export declare const adminComplaintsQuerySchema: z.ZodObject<{
     search?: string | undefined;
     status?: "RECEIVED" | "VERIFIED" | "NEED_MORE_TIME" | "TEAM_WORKING" | "PENDING" | "RESOLVED" | undefined;
     organizationId?: string | undefined;
-    limit?: number | undefined;
     page?: number | undefined;
+    limit?: number | undefined;
     propertyId?: string | undefined;
     urgency?: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" | undefined;
 }>;
@@ -256,8 +256,8 @@ export declare const adminAnnouncementsQuerySchema: z.ZodObject<{
     propertyId: z.ZodOptional<z.ZodString>;
     status: z.ZodOptional<z.ZodEnum<["DRAFT", "SCHEDULED", "SENDING", "SENT", "FAILED"]>>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
     page: number;
+    limit: number;
     search?: string | undefined;
     status?: "FAILED" | "SCHEDULED" | "DRAFT" | "SENDING" | "SENT" | undefined;
     organizationId?: string | undefined;
@@ -266,8 +266,8 @@ export declare const adminAnnouncementsQuerySchema: z.ZodObject<{
     search?: string | undefined;
     status?: "FAILED" | "SCHEDULED" | "DRAFT" | "SENDING" | "SENT" | undefined;
     organizationId?: string | undefined;
-    limit?: number | undefined;
     page?: number | undefined;
+    limit?: number | undefined;
     propertyId?: string | undefined;
 }>;
 export type AdminAnnouncementsQueryDto = z.infer<typeof adminAnnouncementsQuerySchema>;
@@ -282,41 +282,41 @@ export declare const adminPaymentsQuerySchema: z.ZodEffects<z.ZodObject<{
     from: z.ZodOptional<z.ZodDate>;
     to: z.ZodOptional<z.ZodDate>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
     page: number;
+    limit: number;
     search?: string | undefined;
     status?: "CONFIRMED" | "PENDING" | "FAILED" | "REFUNDED" | "DISPUTED" | undefined;
     organizationId?: string | undefined;
-    to?: Date | undefined;
-    from?: Date | undefined;
     mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
+    from?: Date | undefined;
+    to?: Date | undefined;
 }, {
     search?: string | undefined;
     status?: "CONFIRMED" | "PENDING" | "FAILED" | "REFUNDED" | "DISPUTED" | undefined;
     organizationId?: string | undefined;
-    limit?: number | undefined;
+    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
+    from?: Date | undefined;
     to?: Date | undefined;
     page?: number | undefined;
-    from?: Date | undefined;
-    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
+    limit?: number | undefined;
 }>, {
-    limit: number;
     page: number;
+    limit: number;
     search?: string | undefined;
     status?: "CONFIRMED" | "PENDING" | "FAILED" | "REFUNDED" | "DISPUTED" | undefined;
     organizationId?: string | undefined;
-    to?: Date | undefined;
-    from?: Date | undefined;
     mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
+    from?: Date | undefined;
+    to?: Date | undefined;
 }, {
     search?: string | undefined;
     status?: "CONFIRMED" | "PENDING" | "FAILED" | "REFUNDED" | "DISPUTED" | undefined;
     organizationId?: string | undefined;
-    limit?: number | undefined;
+    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
+    from?: Date | undefined;
     to?: Date | undefined;
     page?: number | undefined;
-    from?: Date | undefined;
-    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | undefined;
+    limit?: number | undefined;
 }>;
 export type AdminPaymentsQueryDto = z.infer<typeof adminPaymentsQuerySchema>;
 export declare const applyDisputedCaptureSchema: z.ZodObject<{
@@ -369,8 +369,8 @@ export declare const adminPayoutsQuerySchema: z.ZodObject<{
         REJECTED: "REJECTED";
     }>>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
     page: number;
+    limit: number;
     search?: string | undefined;
     status?: "ACTIVE" | "SUSPENDED" | "PENDING" | "REJECTED" | undefined;
     organizationId?: string | undefined;
@@ -379,8 +379,8 @@ export declare const adminPayoutsQuerySchema: z.ZodObject<{
     search?: string | undefined;
     status?: "ACTIVE" | "SUSPENDED" | "PENDING" | "REJECTED" | undefined;
     organizationId?: string | undefined;
-    limit?: number | undefined;
     page?: number | undefined;
+    limit?: number | undefined;
     kycStatus?: "VERIFIED" | "PENDING" | "REJECTED" | "SUBMITTED" | undefined;
 }>;
 export type AdminPayoutsQueryDto = z.infer<typeof adminPayoutsQuerySchema>;
@@ -405,49 +405,49 @@ export declare const adminAuditQuerySchema: z.ZodEffects<z.ZodObject<{
     from: z.ZodOptional<z.ZodDate>;
     to: z.ZodOptional<z.ZodDate>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
     page: number;
+    limit: number;
     search?: string | undefined;
     userId?: string | undefined;
     organizationId?: string | undefined;
-    to?: Date | undefined;
     action?: string | undefined;
+    from?: Date | undefined;
+    to?: Date | undefined;
     entityType?: string | undefined;
     entityId?: string | undefined;
-    from?: Date | undefined;
 }, {
     search?: string | undefined;
     userId?: string | undefined;
     organizationId?: string | undefined;
-    limit?: number | undefined;
-    to?: Date | undefined;
     action?: string | undefined;
+    from?: Date | undefined;
+    to?: Date | undefined;
+    page?: number | undefined;
+    limit?: number | undefined;
     entityType?: string | undefined;
     entityId?: string | undefined;
-    page?: number | undefined;
-    from?: Date | undefined;
 }>, {
-    limit: number;
     page: number;
+    limit: number;
     search?: string | undefined;
     userId?: string | undefined;
     organizationId?: string | undefined;
-    to?: Date | undefined;
     action?: string | undefined;
+    from?: Date | undefined;
+    to?: Date | undefined;
     entityType?: string | undefined;
     entityId?: string | undefined;
-    from?: Date | undefined;
 }, {
     search?: string | undefined;
     userId?: string | undefined;
     organizationId?: string | undefined;
-    limit?: number | undefined;
-    to?: Date | undefined;
     action?: string | undefined;
+    from?: Date | undefined;
+    to?: Date | undefined;
+    page?: number | undefined;
+    limit?: number | undefined;
     entityType?: string | undefined;
     entityId?: string | undefined;
-    page?: number | undefined;
-    from?: Date | undefined;
 }>;
 export type AdminAuditQueryDto = z.infer<typeof adminAuditQuerySchema>;
 export declare const adminCasesQuerySchema: z.ZodObject<{
@@ -480,8 +480,8 @@ export declare const adminCasesQuerySchema: z.ZodObject<{
     organizationId: z.ZodOptional<z.ZodString>;
     assignedToUserId: z.ZodOptional<z.ZodString>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
     page: number;
+    limit: number;
     search?: string | undefined;
     type?: "OTHER" | "PROPERTY_VERIFICATION" | "PAYOUT_KYC" | "PAYMENT_REVIEW" | "SUPPORT_ESCALATION" | "FRAUD_REVIEW" | "DATA_CORRECTION" | undefined;
     status?: "RESOLVED" | "REJECTED" | "OPEN" | "IN_REVIEW" | "BLOCKED" | undefined;
@@ -493,8 +493,8 @@ export declare const adminCasesQuerySchema: z.ZodObject<{
     type?: "OTHER" | "PROPERTY_VERIFICATION" | "PAYOUT_KYC" | "PAYMENT_REVIEW" | "SUPPORT_ESCALATION" | "FRAUD_REVIEW" | "DATA_CORRECTION" | undefined;
     status?: "RESOLVED" | "REJECTED" | "OPEN" | "IN_REVIEW" | "BLOCKED" | undefined;
     organizationId?: string | undefined;
-    limit?: number | undefined;
     page?: number | undefined;
+    limit?: number | undefined;
     priority?: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" | undefined;
     assignedToUserId?: string | undefined;
 }>;

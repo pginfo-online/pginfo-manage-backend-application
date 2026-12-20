@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../../platform/database/index.js';
 import { NotFoundError, ConflictError } from '../../../common/errors/index.js';
 import { buildOffsetResponse } from '../../../common/pagination/index.js';
+import { resolveDatePresetRange } from '../../../common/time/property-date.js';
 import { Monetary } from '../../finance/domain/monetary.js';
 import type {
   CreateExpenseDto,
@@ -80,11 +81,34 @@ export class ExpensesService {
    * Lists expenses with pagination, search, and filters.
    */
   async findAll(orgId: string, query: QueryExpensesDto) {
+    const range = resolveDatePresetRange(
+      query.datePreset,
+      query.startDate,
+      query.endDate,
+    );
+    const categoryIdList = [
+      ...(query.categoryIds
+        ? query.categoryIds
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : []),
+      ...(query.categoryId ? [query.categoryId] : []),
+    ];
+
     const where: Prisma.ExpenseWhereInput = {
       organizationId: orgId,
       ...(query.propertyId ? { propertyId: query.propertyId } : {}),
-      ...(query.categoryId ? { categoryId: query.categoryId } : {}),
+      ...(categoryIdList.length > 0
+        ? { categoryId: { in: categoryIdList } }
+        : {}),
       ...(query.paymentMode ? { paymentMode: query.paymentMode } : {}),
+      ...(query.paidBy
+        ? { paidBy: { equals: query.paidBy, mode: 'insensitive' } }
+        : {}),
+      ...(query.paidTo
+        ? { paidTo: { equals: query.paidTo, mode: 'insensitive' } }
+        : {}),
       ...(query.search
         ? {
             OR: [
@@ -99,11 +123,11 @@ export class ExpensesService {
             ],
           }
         : {}),
-      ...(query.startDate || query.endDate
+      ...(range.from || range.to
         ? {
             expenseDate: {
-              ...(query.startDate ? { gte: query.startDate } : {}),
-              ...(query.endDate ? { lte: query.endDate } : {}),
+              ...(range.from ? { gte: range.from } : {}),
+              ...(range.to ? { lte: range.to } : {}),
             },
           }
         : {}),
@@ -353,5 +377,46 @@ export class ExpensesService {
         isSystem: false,
       },
     });
+  }
+
+  /**
+   * Returns filter metadata (properties, categories, paidBy, paidTo) for Expenses Filter UI.
+   */
+  async getFilterOptions(orgId: string) {
+    const [properties, categories, paidByRows, paidToRows] = await Promise.all([
+      this.prisma.property.findMany({
+        where: { organizationId: orgId, status: { not: 'ARCHIVED' } },
+        select: { id: true, name: true },
+        orderBy: { name: 'asc' },
+      }),
+      this.prisma.expenseCategory.findMany({
+        where: { organizationId: orgId, isActive: true },
+        select: { id: true, name: true },
+        orderBy: { name: 'asc' },
+      }),
+      this.prisma.expense.findMany({
+        where: { organizationId: orgId, paidBy: { not: null } },
+        select: { paidBy: true },
+        distinct: ['paidBy'],
+        orderBy: { paidBy: 'asc' },
+      }),
+      this.prisma.expense.findMany({
+        where: { organizationId: orgId, paidTo: { not: null } },
+        select: { paidTo: true },
+        distinct: ['paidTo'],
+        orderBy: { paidTo: 'asc' },
+      }),
+    ]);
+
+    return {
+      properties,
+      categories,
+      paidBy: paidByRows
+        .map((r) => r.paidBy?.trim())
+        .filter((v): v is string => Boolean(v)),
+      paidTo: paidToRows
+        .map((r) => r.paidTo?.trim())
+        .filter((v): v is string => Boolean(v)),
+    };
   }
 }

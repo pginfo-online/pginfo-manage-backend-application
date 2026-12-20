@@ -21,9 +21,9 @@ export declare class InvoicesService {
         } | null;
         mandate: {
             landlordPayoutAccount: {
+                beneficiaryName: string;
                 businessName: string;
                 razorpayAccountId: string;
-                beneficiaryName: string;
             } | null;
             id: string;
             status: import("@prisma/client").$Enums.MandateStatus;
@@ -36,8 +36,8 @@ export declare class InvoicesService {
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
-        metadata: import("@prisma/client/runtime/library").JsonValue | null;
         propertyId: string;
+        metadata: import("@prisma/client/runtime/library").JsonValue | null;
         amount: number;
         billingMonth: number;
         billingYear: number;
@@ -79,8 +79,8 @@ export declare class InvoicesService {
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
-        metadata: import("@prisma/client/runtime/library").JsonValue | null;
         propertyId: string;
+        metadata: import("@prisma/client/runtime/library").JsonValue | null;
         amount: number;
         billingMonth: number;
         billingYear: number;

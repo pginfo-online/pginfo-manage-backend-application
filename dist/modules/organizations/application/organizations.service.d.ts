@@ -43,15 +43,17 @@ export declare class OrganizationsService {
         };
         role: import("@prisma/client").$Enums.OrgRole;
     }>;
-    getMembers(orgId: string, userId: string): Promise<({
+    getMembers(orgId: string, userId: string): Promise<{
+        propertiesCount: number;
+        kycVerified: boolean;
         user: {
             id: string;
             email: string | null;
             mobile: string | null;
             firstName: string;
             lastName: string | null;
+            mobileVerified: boolean;
         };
-    } & {
         id: string;
         role: import("@prisma/client").$Enums.OrgRole;
         isActive: boolean;
@@ -59,7 +61,7 @@ export declare class OrganizationsService {
         userId: string;
         organizationId: string;
         joinedAt: Date;
-    })[]>;
+    }[]>;
     addMember(orgId: string, dto: AddMemberDto, actorUserId: string): Promise<{
         id: string;
         role: import("@prisma/client").$Enums.OrgRole;

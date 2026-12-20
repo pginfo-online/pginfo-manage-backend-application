@@ -96,6 +96,7 @@ export type CreateExpenseCategoryDto = z.infer<typeof createExpenseCategorySchem
 export declare const queryExpensesSchema: z.ZodObject<{
     propertyId: z.ZodOptional<z.ZodString>;
     categoryId: z.ZodOptional<z.ZodString>;
+    categoryIds: z.ZodEffects<z.ZodOptional<z.ZodString>, string | undefined, string | undefined>;
     paymentMode: z.ZodOptional<z.ZodNativeEnum<{
         CASH: "CASH";
         UPI: "UPI";
@@ -105,28 +106,39 @@ export declare const queryExpensesSchema: z.ZodObject<{
         CASHFREE: "CASHFREE";
         OTHER: "OTHER";
     }>>;
+    paidBy: z.ZodOptional<z.ZodString>;
+    paidTo: z.ZodOptional<z.ZodString>;
+    datePreset: z.ZodOptional<z.ZodEnum<["ALL", "TODAY", "YESTERDAY", "7_DAYS", "THIS_MONTH", "30_DAYS", "PREVIOUS_MONTH", "3_MONTHS", "6_MONTHS", "12_MONTHS", "PREVIOUS_YEAR", "CUSTOM"]>>;
     search: z.ZodOptional<z.ZodString>;
     startDate: z.ZodEffects<z.ZodOptional<z.ZodEffects<z.ZodString, string, string>>, Date | undefined, string | undefined>;
     endDate: z.ZodEffects<z.ZodOptional<z.ZodEffects<z.ZodString, string, string>>, Date | undefined, string | undefined>;
     page: z.ZodDefault<z.ZodNumber>;
     limit: z.ZodDefault<z.ZodNumber>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
     page: number;
+    limit: number;
     search?: string | undefined;
     propertyId?: string | undefined;
     paymentMode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
     startDate?: Date | undefined;
     endDate?: Date | undefined;
+    datePreset?: "ALL" | "TODAY" | "YESTERDAY" | "7_DAYS" | "THIS_MONTH" | "30_DAYS" | "PREVIOUS_MONTH" | "3_MONTHS" | "6_MONTHS" | "12_MONTHS" | "PREVIOUS_YEAR" | "CUSTOM" | undefined;
     categoryId?: string | undefined;
+    paidBy?: string | undefined;
+    paidTo?: string | undefined;
+    categoryIds?: string | undefined;
 }, {
     search?: string | undefined;
-    limit?: number | undefined;
     page?: number | undefined;
+    limit?: number | undefined;
     propertyId?: string | undefined;
     paymentMode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
+    datePreset?: "ALL" | "TODAY" | "YESTERDAY" | "7_DAYS" | "THIS_MONTH" | "30_DAYS" | "PREVIOUS_MONTH" | "3_MONTHS" | "6_MONTHS" | "12_MONTHS" | "PREVIOUS_YEAR" | "CUSTOM" | undefined;
     categoryId?: string | undefined;
+    paidBy?: string | undefined;
+    paidTo?: string | undefined;
+    categoryIds?: string | undefined;
 }>;
 export type QueryExpensesDto = z.infer<typeof queryExpensesSchema>;

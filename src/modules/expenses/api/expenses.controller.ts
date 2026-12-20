@@ -97,6 +97,12 @@ export class ExpensesController {
     return this.expensesService.getCategories(orgId);
   }
 
+  @Get('filters')
+  @ApiOperation({ summary: 'List filter options for expenses' })
+  async getFilters(@CurrentOrgId() orgId: string) {
+    return this.expensesService.getFilterOptions(orgId);
+  }
+
   @Post('categories')
   @HttpCode(HttpStatus.CREATED)
   @RequireOrgRoles('OWNER', 'ADMIN')

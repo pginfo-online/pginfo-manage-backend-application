@@ -90,6 +90,9 @@ let MoneyController = class MoneyController {
     dues(org, q) {
         return this.money.dues(org, q);
     }
+    duesFilters(org) {
+        return this.money.duesFilterOptions(org);
+    }
     summary(org, q) {
         return this.money.summary(org, q.propertyId);
     }
@@ -209,6 +212,13 @@ __decorate([
     __metadata("design:paramtypes", [String, Object]),
     __metadata("design:returntype", void 0)
 ], MoneyController.prototype, "dues", null);
+__decorate([
+    Get('dues/filters'),
+    __param(0, CurrentOrgId()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", void 0)
+], MoneyController.prototype, "duesFilters", null);
 __decorate([
     Get('summary'),
     __param(0, CurrentOrgId()),

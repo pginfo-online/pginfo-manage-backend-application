@@ -153,4 +153,16 @@ export declare class ExpensesService {
         organizationId: string;
         isSystem: boolean;
     }>;
+    getFilterOptions(orgId: string): Promise<{
+        properties: {
+            id: string;
+            name: string;
+        }[];
+        categories: {
+            id: string;
+            name: string;
+        }[];
+        paidBy: string[];
+        paidTo: string[];
+    }>;
 }

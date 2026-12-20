@@ -22,8 +22,8 @@ export declare class DashboardService {
     }>;
     getProperties(orgId: string, query: DashboardPropertiesQueryDto): Promise<{
         items: {
-            type: import("@prisma/client").$Enums.PropertyType;
             id: string;
+            type: import("@prisma/client").$Enums.PropertyType;
             name: string;
         }[];
         hasMore: boolean;

@@ -34,6 +34,9 @@ let ExpensesController = class ExpensesController {
     async getCategories(orgId) {
         return this.expensesService.getCategories(orgId);
     }
+    async getFilters(orgId) {
+        return this.expensesService.getFilterOptions(orgId);
+    }
     async createCategory(dto, orgId) {
         return this.expensesService.createCategory(dto, orgId);
     }
@@ -93,6 +96,14 @@ __decorate([
     __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", Promise)
 ], ExpensesController.prototype, "getCategories", null);
+__decorate([
+    Get('filters'),
+    ApiOperation({ summary: 'List filter options for expenses' }),
+    __param(0, CurrentOrgId()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], ExpensesController.prototype, "getFilters", null);
 __decorate([
     Post('categories'),
     HttpCode(HttpStatus.CREATED),

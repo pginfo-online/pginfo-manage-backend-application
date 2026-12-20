@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { datePresetValues } from '../../../../common/time/property-date.js';
+export { datePresetValues };
 export declare const recordPaymentSchema: z.ZodObject<{
     residentId: z.ZodString;
     billingRecordId: z.ZodOptional<z.ZodString>;
@@ -18,9 +20,9 @@ export declare const recordPaymentSchema: z.ZodObject<{
     proofUrl: z.ZodOptional<z.ZodString>;
     idempotencyKey: z.ZodOptional<z.ZodString>;
 }, "strip", z.ZodTypeAny, {
+    mode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE";
     residentId: string;
     amount: number;
-    mode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE";
     collectionDate: Date;
     notes?: string | undefined;
     idempotencyKey?: string | undefined;
@@ -28,9 +30,9 @@ export declare const recordPaymentSchema: z.ZodObject<{
     reference?: string | undefined;
     proofUrl?: string | undefined;
 }, {
+    mode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE";
     residentId: string;
     amount: number;
-    mode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE";
     notes?: string | undefined;
     idempotencyKey?: string | undefined;
     collectionDate?: string | undefined;
@@ -39,9 +41,46 @@ export declare const recordPaymentSchema: z.ZodObject<{
     proofUrl?: string | undefined;
 }>;
 export type RecordPaymentDto = z.infer<typeof recordPaymentSchema>;
-export declare const queryPaymentsSchema: z.ZodEffects<z.ZodObject<{
+export declare const updatePaymentSchema: z.ZodObject<{
+    mode: z.ZodOptional<z.ZodEffects<z.ZodNativeEnum<{
+        CASH: "CASH";
+        UPI: "UPI";
+        BANK_TRANSFER: "BANK_TRANSFER";
+        CHEQUE: "CHEQUE";
+        RAZORPAY: "RAZORPAY";
+        CASHFREE: "CASHFREE";
+        OTHER: "OTHER";
+    }>, "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE", "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE">>;
+    collectionDate: z.ZodOptional<z.ZodEffects<z.ZodEffects<z.ZodString, string, string>, Date, string>>;
+    reference: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+    notes: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+}, "strip", z.ZodTypeAny, {
+    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | undefined;
+    notes?: string | null | undefined;
+    collectionDate?: Date | undefined;
+    reference?: string | null | undefined;
+}, {
+    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
+    notes?: string | null | undefined;
+    collectionDate?: string | undefined;
+    reference?: string | null | undefined;
+}>;
+export type UpdatePaymentDto = z.infer<typeof updatePaymentSchema>;
+export declare const refundPaymentSchema: z.ZodObject<{
+    reason: z.ZodOptional<z.ZodString>;
+}, "strip", z.ZodTypeAny, {
+    reason?: string | undefined;
+}, {
+    reason?: string | undefined;
+}>;
+export type RefundPaymentDto = z.infer<typeof refundPaymentSchema>;
+export declare const queryPaymentsSchema: z.ZodEffects<z.ZodEffects<z.ZodObject<{
     startDate: z.ZodOptional<z.ZodEffects<z.ZodString, string, string>>;
     endDate: z.ZodOptional<z.ZodEffects<z.ZodString, string, string>>;
+    datePreset: z.ZodOptional<z.ZodEnum<["ALL", "TODAY", "YESTERDAY", "7_DAYS", "THIS_MONTH", "30_DAYS", "PREVIOUS_MONTH", "3_MONTHS", "6_MONTHS", "12_MONTHS", "PREVIOUS_YEAR", "CUSTOM"]>>;
+    dueDatePreset: z.ZodOptional<z.ZodEnum<["ALL", "TODAY", "YESTERDAY", "7_DAYS", "THIS_MONTH", "30_DAYS", "PREVIOUS_MONTH", "3_MONTHS", "6_MONTHS", "12_MONTHS", "PREVIOUS_YEAR", "CUSTOM"]>>;
+    dueStartDate: z.ZodOptional<z.ZodEffects<z.ZodString, string, string>>;
+    dueEndDate: z.ZodOptional<z.ZodEffects<z.ZodString, string, string>>;
     residentId: z.ZodOptional<z.ZodString>;
     propertyId: z.ZodOptional<z.ZodString>;
     status: z.ZodOptional<z.ZodNativeEnum<{
@@ -61,6 +100,7 @@ export declare const queryPaymentsSchema: z.ZodEffects<z.ZodObject<{
         CASHFREE: "CASHFREE";
         OTHER: "OTHER";
     }>>;
+    modes: z.ZodEffects<z.ZodOptional<z.ZodString>, string | undefined, string | undefined>;
     collectionType: z.ZodOptional<z.ZodNativeEnum<{
         RENT: "RENT";
         SECURITY_DEPOSIT: "SECURITY_DEPOSIT";
@@ -70,62 +110,139 @@ export declare const queryPaymentsSchema: z.ZodEffects<z.ZodObject<{
         LATE_FEE: "LATE_FEE";
         OTHER: "OTHER";
     }>>;
-    sortBy: z.ZodOptional<z.ZodEnum<["collectionDate", "amount", "tenant"]>>;
+    collectionTypes: z.ZodEffects<z.ZodOptional<z.ZodString>, string | undefined, string | undefined>;
+    tenantType: z.ZodOptional<z.ZodEnum<["ALL", "ACTIVE", "BOOKING"]>>;
+    collectedBy: z.ZodOptional<z.ZodString>;
+    sortBy: z.ZodOptional<z.ZodEnum<["collectionDate", "amount", "tenant", "DATE_DESC", "DATE_ASC", "ROOM", "AMOUNT_DESC", "AMOUNT_ASC", "DUE_DESC", "DUE_ASC"]>>;
     sortOrder: z.ZodDefault<z.ZodEnum<["asc", "desc"]>>;
     search: z.ZodOptional<z.ZodString>;
     page: z.ZodDefault<z.ZodNumber>;
     limit: z.ZodDefault<z.ZodNumber>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
     page: number;
+    limit: number;
     sortOrder: "asc" | "desc";
     search?: string | undefined;
     status?: "CONFIRMED" | "EXPIRED" | "PENDING" | "FAILED" | "REFUNDED" | "DISPUTED" | undefined;
-    propertyId?: string | undefined;
-    sortBy?: "tenant" | "amount" | "collectionDate" | undefined;
-    residentId?: string | undefined;
     mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
+    propertyId?: string | undefined;
+    sortBy?: "tenant" | "amount" | "collectionDate" | "DATE_ASC" | "DATE_DESC" | "ROOM" | "AMOUNT_DESC" | "AMOUNT_ASC" | "DUE_DESC" | "DUE_ASC" | undefined;
+    tenantType?: "ACTIVE" | "ALL" | "BOOKING" | undefined;
+    residentId?: string | undefined;
+    dueEndDate?: string | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
+    datePreset?: "ALL" | "TODAY" | "YESTERDAY" | "7_DAYS" | "THIS_MONTH" | "30_DAYS" | "PREVIOUS_MONTH" | "3_MONTHS" | "6_MONTHS" | "12_MONTHS" | "PREVIOUS_YEAR" | "CUSTOM" | undefined;
+    dueDatePreset?: "ALL" | "TODAY" | "YESTERDAY" | "7_DAYS" | "THIS_MONTH" | "30_DAYS" | "PREVIOUS_MONTH" | "3_MONTHS" | "6_MONTHS" | "12_MONTHS" | "PREVIOUS_YEAR" | "CUSTOM" | undefined;
+    dueStartDate?: string | undefined;
+    modes?: string | undefined;
     collectionType?: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "WATER" | "MAINTENANCE" | "LATE_FEE" | undefined;
+    collectionTypes?: string | undefined;
+    collectedBy?: string | undefined;
 }, {
     search?: string | undefined;
     status?: "CONFIRMED" | "EXPIRED" | "PENDING" | "FAILED" | "REFUNDED" | "DISPUTED" | undefined;
-    limit?: number | undefined;
-    page?: number | undefined;
-    propertyId?: string | undefined;
-    sortBy?: "tenant" | "amount" | "collectionDate" | undefined;
-    sortOrder?: "asc" | "desc" | undefined;
-    residentId?: string | undefined;
     mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
+    page?: number | undefined;
+    limit?: number | undefined;
+    propertyId?: string | undefined;
+    sortBy?: "tenant" | "amount" | "collectionDate" | "DATE_ASC" | "DATE_DESC" | "ROOM" | "AMOUNT_DESC" | "AMOUNT_ASC" | "DUE_DESC" | "DUE_ASC" | undefined;
+    sortOrder?: "asc" | "desc" | undefined;
+    tenantType?: "ACTIVE" | "ALL" | "BOOKING" | undefined;
+    residentId?: string | undefined;
+    dueEndDate?: string | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
+    datePreset?: "ALL" | "TODAY" | "YESTERDAY" | "7_DAYS" | "THIS_MONTH" | "30_DAYS" | "PREVIOUS_MONTH" | "3_MONTHS" | "6_MONTHS" | "12_MONTHS" | "PREVIOUS_YEAR" | "CUSTOM" | undefined;
+    dueDatePreset?: "ALL" | "TODAY" | "YESTERDAY" | "7_DAYS" | "THIS_MONTH" | "30_DAYS" | "PREVIOUS_MONTH" | "3_MONTHS" | "6_MONTHS" | "12_MONTHS" | "PREVIOUS_YEAR" | "CUSTOM" | undefined;
+    dueStartDate?: string | undefined;
+    modes?: string | undefined;
     collectionType?: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "WATER" | "MAINTENANCE" | "LATE_FEE" | undefined;
+    collectionTypes?: string | undefined;
+    collectedBy?: string | undefined;
 }>, {
-    limit: number;
     page: number;
+    limit: number;
     sortOrder: "asc" | "desc";
     search?: string | undefined;
     status?: "CONFIRMED" | "EXPIRED" | "PENDING" | "FAILED" | "REFUNDED" | "DISPUTED" | undefined;
-    propertyId?: string | undefined;
-    sortBy?: "tenant" | "amount" | "collectionDate" | undefined;
-    residentId?: string | undefined;
     mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
+    propertyId?: string | undefined;
+    sortBy?: "tenant" | "amount" | "collectionDate" | "DATE_ASC" | "DATE_DESC" | "ROOM" | "AMOUNT_DESC" | "AMOUNT_ASC" | "DUE_DESC" | "DUE_ASC" | undefined;
+    tenantType?: "ACTIVE" | "ALL" | "BOOKING" | undefined;
+    residentId?: string | undefined;
+    dueEndDate?: string | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
+    datePreset?: "ALL" | "TODAY" | "YESTERDAY" | "7_DAYS" | "THIS_MONTH" | "30_DAYS" | "PREVIOUS_MONTH" | "3_MONTHS" | "6_MONTHS" | "12_MONTHS" | "PREVIOUS_YEAR" | "CUSTOM" | undefined;
+    dueDatePreset?: "ALL" | "TODAY" | "YESTERDAY" | "7_DAYS" | "THIS_MONTH" | "30_DAYS" | "PREVIOUS_MONTH" | "3_MONTHS" | "6_MONTHS" | "12_MONTHS" | "PREVIOUS_YEAR" | "CUSTOM" | undefined;
+    dueStartDate?: string | undefined;
+    modes?: string | undefined;
     collectionType?: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "WATER" | "MAINTENANCE" | "LATE_FEE" | undefined;
+    collectionTypes?: string | undefined;
+    collectedBy?: string | undefined;
 }, {
     search?: string | undefined;
     status?: "CONFIRMED" | "EXPIRED" | "PENDING" | "FAILED" | "REFUNDED" | "DISPUTED" | undefined;
-    limit?: number | undefined;
-    page?: number | undefined;
-    propertyId?: string | undefined;
-    sortBy?: "tenant" | "amount" | "collectionDate" | undefined;
-    sortOrder?: "asc" | "desc" | undefined;
-    residentId?: string | undefined;
     mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
+    page?: number | undefined;
+    limit?: number | undefined;
+    propertyId?: string | undefined;
+    sortBy?: "tenant" | "amount" | "collectionDate" | "DATE_ASC" | "DATE_DESC" | "ROOM" | "AMOUNT_DESC" | "AMOUNT_ASC" | "DUE_DESC" | "DUE_ASC" | undefined;
+    sortOrder?: "asc" | "desc" | undefined;
+    tenantType?: "ACTIVE" | "ALL" | "BOOKING" | undefined;
+    residentId?: string | undefined;
+    dueEndDate?: string | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
+    datePreset?: "ALL" | "TODAY" | "YESTERDAY" | "7_DAYS" | "THIS_MONTH" | "30_DAYS" | "PREVIOUS_MONTH" | "3_MONTHS" | "6_MONTHS" | "12_MONTHS" | "PREVIOUS_YEAR" | "CUSTOM" | undefined;
+    dueDatePreset?: "ALL" | "TODAY" | "YESTERDAY" | "7_DAYS" | "THIS_MONTH" | "30_DAYS" | "PREVIOUS_MONTH" | "3_MONTHS" | "6_MONTHS" | "12_MONTHS" | "PREVIOUS_YEAR" | "CUSTOM" | undefined;
+    dueStartDate?: string | undefined;
+    modes?: string | undefined;
     collectionType?: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "WATER" | "MAINTENANCE" | "LATE_FEE" | undefined;
+    collectionTypes?: string | undefined;
+    collectedBy?: string | undefined;
+}>, {
+    page: number;
+    limit: number;
+    sortOrder: "asc" | "desc";
+    search?: string | undefined;
+    status?: "CONFIRMED" | "EXPIRED" | "PENDING" | "FAILED" | "REFUNDED" | "DISPUTED" | undefined;
+    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
+    propertyId?: string | undefined;
+    sortBy?: "tenant" | "amount" | "collectionDate" | "DATE_ASC" | "DATE_DESC" | "ROOM" | "AMOUNT_DESC" | "AMOUNT_ASC" | "DUE_DESC" | "DUE_ASC" | undefined;
+    tenantType?: "ACTIVE" | "ALL" | "BOOKING" | undefined;
+    residentId?: string | undefined;
+    dueEndDate?: string | undefined;
+    startDate?: string | undefined;
+    endDate?: string | undefined;
+    datePreset?: "ALL" | "TODAY" | "YESTERDAY" | "7_DAYS" | "THIS_MONTH" | "30_DAYS" | "PREVIOUS_MONTH" | "3_MONTHS" | "6_MONTHS" | "12_MONTHS" | "PREVIOUS_YEAR" | "CUSTOM" | undefined;
+    dueDatePreset?: "ALL" | "TODAY" | "YESTERDAY" | "7_DAYS" | "THIS_MONTH" | "30_DAYS" | "PREVIOUS_MONTH" | "3_MONTHS" | "6_MONTHS" | "12_MONTHS" | "PREVIOUS_YEAR" | "CUSTOM" | undefined;
+    dueStartDate?: string | undefined;
+    modes?: string | undefined;
+    collectionType?: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "WATER" | "MAINTENANCE" | "LATE_FEE" | undefined;
+    collectionTypes?: string | undefined;
+    collectedBy?: string | undefined;
+}, {
+    search?: string | undefined;
+    status?: "CONFIRMED" | "EXPIRED" | "PENDING" | "FAILED" | "REFUNDED" | "DISPUTED" | undefined;
+    mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
+    page?: number | undefined;
+    limit?: number | undefined;
+    propertyId?: string | undefined;
+    sortBy?: "tenant" | "amount" | "collectionDate" | "DATE_ASC" | "DATE_DESC" | "ROOM" | "AMOUNT_DESC" | "AMOUNT_ASC" | "DUE_DESC" | "DUE_ASC" | undefined;
+    sortOrder?: "asc" | "desc" | undefined;
+    tenantType?: "ACTIVE" | "ALL" | "BOOKING" | undefined;
+    residentId?: string | undefined;
+    dueEndDate?: string | undefined;
+    startDate?: string | undefined;
+    endDate?: string | undefined;
+    datePreset?: "ALL" | "TODAY" | "YESTERDAY" | "7_DAYS" | "THIS_MONTH" | "30_DAYS" | "PREVIOUS_MONTH" | "3_MONTHS" | "6_MONTHS" | "12_MONTHS" | "PREVIOUS_YEAR" | "CUSTOM" | undefined;
+    dueDatePreset?: "ALL" | "TODAY" | "YESTERDAY" | "7_DAYS" | "THIS_MONTH" | "30_DAYS" | "PREVIOUS_MONTH" | "3_MONTHS" | "6_MONTHS" | "12_MONTHS" | "PREVIOUS_YEAR" | "CUSTOM" | undefined;
+    dueStartDate?: string | undefined;
+    modes?: string | undefined;
+    collectionType?: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "WATER" | "MAINTENANCE" | "LATE_FEE" | undefined;
+    collectionTypes?: string | undefined;
+    collectedBy?: string | undefined;
 }>;
 export type QueryPaymentsDto = z.infer<typeof queryPaymentsSchema>;

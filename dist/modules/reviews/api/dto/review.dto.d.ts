@@ -178,15 +178,15 @@ export declare const queryResponsesSchema: z.ZodObject<{
     page: z.ZodDefault<z.ZodNumber>;
     limit: z.ZodDefault<z.ZodNumber>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
     page: number;
+    limit: number;
     search?: string | undefined;
     propertyId?: string | undefined;
     surveyId?: string | undefined;
 }, {
     search?: string | undefined;
-    limit?: number | undefined;
     page?: number | undefined;
+    limit?: number | undefined;
     propertyId?: string | undefined;
     surveyId?: string | undefined;
 }>;

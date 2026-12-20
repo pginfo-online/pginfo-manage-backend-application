@@ -86,7 +86,7 @@ export declare class ListingsAccountService {
         dataQualityScore?: undefined;
     } | {
         id: string;
-        status: "draft" | "submitted";
+        status: "submitted" | "draft";
         dataQualityScore: number;
     }>;
     updateSubmission(userId: string, id: string, input: Record<string, unknown>): Promise<{

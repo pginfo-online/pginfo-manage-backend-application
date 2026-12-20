@@ -134,18 +134,18 @@ export declare class PayoutsController {
         updatedAt: Date;
         userId: string;
         organizationId: string;
+        propertyId: string | null;
         metadata: import("@prisma/client/runtime/library").JsonValue | null;
         phone: string;
-        propertyId: string | null;
         kycStatus: import("@prisma/client").$Enums.KycStatus;
+        beneficiaryName: string;
+        ifscCode: string;
         businessName: string;
         businessType: string;
-        ifscCode: string;
         razorpayAccountId: string;
         cashfreeVendorId: string | null;
         cashfreeVendorStatus: string | null;
         accountNumberMasked: string;
-        beneficiaryName: string;
     }>>;
     getActiveAccount(propertyId: string | undefined, orgId: string): Promise<{
         id: string;
@@ -155,17 +155,17 @@ export declare class PayoutsController {
         updatedAt: Date;
         userId: string;
         organizationId: string;
+        propertyId: string | null;
         metadata: import("@prisma/client/runtime/library").JsonValue | null;
         phone: string;
-        propertyId: string | null;
         kycStatus: import("@prisma/client").$Enums.KycStatus;
+        beneficiaryName: string;
+        ifscCode: string;
         businessName: string;
         businessType: string;
-        ifscCode: string;
         razorpayAccountId: string;
         cashfreeVendorId: string | null;
         cashfreeVendorStatus: string | null;
         accountNumberMasked: string;
-        beneficiaryName: string;
     }>;
 }

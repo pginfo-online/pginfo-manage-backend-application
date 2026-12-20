@@ -19,11 +19,13 @@ import {
 import { BillingService } from '../application/billing.service.js';
 import {
   createChargeSchema,
+  createChargesBatchSchema,
   discountSchema,
   type DiscountDto,
   generateMonthlyDuesSchema,
   queryBillingSchema,
   type CreateChargeDto,
+  type CreateChargesBatchDto,
   type GenerateMonthlyDuesDto,
   type QueryBillingDto,
 } from './dto/billing.dto.js';
@@ -77,6 +79,22 @@ export class BillingController {
     @CurrentUserId() userId: string,
   ) {
     return this.billingService.createCharge(dto, orgId, userId);
+  }
+
+  @Post('charges/batch')
+  @HttpCode(HttpStatus.CREATED)
+  @RequireOrgRoles('OWNER', 'ADMIN', 'MANAGER')
+  @ApiOperation({
+    summary: 'Atomically create multiple charges for a single resident',
+  })
+  @ApiResponse({ status: 201, description: 'Charges created' })
+  async createChargesBatch(
+    @Body(new ZodValidationPipe(createChargesBatchSchema))
+    dto: CreateChargesBatchDto,
+    @CurrentOrgId() orgId: string,
+    @CurrentUserId() userId: string,
+  ) {
+    return this.billingService.createChargesBatch(dto, orgId, userId);
   }
 
   @Get('records')

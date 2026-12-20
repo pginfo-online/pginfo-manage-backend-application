@@ -22,14 +22,21 @@ export declare class ComplaintsService {
         createdBy: string;
         organizationId: string;
         description: string;
-        location: string | null;
         propertyId: string;
+        location: string | null;
         roomId: string | null;
         categoryId: string;
         urgency: import("@prisma/client").$Enums.ComplaintUrgency;
         assignedTo: string | null;
         resolution: string | null;
         resolvedAt: Date | null;
+    }>;
+    summary(orgId: string, propertyId?: string): Promise<{
+        total: number;
+        open: number;
+        inProgress: number;
+        critical: number;
+        resolved: number;
     }>;
     findAll(orgId: string, query: QueryComplaintsDto): Promise<import("../../../common/pagination/index.js").PaginatedResponse<{
         commentCount: number;
@@ -53,8 +60,8 @@ export declare class ComplaintsService {
         createdBy: string;
         organizationId: string;
         description: string;
-        location: string | null;
         propertyId: string;
+        location: string | null;
         roomId: string | null;
         categoryId: string;
         urgency: import("@prisma/client").$Enums.ComplaintUrgency;
@@ -100,8 +107,8 @@ export declare class ComplaintsService {
         createdBy: string;
         organizationId: string;
         description: string;
-        location: string | null;
         propertyId: string;
+        location: string | null;
         roomId: string | null;
         categoryId: string;
         urgency: import("@prisma/client").$Enums.ComplaintUrgency;
@@ -117,8 +124,8 @@ export declare class ComplaintsService {
         createdBy: string;
         organizationId: string;
         description: string;
-        location: string | null;
         propertyId: string;
+        location: string | null;
         roomId: string | null;
         categoryId: string;
         urgency: import("@prisma/client").$Enums.ComplaintUrgency;
@@ -134,8 +141,8 @@ export declare class ComplaintsService {
         createdBy: string;
         organizationId: string;
         description: string;
-        location: string | null;
         propertyId: string;
+        location: string | null;
         roomId: string | null;
         categoryId: string;
         urgency: import("@prisma/client").$Enums.ComplaintUrgency;

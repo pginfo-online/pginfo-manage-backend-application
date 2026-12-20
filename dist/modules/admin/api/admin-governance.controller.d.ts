@@ -23,10 +23,10 @@ export declare class AdminGovernanceController {
         createdAt: Date;
         userId: string | null;
         organizationId: string | null;
+        action: string;
         metadata: import("@prisma/client/runtime/library").JsonValue | null;
         userAgent: string | null;
         ipAddress: string | null;
-        action: string;
         entityType: string | null;
         entityId: string | null;
     }>>;

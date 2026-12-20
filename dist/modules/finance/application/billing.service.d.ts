@@ -1,5 +1,5 @@
 import { PrismaService } from '../../../platform/database/index.js';
-import type { CreateChargeDto, DiscountDto, GenerateMonthlyDuesDto, QueryBillingDto } from '../api/dto/billing.dto.js';
+import type { CreateChargeDto, CreateChargesBatchDto, DiscountDto, GenerateMonthlyDuesDto, QueryBillingDto } from '../api/dto/billing.dto.js';
 export declare class BillingService {
     private readonly prisma;
     private readonly logger;
@@ -19,8 +19,8 @@ export declare class BillingService {
         updatedAt: Date;
         organizationId: string;
         description: string | null;
-        propertyId: string;
         version: number;
+        propertyId: string;
         residentId: string;
         attachmentUrls: string[];
         amount: number;
@@ -34,6 +34,33 @@ export declare class BillingService {
         periodEnd: Date | null;
         idempotencyKey: string | null;
     }>;
+    createChargesBatch(dto: CreateChargesBatchDto, orgId: string, userId: string): Promise<{
+        count: number;
+        totalAmount: number;
+        items: {
+            id: string;
+            type: import("@prisma/client").$Enums.BillingType;
+            status: import("@prisma/client").$Enums.BillingStatus;
+            createdAt: Date;
+            updatedAt: Date;
+            organizationId: string;
+            description: string | null;
+            version: number;
+            propertyId: string;
+            residentId: string;
+            attachmentUrls: string[];
+            amount: number;
+            paidAmount: number;
+            lateFeeAmount: number;
+            discountAmount: number;
+            billingMonth: number | null;
+            billingYear: number | null;
+            dueDate: Date;
+            periodStart: Date | null;
+            periodEnd: Date | null;
+            idempotencyKey: string | null;
+        }[];
+    }>;
     discount(id: string, dto: DiscountDto, orgId: string, userId: string): Promise<{
         id: string;
         type: import("@prisma/client").$Enums.BillingType;
@@ -42,8 +69,8 @@ export declare class BillingService {
         updatedAt: Date;
         organizationId: string;
         description: string | null;
-        propertyId: string;
         version: number;
+        propertyId: string;
         residentId: string;
         attachmentUrls: string[];
         amount: number;
@@ -78,8 +105,8 @@ export declare class BillingService {
         updatedAt: Date;
         organizationId: string;
         description: string | null;
-        propertyId: string;
         version: number;
+        propertyId: string;
         residentId: string;
         attachmentUrls: string[];
         amount: number;
@@ -113,8 +140,8 @@ export declare class BillingService {
         };
         payments: {
             id: string;
-            amount: number;
             mode: import("@prisma/client").$Enums.PaymentMode;
+            amount: number;
             collectionDate: Date;
             reference: string | null;
         }[];
@@ -126,8 +153,8 @@ export declare class BillingService {
         updatedAt: Date;
         organizationId: string;
         description: string | null;
-        propertyId: string;
         version: number;
+        propertyId: string;
         residentId: string;
         attachmentUrls: string[];
         amount: number;
@@ -149,8 +176,8 @@ export declare class BillingService {
         updatedAt: Date;
         organizationId: string;
         description: string | null;
-        propertyId: string;
         version: number;
+        propertyId: string;
         residentId: string;
         attachmentUrls: string[];
         amount: number;

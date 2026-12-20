@@ -79,6 +79,15 @@ export class RoomsController {
     return this.roomsService.floors(propertyId, orgId);
   }
 
+  @Get('rooms-page')
+  @ApiOperation({ summary: 'Search, filter, and page rooms across properties' })
+  async findOrgRoomsPage(
+    @Query(new ZodValidationPipe(queryRoomsSchema)) query: QueryRoomsDto,
+    @CurrentOrgId() orgId: string,
+  ) {
+    return this.roomsService.findAll(undefined, orgId, query);
+  }
+
   @Get('properties/:propertyId/rooms-page')
   @ApiOperation({ summary: 'Search and page rooms in a property' })
   async findRoomsPage(

@@ -13,6 +13,7 @@ export declare const createChargeSchema: z.ZodObject<{
     amount: z.ZodNumber;
     dueDate: z.ZodEffects<z.ZodEffects<z.ZodString, string, string>, Date, string>;
     description: z.ZodString;
+    attachmentUrls: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
     periodStart: z.ZodEffects<z.ZodOptional<z.ZodEffects<z.ZodString, string, string>>, Date | undefined, string | undefined>;
     periodEnd: z.ZodEffects<z.ZodOptional<z.ZodEffects<z.ZodString, string, string>>, Date | undefined, string | undefined>;
 }, "strip", z.ZodTypeAny, {
@@ -21,6 +22,7 @@ export declare const createChargeSchema: z.ZodObject<{
     residentId: string;
     amount: number;
     dueDate: Date;
+    attachmentUrls?: string[] | undefined;
     periodStart?: Date | undefined;
     periodEnd?: Date | undefined;
 }, {
@@ -29,10 +31,70 @@ export declare const createChargeSchema: z.ZodObject<{
     residentId: string;
     amount: number;
     dueDate: string;
+    attachmentUrls?: string[] | undefined;
     periodStart?: string | undefined;
     periodEnd?: string | undefined;
 }>;
 export type CreateChargeDto = z.infer<typeof createChargeSchema>;
+export declare const createChargesBatchSchema: z.ZodObject<{
+    residentId: z.ZodString;
+    charges: z.ZodArray<z.ZodObject<{
+        type: z.ZodNativeEnum<{
+            RENT: "RENT";
+            SECURITY_DEPOSIT: "SECURITY_DEPOSIT";
+            ELECTRICITY: "ELECTRICITY";
+            WATER: "WATER";
+            MAINTENANCE: "MAINTENANCE";
+            LATE_FEE: "LATE_FEE";
+            OTHER: "OTHER";
+        }>;
+        amount: z.ZodNumber;
+        dueDate: z.ZodEffects<z.ZodEffects<z.ZodString, string, string>, Date, string>;
+        description: z.ZodString;
+        attachmentUrls: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+        periodStart: z.ZodEffects<z.ZodOptional<z.ZodEffects<z.ZodString, string, string>>, Date | undefined, string | undefined>;
+        periodEnd: z.ZodEffects<z.ZodOptional<z.ZodEffects<z.ZodString, string, string>>, Date | undefined, string | undefined>;
+    }, "strip", z.ZodTypeAny, {
+        type: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "WATER" | "MAINTENANCE" | "LATE_FEE";
+        description: string;
+        amount: number;
+        dueDate: Date;
+        attachmentUrls?: string[] | undefined;
+        periodStart?: Date | undefined;
+        periodEnd?: Date | undefined;
+    }, {
+        type: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "WATER" | "MAINTENANCE" | "LATE_FEE";
+        description: string;
+        amount: number;
+        dueDate: string;
+        attachmentUrls?: string[] | undefined;
+        periodStart?: string | undefined;
+        periodEnd?: string | undefined;
+    }>, "many">;
+}, "strip", z.ZodTypeAny, {
+    residentId: string;
+    charges: {
+        type: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "WATER" | "MAINTENANCE" | "LATE_FEE";
+        description: string;
+        amount: number;
+        dueDate: Date;
+        attachmentUrls?: string[] | undefined;
+        periodStart?: Date | undefined;
+        periodEnd?: Date | undefined;
+    }[];
+}, {
+    residentId: string;
+    charges: {
+        type: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "WATER" | "MAINTENANCE" | "LATE_FEE";
+        description: string;
+        amount: number;
+        dueDate: string;
+        attachmentUrls?: string[] | undefined;
+        periodStart?: string | undefined;
+        periodEnd?: string | undefined;
+    }[];
+}>;
+export type CreateChargesBatchDto = z.infer<typeof createChargesBatchSchema>;
 export declare const generateMonthlyDuesSchema: z.ZodObject<{
     propertyId: z.ZodOptional<z.ZodString>;
     billingMonth: z.ZodNumber;
@@ -74,8 +136,8 @@ export declare const queryBillingSchema: z.ZodObject<{
     page: z.ZodDefault<z.ZodNumber>;
     limit: z.ZodDefault<z.ZodNumber>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
     page: number;
+    limit: number;
     search?: string | undefined;
     type?: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "WATER" | "MAINTENANCE" | "LATE_FEE" | undefined;
     status?: "CANCELLED" | "ISSUED" | "DUE" | "PARTIALLY_PAID" | "PAID" | "OVERDUE" | "WAIVED" | undefined;
@@ -88,8 +150,8 @@ export declare const queryBillingSchema: z.ZodObject<{
     type?: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "WATER" | "MAINTENANCE" | "LATE_FEE" | undefined;
     status?: "CANCELLED" | "ISSUED" | "DUE" | "PARTIALLY_PAID" | "PAID" | "OVERDUE" | "WAIVED" | undefined;
     year?: number | undefined;
-    limit?: number | undefined;
     page?: number | undefined;
+    limit?: number | undefined;
     propertyId?: string | undefined;
     month?: number | undefined;
     residentId?: string | undefined;

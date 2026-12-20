@@ -13,7 +13,7 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 import { Controller, Post, Get, Patch, Body, Param, Query, UseGuards, HttpCode, HttpStatus, ParseUUIDPipe, } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, } from '@nestjs/swagger';
 import { ResidentsService } from '../application/residents.service.js';
-import { createResidentSchema, noticeSchema, bulkMoveOutSchema, updateResidentSchema, reallocateResidentSchema, swapBedsSchema, moveOutSchema, queryResidentsSchema, } from './dto/resident.dto.js';
+import { createResidentSchema, noticeSchema, bulkMoveOutSchema, updateResidentSchema, reallocateResidentSchema, swapBedsSchema, moveOutSchema, queryResidentsSchema, residentSummaryQuerySchema, } from './dto/resident.dto.js';
 import { ZodValidationPipe } from '../../../common/validation/index.js';
 import { JwtAuthGuard, CurrentOrgId, CurrentUserId, } from '../../../platform/authentication/index.js';
 import { RequireOrgGuard, RequireOrgRoles, OrgRolesGuard, } from '../../../platform/authorization/index.js';
@@ -27,6 +27,9 @@ let ResidentsController = class ResidentsController {
     }
     async findAll(query, orgId) {
         return this.residentsService.findAll(orgId, query);
+    }
+    async summary(query, orgId) {
+        return this.residentsService.summary(orgId, query.propertyId);
     }
     async findOne(id, orgId) {
         return this.residentsService.findById(id, orgId);
@@ -74,6 +77,16 @@ __decorate([
     __metadata("design:paramtypes", [Object, String]),
     __metadata("design:returntype", Promise)
 ], ResidentsController.prototype, "findAll", null);
+__decorate([
+    Get('summary'),
+    ApiOperation({ summary: 'Get compact tenant summary counts for People tab' }),
+    ApiResponse({ status: 200, description: 'Tenant summary counts' }),
+    __param(0, Query(new ZodValidationPipe(residentSummaryQuerySchema))),
+    __param(1, CurrentOrgId()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], ResidentsController.prototype, "summary", null);
 __decorate([
     Get(':id'),
     ApiOperation({

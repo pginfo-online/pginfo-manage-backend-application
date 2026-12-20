@@ -86,6 +86,18 @@ export declare class ExpensesController {
         organizationId: string;
         isSystem: boolean;
     }[]>;
+    getFilters(orgId: string): Promise<{
+        properties: {
+            id: string;
+            name: string;
+        }[];
+        categories: {
+            id: string;
+            name: string;
+        }[];
+        paidBy: string[];
+        paidTo: string[];
+    }>;
     createCategory(dto: CreateExpenseCategoryDto, orgId: string): Promise<{
         id: string;
         name: string;

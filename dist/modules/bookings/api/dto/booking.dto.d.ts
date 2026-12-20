@@ -60,16 +60,16 @@ export declare const queryBookingsSchema: z.ZodObject<{
     page: z.ZodDefault<z.ZodNumber>;
     limit: z.ZodDefault<z.ZodNumber>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
     page: number;
+    limit: number;
     search?: string | undefined;
     status?: "CONFIRMED" | "CHECKED_IN" | "CANCELLED" | "EXPIRED" | undefined;
     propertyId?: string | undefined;
 }, {
     search?: string | undefined;
     status?: "CONFIRMED" | "CHECKED_IN" | "CANCELLED" | "EXPIRED" | undefined;
-    limit?: number | undefined;
     page?: number | undefined;
+    limit?: number | undefined;
     propertyId?: string | undefined;
 }>;
 export type QueryBookingsDto = z.infer<typeof queryBookingsSchema>;

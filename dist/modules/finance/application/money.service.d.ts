@@ -25,8 +25,8 @@ export declare class MoneyService {
         organizationId: string;
         description: string;
         category: string;
-        propertyType: import("@prisma/client").$Enums.PropertyType;
         version: number;
+        propertyType: import("@prisma/client").$Enums.PropertyType;
         amount: number;
         billing: string;
     }>>;
@@ -39,12 +39,20 @@ export declare class MoneyService {
         organizationId: string;
         description: string;
         category: string;
-        propertyType: import("@prisma/client").$Enums.PropertyType;
         version: number;
+        propertyType: import("@prisma/client").$Enums.PropertyType;
         amount: number;
         billing: string;
     }>;
+    private dueTypePredicate;
     private duesWhere;
+    duesFilterOptions(org: string): Promise<{
+        addedBy: {
+            id: string;
+            name: string;
+            role: import("@prisma/client").$Enums.OrgRole;
+        }[];
+    }>;
     dues(org: string, q: MoneyQuery): Promise<import("../../../common/pagination/index.js").PaginatedResponse<string | number | boolean | Prisma.JsonObject | Prisma.JsonArray | null>>;
     summary(org: string, propertyId?: string): Promise<{
         activeExpenseCategories: number;
@@ -64,13 +72,19 @@ export declare class MoneyService {
                 bedNumber: string;
             } | null;
             id: string;
+            status: import("@prisma/client").$Enums.ResidentStatus;
             mobile: string;
             firstName: string;
             lastName: string | null;
+            securityDeposit: number;
             propertyId: string;
+            monthlyRent: number;
             whatsappNumber: string | null;
             parentName: string | null;
             parentPhone: string | null;
+            joiningDate: Date;
+            moveOutDate: Date | null;
+            expectedVacatingDate: Date | null;
         };
         bills: ({
             _count: {
@@ -84,8 +98,8 @@ export declare class MoneyService {
             updatedAt: Date;
             organizationId: string;
             description: string | null;
-            propertyId: string;
             version: number;
+            propertyId: string;
             residentId: string;
             attachmentUrls: string[];
             amount: number;
@@ -132,12 +146,12 @@ export declare class MoneyService {
             createdAt: Date;
             updatedAt: Date;
             organizationId: string;
-            notes: string | null;
             version: number;
+            mode: import("@prisma/client").$Enums.PaymentMode;
+            notes: string | null;
             residentId: string;
             amount: number;
             idempotencyKey: string | null;
-            mode: import("@prisma/client").$Enums.PaymentMode;
             collectionDate: Date;
             billingRecordId: string | null;
             reference: string | null;
@@ -170,12 +184,12 @@ export declare class MoneyService {
             createdAt: Date;
             updatedAt: Date;
             organizationId: string;
-            notes: string | null;
             version: number;
+            mode: import("@prisma/client").$Enums.PaymentMode;
+            notes: string | null;
             residentId: string;
             amount: number;
             idempotencyKey: string | null;
-            mode: import("@prisma/client").$Enums.PaymentMode;
             collectionDate: Date;
             billingRecordId: string | null;
             reference: string | null;
@@ -207,10 +221,10 @@ export declare class MoneyService {
         createdAt: Date;
         userId: string | null;
         organizationId: string | null;
+        action: string;
         metadata: Prisma.JsonValue | null;
         userAgent: string | null;
         ipAddress: string | null;
-        action: string;
         entityType: string | null;
         entityId: string | null;
     }>;
@@ -242,15 +256,24 @@ export declare class MoneyService {
                 bedNumber: string;
             } | null;
             id: string;
+            status: import("@prisma/client").$Enums.ResidentStatus;
             mobile: string;
             firstName: string;
             lastName: string | null;
+            securityDeposit: number;
             propertyId: string;
+            monthlyRent: number;
             whatsappNumber: string | null;
             parentName: string | null;
             parentPhone: string | null;
+            joiningDate: Date;
+            moveOutDate: Date | null;
+            expectedVacatingDate: Date | null;
         };
         totalDues: number;
+        dueDate: Date;
+        verifiedAccount: boolean;
+        accountLabel: string | null;
         paymentLink: string | null;
         linkAmount: number;
         expiresAt: Date | null;

@@ -100,6 +100,41 @@ export class ComplaintsService {
   }
 
   /**
+   * Returns compact complaint KPI counts for the Property → Complaints tab.
+   */
+  async summary(orgId: string, propertyId?: string) {
+    const propertyClause = propertyId
+      ? Prisma.sql`AND c.property_id = ${propertyId}::uuid`
+      : Prisma.empty;
+    const [row] = await this.prisma.$queryRaw<
+      {
+        total: number;
+        open: number;
+        inProgress: number;
+        critical: number;
+        resolved: number;
+      }[]
+    >(Prisma.sql`
+      SELECT
+        COUNT(*)::int AS "total",
+        COUNT(*) FILTER (WHERE c.status IN ('RECEIVED', 'VERIFIED', 'PENDING', 'NEED_MORE_TIME'))::int AS "open",
+        COUNT(*) FILTER (WHERE c.status = 'TEAM_WORKING')::int AS "inProgress",
+        COUNT(*) FILTER (WHERE c.status != 'RESOLVED' AND c.urgency IN ('CRITICAL', 'HIGH'))::int AS "critical",
+        COUNT(*) FILTER (WHERE c.status = 'RESOLVED')::int AS "resolved"
+      FROM complaints c
+      WHERE c.organization_id = ${orgId}::uuid
+        ${propertyClause}
+    `);
+    return {
+      total: row?.total ?? 0,
+      open: row?.open ?? 0,
+      inProgress: row?.inProgress ?? 0,
+      critical: row?.critical ?? 0,
+      resolved: row?.resolved ?? 0,
+    };
+  }
+
+  /**
    * Lists complaints with filters, urgency ordering, and pagination.
    */
   async findAll(orgId: string, query: QueryComplaintsDto) {
@@ -112,7 +147,12 @@ export class ComplaintsService {
       ...(query.assignedTo ? { assignedTo: query.assignedTo } : {}),
       ...(query.search
         ? {
-            description: { contains: query.search, mode: 'insensitive' },
+            OR: [
+              { description: { contains: query.search, mode: 'insensitive' } },
+              { location: { contains: query.search, mode: 'insensitive' } },
+              { category: { name: { contains: query.search, mode: 'insensitive' } } },
+              { room: { roomNumber: { contains: query.search, mode: 'insensitive' } } },
+            ],
           }
         : {}),
     };

@@ -1,3 +1,4 @@
+import { ImageProcessingController } from './api/image-processing.controller.js';
 import { AppReleasesService } from './application/app-releases.service.js';
 import {
   AdminAppReleasesController,
@@ -22,6 +23,7 @@ import { AdminGovernanceService } from './application/admin-governance.service.j
 @Module({
   imports: [FinanceModule],
   controllers: [
+    ImageProcessingController,
     AdminAccessController,
     AdminDashboardController,
     AdminPlatformController,

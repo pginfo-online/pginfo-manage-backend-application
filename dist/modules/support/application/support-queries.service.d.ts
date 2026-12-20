@@ -173,8 +173,8 @@ export declare class SupportQueriesService {
             status: import("@prisma/client").$Enums.SupportDemoStatus;
             createdAt: Date;
             updatedAt: Date;
-            contact: string;
             version: number;
+            contact: string;
             scheduledAt: Date;
             fullName: string;
             capacity: number;
@@ -190,9 +190,9 @@ export declare class SupportQueriesService {
     resources(query: ResourceQuery, includeDrafts?: boolean): Promise<{
         data: {
             id: string;
-            thumbnailUrl: string | null;
-            kind: import("@prisma/client").$Enums.SupportResourceKind;
             title: string;
+            kind: import("@prisma/client").$Enums.SupportResourceKind;
+            thumbnailUrl: string | null;
             body: string | null;
             videoUrl: string | null;
         }[];
@@ -242,8 +242,8 @@ export declare class SupportQueriesService {
             } | null;
             id: string;
             createdAt: Date;
-            metadata: Prisma.JsonValue;
             action: string;
+            metadata: Prisma.JsonValue;
             entityId: string | null;
         }[];
     }>;

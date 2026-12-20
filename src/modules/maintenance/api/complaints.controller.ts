@@ -74,6 +74,17 @@ export class ComplaintsController {
     return this.complaintsService.findAll(orgId, query);
   }
 
+  @Get('summary')
+  @ApiOperation({ summary: 'Get compact complaint KPI counts' })
+  @ApiResponse({ status: 200, description: 'Complaint summary counts' })
+  async getSummary(
+    @CurrentOrgId() orgId: string,
+    @Query('propertyId', new ParseUUIDPipe({ optional: true }))
+    propertyId?: string,
+  ) {
+    return this.complaintsService.summary(orgId, propertyId);
+  }
+
   @Get('categories')
   @ApiOperation({ summary: 'List active complaint categories' })
   @ApiResponse({ status: 200, description: 'Categories list' })

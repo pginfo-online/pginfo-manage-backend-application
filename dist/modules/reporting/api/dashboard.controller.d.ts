@@ -6,8 +6,8 @@ export declare class DashboardController {
     constructor(dashboardService: DashboardService);
     getProperties(orgId: string, query: DashboardPropertiesQueryDto): Promise<{
         items: {
-            type: import("@prisma/client").$Enums.PropertyType;
             id: string;
+            type: import("@prisma/client").$Enums.PropertyType;
             name: string;
         }[];
         hasMore: boolean;

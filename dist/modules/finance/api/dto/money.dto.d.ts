@@ -55,15 +55,19 @@ export declare const packageSchema: z.ZodEffects<z.ZodObject<{
     description?: string | undefined;
     version?: number | undefined;
 }>;
+export declare const dueTypeFilterValues: readonly ["RENT", "SECURITY_DEPOSIT", "ELECTRICITY", "ELECTRICITY_METER", "JOINING_FEE", "POLICE_VERIFICATION", "MESS", "LATE_FEE", "WIFI", "MAINTENANCE", "WATER", "OTHER"];
 export declare const moneyQuerySchema: z.ZodEffects<z.ZodObject<{
     propertyId: z.ZodOptional<z.ZodString>;
     search: z.ZodDefault<z.ZodString>;
     page: z.ZodDefault<z.ZodNumber>;
     limit: z.ZodDefault<z.ZodNumber>;
     sort: z.ZodDefault<z.ZodEnum<["DATE_ASC", "DATE_DESC", "ROOM", "AMOUNT_DESC", "AMOUNT_ASC"]>>;
-    date: z.ZodDefault<z.ZodEnum<["ALL", "TODAY", "YESTERDAY", "7_DAYS", "THIS_MONTH", "30_DAYS", "3_MONTHS", "6_MONTHS", "CUSTOM"]>>;
+    date: z.ZodDefault<z.ZodEnum<["ALL", "TODAY", "YESTERDAY", "7_DAYS", "THIS_MONTH", "30_DAYS", "PREVIOUS_MONTH", "3_MONTHS", "6_MONTHS", "12_MONTHS", "PREVIOUS_YEAR", "CUSTOM"]>>;
     defaulter: z.ZodDefault<z.ZodEnum<["ALL", "RENT", "OTHER"]>>;
-    type: z.ZodOptional<z.ZodEnum<["RENT", "SECURITY_DEPOSIT", "ELECTRICITY", "WIFI", "MAINTENANCE", "OTHER"]>>;
+    tenantType: z.ZodOptional<z.ZodEnum<["ALL", "ACTIVE", "BOOKING"]>>;
+    addedBy: z.ZodOptional<z.ZodString>;
+    type: z.ZodOptional<z.ZodEnum<["RENT", "SECURITY_DEPOSIT", "ELECTRICITY", "ELECTRICITY_METER", "JOINING_FEE", "POLICE_VERIFICATION", "MESS", "LATE_FEE", "WIFI", "MAINTENANCE", "WATER", "OTHER"]>>;
+    types: z.ZodEffects<z.ZodOptional<z.ZodString>, string | undefined, string | undefined>;
     active: z.ZodDefault<z.ZodEnum<["ALL", "ACTIVE", "DISABLED"]>>;
     startDate: z.ZodOptional<z.ZodEffects<z.ZodString, string, string>>;
     endDate: z.ZodOptional<z.ZodEffects<z.ZodString, string, string>>;
@@ -79,55 +83,67 @@ export declare const moneyQuerySchema: z.ZodEffects<z.ZodObject<{
 }, "strip", z.ZodTypeAny, {
     search: string;
     sort: "DATE_ASC" | "DATE_DESC" | "ROOM" | "AMOUNT_DESC" | "AMOUNT_ASC";
-    date: "ALL" | "THIS_MONTH" | "TODAY" | "YESTERDAY" | "7_DAYS" | "30_DAYS" | "3_MONTHS" | "6_MONTHS" | "CUSTOM";
-    limit: number;
+    date: "ALL" | "TODAY" | "YESTERDAY" | "7_DAYS" | "THIS_MONTH" | "30_DAYS" | "PREVIOUS_MONTH" | "3_MONTHS" | "6_MONTHS" | "12_MONTHS" | "PREVIOUS_YEAR" | "CUSTOM";
+    active: "ACTIVE" | "ALL" | "DISABLED";
     page: number;
-    defaulter: "OTHER" | "RENT" | "ALL";
-    active: "ACTIVE" | "DISABLED" | "ALL";
-    type?: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "MAINTENANCE" | "WIFI" | undefined;
-    propertyId?: string | undefined;
+    limit: number;
+    defaulter: "ALL" | "OTHER" | "RENT";
+    type?: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "WATER" | "MAINTENANCE" | "LATE_FEE" | "ELECTRICITY_METER" | "JOINING_FEE" | "POLICE_VERIFICATION" | "MESS" | "WIFI" | undefined;
     mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
+    propertyId?: string | undefined;
+    tenantType?: "ACTIVE" | "ALL" | "BOOKING" | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
+    types?: string | undefined;
+    addedBy?: string | undefined;
 }, {
     search?: string | undefined;
-    type?: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "MAINTENANCE" | "WIFI" | undefined;
+    type?: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "WATER" | "MAINTENANCE" | "LATE_FEE" | "ELECTRICITY_METER" | "JOINING_FEE" | "POLICE_VERIFICATION" | "MESS" | "WIFI" | undefined;
     sort?: "DATE_ASC" | "DATE_DESC" | "ROOM" | "AMOUNT_DESC" | "AMOUNT_ASC" | undefined;
-    date?: "ALL" | "THIS_MONTH" | "TODAY" | "YESTERDAY" | "7_DAYS" | "30_DAYS" | "3_MONTHS" | "6_MONTHS" | "CUSTOM" | undefined;
-    limit?: number | undefined;
-    page?: number | undefined;
-    propertyId?: string | undefined;
+    date?: "ALL" | "TODAY" | "YESTERDAY" | "7_DAYS" | "THIS_MONTH" | "30_DAYS" | "PREVIOUS_MONTH" | "3_MONTHS" | "6_MONTHS" | "12_MONTHS" | "PREVIOUS_YEAR" | "CUSTOM" | undefined;
     mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
+    active?: "ACTIVE" | "ALL" | "DISABLED" | undefined;
+    page?: number | undefined;
+    limit?: number | undefined;
+    propertyId?: string | undefined;
+    tenantType?: "ACTIVE" | "ALL" | "BOOKING" | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
-    defaulter?: "OTHER" | "RENT" | "ALL" | undefined;
-    active?: "ACTIVE" | "DISABLED" | "ALL" | undefined;
+    types?: string | undefined;
+    defaulter?: "ALL" | "OTHER" | "RENT" | undefined;
+    addedBy?: string | undefined;
 }>, {
     search: string;
     sort: "DATE_ASC" | "DATE_DESC" | "ROOM" | "AMOUNT_DESC" | "AMOUNT_ASC";
-    date: "ALL" | "THIS_MONTH" | "TODAY" | "YESTERDAY" | "7_DAYS" | "30_DAYS" | "3_MONTHS" | "6_MONTHS" | "CUSTOM";
-    limit: number;
+    date: "ALL" | "TODAY" | "YESTERDAY" | "7_DAYS" | "THIS_MONTH" | "30_DAYS" | "PREVIOUS_MONTH" | "3_MONTHS" | "6_MONTHS" | "12_MONTHS" | "PREVIOUS_YEAR" | "CUSTOM";
+    active: "ACTIVE" | "ALL" | "DISABLED";
     page: number;
-    defaulter: "OTHER" | "RENT" | "ALL";
-    active: "ACTIVE" | "DISABLED" | "ALL";
-    type?: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "MAINTENANCE" | "WIFI" | undefined;
-    propertyId?: string | undefined;
+    limit: number;
+    defaulter: "ALL" | "OTHER" | "RENT";
+    type?: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "WATER" | "MAINTENANCE" | "LATE_FEE" | "ELECTRICITY_METER" | "JOINING_FEE" | "POLICE_VERIFICATION" | "MESS" | "WIFI" | undefined;
     mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
+    propertyId?: string | undefined;
+    tenantType?: "ACTIVE" | "ALL" | "BOOKING" | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
+    types?: string | undefined;
+    addedBy?: string | undefined;
 }, {
     search?: string | undefined;
-    type?: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "MAINTENANCE" | "WIFI" | undefined;
+    type?: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "WATER" | "MAINTENANCE" | "LATE_FEE" | "ELECTRICITY_METER" | "JOINING_FEE" | "POLICE_VERIFICATION" | "MESS" | "WIFI" | undefined;
     sort?: "DATE_ASC" | "DATE_DESC" | "ROOM" | "AMOUNT_DESC" | "AMOUNT_ASC" | undefined;
-    date?: "ALL" | "THIS_MONTH" | "TODAY" | "YESTERDAY" | "7_DAYS" | "30_DAYS" | "3_MONTHS" | "6_MONTHS" | "CUSTOM" | undefined;
-    limit?: number | undefined;
-    page?: number | undefined;
-    propertyId?: string | undefined;
+    date?: "ALL" | "TODAY" | "YESTERDAY" | "7_DAYS" | "THIS_MONTH" | "30_DAYS" | "PREVIOUS_MONTH" | "3_MONTHS" | "6_MONTHS" | "12_MONTHS" | "PREVIOUS_YEAR" | "CUSTOM" | undefined;
     mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
+    active?: "ACTIVE" | "ALL" | "DISABLED" | undefined;
+    page?: number | undefined;
+    limit?: number | undefined;
+    propertyId?: string | undefined;
+    tenantType?: "ACTIVE" | "ALL" | "BOOKING" | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
-    defaulter?: "OTHER" | "RENT" | "ALL" | undefined;
-    active?: "ACTIVE" | "DISABLED" | "ALL" | undefined;
+    types?: string | undefined;
+    defaulter?: "ALL" | "OTHER" | "RENT" | undefined;
+    addedBy?: string | undefined;
 }>;
 export declare const offerSchema: z.ZodEffects<z.ZodObject<{
     amount: z.ZodNumber;
@@ -139,25 +155,25 @@ export declare const offerSchema: z.ZodEffects<z.ZodObject<{
     description: string;
     amount: number;
     validTill: string;
-    minimumPayment: "FULL" | "CUSTOM";
+    minimumPayment: "CUSTOM" | "FULL";
     minimumAmount?: number | undefined;
 }, {
     description: string;
     amount: number;
     validTill: string;
-    minimumPayment: "FULL" | "CUSTOM";
+    minimumPayment: "CUSTOM" | "FULL";
     minimumAmount?: number | undefined;
 }>, {
     description: string;
     amount: number;
     validTill: string;
-    minimumPayment: "FULL" | "CUSTOM";
+    minimumPayment: "CUSTOM" | "FULL";
     minimumAmount?: number | undefined;
 }, {
     description: string;
     amount: number;
     validTill: string;
-    minimumPayment: "FULL" | "CUSTOM";
+    minimumPayment: "CUSTOM" | "FULL";
     minimumAmount?: number | undefined;
 }>;
 export declare const moneyPaymentSchema: z.ZodEffects<z.ZodObject<{
@@ -187,10 +203,10 @@ export declare const moneyPaymentSchema: z.ZodEffects<z.ZodObject<{
         billingRecordId: string;
     }>, "many">;
 }, "strip", z.ZodTypeAny, {
+    mode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE";
     residentId: string;
     amount: number;
     idempotencyKey: string;
-    mode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE";
     collectionDate: string;
     allocations: {
         amount: number;
@@ -199,10 +215,10 @@ export declare const moneyPaymentSchema: z.ZodEffects<z.ZodObject<{
     notes?: string | undefined;
     proofUrl?: string | undefined;
 }, {
+    mode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE";
     residentId: string;
     amount: number;
     idempotencyKey: string;
-    mode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE";
     collectionDate: string;
     allocations: {
         amount: number;
@@ -211,10 +227,10 @@ export declare const moneyPaymentSchema: z.ZodEffects<z.ZodObject<{
     notes?: string | undefined;
     proofUrl?: string | undefined;
 }>, {
+    mode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE";
     residentId: string;
     amount: number;
     idempotencyKey: string;
-    mode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE";
     collectionDate: string;
     allocations: {
         amount: number;
@@ -223,10 +239,10 @@ export declare const moneyPaymentSchema: z.ZodEffects<z.ZodObject<{
     notes?: string | undefined;
     proofUrl?: string | undefined;
 }, {
+    mode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE";
     residentId: string;
     amount: number;
     idempotencyKey: string;
-    mode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE";
     collectionDate: string;
     allocations: {
         amount: number;

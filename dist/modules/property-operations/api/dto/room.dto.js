@@ -1,5 +1,25 @@
 import { z } from 'zod';
 import { SharingType, RoomStatus, BedStatus } from '@prisma/client';
+const nullableInt = (min) => z.preprocess((v) => {
+    if (v === undefined)
+        return undefined;
+    if (v === null || v === '')
+        return null;
+    return typeof v === 'string' ? Number(v) : v;
+}, z.number().int().min(min).nullable().optional());
+export const ROOM_VACANCY_TYPES = [
+    'VACANT_ROOMS',
+    'OCCUPIED_ROOMS',
+    'SEMI_VACANT_ROOMS',
+    'VACANT_BEDS',
+    'OCCUPIED_BEDS',
+];
+export const ROOM_STATUS_FILTERS = [
+    'UNPAID_DUES',
+    'UNDER_EVICTION',
+    'NEW_BOOKINGS',
+    'DISABLED_FOR_RENT',
+];
 export const createRoomSchema = z.object({
     roomNumber: z.string().min(1, 'Room number is required').trim(),
     floor: z.string().trim().default('0'),
@@ -14,19 +34,9 @@ export const createRoomSchema = z.object({
     gender: z.string().trim().default('UNISEX'),
     remarks: z.string().trim().optional(),
     lockInPeriod: z.string().trim().default('No Lock-in'),
-    dailyStayMinPaise: z.coerce
-        .number()
-        .int()
-        .nonnegative()
-        .nullable()
-        .optional(),
-    dailyStayMaxPaise: z.coerce
-        .number()
-        .int()
-        .nonnegative()
-        .nullable()
-        .optional(),
-    areaSqft: z.coerce.number().int().positive().nullable().optional(),
+    dailyStayMinPaise: nullableInt(0),
+    dailyStayMaxPaise: nullableInt(0),
+    areaSqft: nullableInt(1),
     isDisabledForRent: z.boolean().default(false),
     isPublished: z.boolean().default(true),
     images: z.array(z.string()).default([]),
@@ -47,24 +57,14 @@ export const updateRoomSchema = z.object({
     rentAmount: z.coerce.number().int().positive().optional(),
     status: z.nativeEnum(RoomStatus).optional(),
     amenities: z.array(z.string()).optional(),
-    description: z.string().optional(),
+    description: z.string().nullable().optional(),
     unitType: z.string().trim().optional(),
     gender: z.string().trim().optional(),
     remarks: z.string().trim().nullable().optional(),
     lockInPeriod: z.string().trim().optional(),
-    dailyStayMinPaise: z.coerce
-        .number()
-        .int()
-        .nonnegative()
-        .nullable()
-        .optional(),
-    dailyStayMaxPaise: z.coerce
-        .number()
-        .int()
-        .nonnegative()
-        .nullable()
-        .optional(),
-    areaSqft: z.coerce.number().int().positive().nullable().optional(),
+    dailyStayMinPaise: nullableInt(0),
+    dailyStayMaxPaise: nullableInt(0),
+    areaSqft: nullableInt(1),
     isDisabledForRent: z.boolean().optional(),
     isPublished: z.boolean().optional(),
     images: z.array(z.string()).optional(),
@@ -108,6 +108,12 @@ export const queryRoomsSchema = z.object({
         .pipe(z.array(z.nativeEnum(SharingType)).min(1).max(12)).optional(),
     genders: z.string().transform((value) => value.split(','))
         .pipe(z.array(z.enum(['MALE', 'FEMALE', 'UNISEX'])).min(1).max(3)).optional(),
+    propertyIds: z.string().transform((value) => value.split(',').map((v) => v.trim()).filter(Boolean))
+        .pipe(z.array(z.string().uuid()).min(1).max(50)).optional(),
+    vacancyTypes: z.string().transform((value) => value.split(',').map((v) => v.trim()).filter(Boolean))
+        .pipe(z.array(z.enum(ROOM_VACANCY_TYPES)).min(1).max(10)).optional(),
+    roomStatuses: z.string().transform((value) => value.split(',').map((v) => v.trim()).filter(Boolean))
+        .pipe(z.array(z.enum(ROOM_STATUS_FILTERS)).min(1).max(10)).optional(),
     vacancy: z.enum(['VACANT', 'FULL', 'NO_ASSIGNABLE_BEDS']).optional(),
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(20),

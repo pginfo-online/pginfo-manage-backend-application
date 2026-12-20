@@ -31,18 +31,18 @@ export declare class PayoutsService {
         updatedAt: Date;
         userId: string;
         organizationId: string;
+        propertyId: string | null;
         metadata: import("@prisma/client/runtime/library").JsonValue | null;
         phone: string;
-        propertyId: string | null;
         kycStatus: import("@prisma/client").$Enums.KycStatus;
+        beneficiaryName: string;
+        ifscCode: string;
         businessName: string;
         businessType: string;
-        ifscCode: string;
         razorpayAccountId: string;
         cashfreeVendorId: string | null;
         cashfreeVendorStatus: string | null;
         accountNumberMasked: string;
-        beneficiaryName: string;
     }>;
     queryPayoutAccounts(query: QueryPayoutAccountsDto, orgId: string): Promise<import("../../../common/pagination/index.js").PaginatedResponse<{
         user: {
@@ -63,17 +63,17 @@ export declare class PayoutsService {
         updatedAt: Date;
         userId: string;
         organizationId: string;
+        propertyId: string | null;
         metadata: import("@prisma/client/runtime/library").JsonValue | null;
         phone: string;
-        propertyId: string | null;
         kycStatus: import("@prisma/client").$Enums.KycStatus;
+        beneficiaryName: string;
+        ifscCode: string;
         businessName: string;
         businessType: string;
-        ifscCode: string;
         razorpayAccountId: string;
         cashfreeVendorId: string | null;
         cashfreeVendorStatus: string | null;
         accountNumberMasked: string;
-        beneficiaryName: string;
     }>>;
 }

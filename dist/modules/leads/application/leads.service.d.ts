@@ -4,7 +4,16 @@ export declare class LeadsService {
     private readonly prisma;
     private readonly logger;
     constructor(prisma: PrismaService);
+    private encodeLeadNotes;
+    private parseLeadMeta;
+    private formatLead;
     create(dto: CreateLeadDto, orgId: string): Promise<{
+        property: {
+            id: string;
+            name: string;
+            city: string;
+        };
+    } & {
         id: string;
         status: import("@prisma/client").$Enums.LeadStatus;
         name: string;
@@ -19,8 +28,18 @@ export declare class LeadsService {
         budget: number | null;
         sharingPreference: string | null;
         visitScheduledAt: Date | null;
+    } & {
+        alternatePhone: string | null;
+        visitType: string | null;
+        notes: string | null;
     }>;
     findAll(orgId: string, query: QueryLeadsDto): Promise<import("../../../common/pagination/index.js").PaginatedResponse<{
+        property: {
+            id: string;
+            name: string;
+            city: string;
+        };
+    } & {
         id: string;
         status: import("@prisma/client").$Enums.LeadStatus;
         name: string;
@@ -35,6 +54,10 @@ export declare class LeadsService {
         budget: number | null;
         sharingPreference: string | null;
         visitScheduledAt: Date | null;
+    } & {
+        alternatePhone: string | null;
+        visitType: string | null;
+        notes: string | null;
     }>>;
     findById(id: string, orgId: string): Promise<{
         property: {
@@ -57,6 +80,10 @@ export declare class LeadsService {
         budget: number | null;
         sharingPreference: string | null;
         visitScheduledAt: Date | null;
+    } & {
+        alternatePhone: string | null;
+        visitType: string | null;
+        notes: string | null;
     }>;
     stats(orgId: string, propertyId?: string): Promise<{
         total: number;
@@ -66,6 +93,12 @@ export declare class LeadsService {
         conversionRate: number;
     }>;
     update(id: string, dto: UpdateLeadDto, orgId: string): Promise<{
+        property: {
+            id: string;
+            name: string;
+            city: string;
+        };
+    } & {
         id: string;
         status: import("@prisma/client").$Enums.LeadStatus;
         name: string;
@@ -80,6 +113,10 @@ export declare class LeadsService {
         budget: number | null;
         sharingPreference: string | null;
         visitScheduledAt: Date | null;
+    } & {
+        alternatePhone: string | null;
+        visitType: string | null;
+        notes: string | null;
     }>;
     delete(id: string, orgId: string): Promise<{
         success: boolean;

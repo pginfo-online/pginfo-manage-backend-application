@@ -100,8 +100,8 @@ export declare const queryComplaintsSchema: z.ZodObject<{
     page: z.ZodDefault<z.ZodNumber>;
     limit: z.ZodDefault<z.ZodNumber>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
     page: number;
+    limit: number;
     search?: string | undefined;
     status?: "RECEIVED" | "VERIFIED" | "NEED_MORE_TIME" | "TEAM_WORKING" | "PENDING" | "RESOLVED" | undefined;
     propertyId?: string | undefined;
@@ -111,8 +111,8 @@ export declare const queryComplaintsSchema: z.ZodObject<{
 }, {
     search?: string | undefined;
     status?: "RECEIVED" | "VERIFIED" | "NEED_MORE_TIME" | "TEAM_WORKING" | "PENDING" | "RESOLVED" | undefined;
-    limit?: number | undefined;
     page?: number | undefined;
+    limit?: number | undefined;
     propertyId?: string | undefined;
     categoryId?: string | undefined;
     urgency?: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" | undefined;

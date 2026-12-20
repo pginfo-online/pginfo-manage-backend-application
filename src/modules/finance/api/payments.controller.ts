@@ -2,6 +2,8 @@ import {
   Controller,
   Post,
   Get,
+  Patch,
+  Delete,
   Body,
   Param,
   Query,
@@ -24,8 +26,12 @@ import { renderReceipt } from '../infrastructure/receipt-pdf.js';
 import { PaymentsService } from '../application/payments.service.js';
 import {
   recordPaymentSchema,
+  updatePaymentSchema,
+  refundPaymentSchema,
   queryPaymentsSchema,
   type RecordPaymentDto,
+  type UpdatePaymentDto,
+  type RefundPaymentDto,
   type QueryPaymentsDto,
 } from './dto/payment.dto.js';
 import { ZodValidationPipe } from '../../../common/validation/index.js';
@@ -62,6 +68,12 @@ export class PaymentsController {
     return this.paymentsService.recordPayment(dto, orgId, userId);
   }
 
+  @Get('filters')
+  @ApiOperation({ summary: 'Get dynamic filter options for collections' })
+  async getFilterOptions(@CurrentOrgId() orgId: string) {
+    return this.paymentsService.filterOptions(orgId);
+  }
+
   @Get()
   @ApiOperation({ summary: 'List payments with filters and pagination' })
   @ApiResponse({ status: 200, description: 'Paginated payments list' })
@@ -70,6 +82,47 @@ export class PaymentsController {
     @CurrentOrgId() orgId: string,
   ) {
     return this.paymentsService.findAll(orgId, query);
+  }
+
+  @Post(':id/refund')
+  @HttpCode(HttpStatus.OK)
+  @RequireOrgRoles('OWNER', 'ADMIN', 'MANAGER')
+  @ApiOperation({ summary: 'Refund an offline payment and restore dues' })
+  async refund(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body(new ZodValidationPipe(refundPaymentSchema)) dto: RefundPaymentDto,
+    @CurrentOrgId() orgId: string,
+    @CurrentUserId() userId: string,
+  ) {
+    return this.paymentsService.refundOfflinePayment(
+      id,
+      orgId,
+      userId,
+      dto.reason,
+    );
+  }
+
+  @Patch(':id')
+  @RequireOrgRoles('OWNER', 'ADMIN', 'MANAGER')
+  @ApiOperation({ summary: 'Update metadata of an offline payment' })
+  async update(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body(new ZodValidationPipe(updatePaymentSchema)) dto: UpdatePaymentDto,
+    @CurrentOrgId() orgId: string,
+    @CurrentUserId() userId: string,
+  ) {
+    return this.paymentsService.updateOfflinePayment(id, dto, orgId, userId);
+  }
+
+  @Delete(':id')
+  @RequireOrgRoles('OWNER', 'ADMIN', 'MANAGER')
+  @ApiOperation({ summary: 'Delete an offline payment and restore dues' })
+  async remove(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentOrgId() orgId: string,
+    @CurrentUserId() userId: string,
+  ) {
+    return this.paymentsService.deleteOfflinePayment(id, orgId, userId);
   }
 
   @Get(':id/receipt.pdf')

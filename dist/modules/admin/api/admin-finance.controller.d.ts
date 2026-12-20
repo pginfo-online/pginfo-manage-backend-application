@@ -35,8 +35,8 @@ export declare class AdminFinanceController {
         updatedAt: Date;
         organizationId: string;
         version: number;
-        amount: number;
         mode: import("@prisma/client").$Enums.PaymentMode;
+        amount: number;
         collectionDate: Date;
         reference: string | null;
         proofUrl: string | null;
@@ -73,8 +73,8 @@ export declare class AdminFinanceController {
             updatedAt: Date;
             organizationId: string;
             description: string | null;
-            propertyId: string;
             version: number;
+            propertyId: string;
             residentId: string;
             attachmentUrls: string[];
             amount: number;
@@ -93,11 +93,11 @@ export declare class AdminFinanceController {
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
-        notes: string | null;
         version: number;
+        mode: import("@prisma/client").$Enums.PaymentMode;
+        notes: string | null;
         amount: number;
         idempotencyKey: string | null;
-        mode: import("@prisma/client").$Enums.PaymentMode;
         collectionDate: Date;
         reference: string | null;
         proofUrl: string | null;
@@ -167,8 +167,8 @@ export declare class AdminFinanceController {
             status: import("@prisma/client").$Enums.PaymentStatus;
             createdAt: Date;
             organizationId: string;
-            amount: number;
             mode: import("@prisma/client").$Enums.PaymentMode;
+            amount: number;
             reference: string | null;
         }[];
         invoices: {
@@ -207,11 +207,11 @@ export declare class AdminFinanceController {
                 recordedBy: string | null;
                 paymentId: string;
                 payoutAccountId: string;
-                ifscCode: string;
-                beneficiaryName: string;
                 paidOn: Date | null;
                 preparedBy: string;
+                beneficiaryName: string;
                 accountMasked: string;
+                ifscCode: string;
             } | null;
             property: {
                 id: string;
@@ -278,9 +278,9 @@ export declare class AdminFinanceController {
             name: string;
         } | null;
         id: string;
+        beneficiaryName: string;
         ifscCode: string;
         accountNumberMasked: string;
-        beneficiaryName: string;
     }[]>;
     reconcileCollection(id: string, dto: {
         settledOn: string;
@@ -307,11 +307,11 @@ export declare class AdminFinanceController {
         recordedBy: string | null;
         paymentId: string;
         payoutAccountId: string;
-        ifscCode: string;
-        beneficiaryName: string;
         paidOn: Date | null;
         preparedBy: string;
+        beneficiaryName: string;
         accountMasked: string;
+        ifscCode: string;
     }>;
     releaseManualPayout(id: string, actor: PlatformAdminContext, request: Request): Promise<{
         released: boolean;
@@ -323,11 +323,11 @@ export declare class AdminFinanceController {
         recordedBy: string | null;
         paymentId: string;
         payoutAccountId: string;
-        ifscCode: string;
-        beneficiaryName: string;
         paidOn: Date | null;
         preparedBy: string;
+        beneficiaryName: string;
         accountMasked: string;
+        ifscCode: string;
     }>;
     revealBankDetails(id: string, actor: PlatformAdminContext, request: Request): Promise<{
         accountNumber: string;
@@ -355,15 +355,15 @@ export declare class AdminFinanceController {
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
-        phone: string;
         propertyId: string | null;
+        phone: string;
         kycStatus: import("@prisma/client").$Enums.KycStatus;
+        beneficiaryName: string;
+        ifscCode: string;
         businessName: string;
         businessType: string;
-        ifscCode: string;
         razorpayAccountId: string;
         accountNumberMasked: string;
-        beneficiaryName: string;
     }>>;
     reviewPayout(id: string, dto: ReviewPayoutDto, actor: PlatformAdminContext, request: Request): Promise<{
         id: string;

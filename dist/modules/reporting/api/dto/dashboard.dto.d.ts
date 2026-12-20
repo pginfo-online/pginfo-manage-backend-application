@@ -5,24 +5,24 @@ export declare const dashboardQuerySchema: z.ZodEffects<z.ZodObject<{
     year: z.ZodOptional<z.ZodNumber>;
     fy: z.ZodOptional<z.ZodEnum<["true"]>>;
 }, "strip", z.ZodTypeAny, {
+    year?: number | undefined;
     propertyId?: string | undefined;
     month?: number | undefined;
-    year?: number | undefined;
     fy?: "true" | undefined;
 }, {
+    year?: number | undefined;
     propertyId?: string | undefined;
     month?: number | undefined;
-    year?: number | undefined;
     fy?: "true" | undefined;
 }>, {
+    year?: number | undefined;
     propertyId?: string | undefined;
     month?: number | undefined;
-    year?: number | undefined;
     fy?: "true" | undefined;
 }, {
+    year?: number | undefined;
     propertyId?: string | undefined;
     month?: number | undefined;
-    year?: number | undefined;
     fy?: "true" | undefined;
 }>;
 export type DashboardQueryDto = z.infer<typeof dashboardQuerySchema>;
@@ -41,10 +41,10 @@ export declare const periodSchema: z.ZodObject<{
     propertyId: z.ZodOptional<z.ZodString>;
     range: z.ZodEnum<["today", "month", "lastMonth", "year", "lastYear"]>;
 }, "strip", z.ZodTypeAny, {
-    range: "month" | "year" | "today" | "lastMonth" | "lastYear";
+    range: "year" | "month" | "today" | "lastMonth" | "lastYear";
     propertyId?: string | undefined;
 }, {
-    range: "month" | "year" | "today" | "lastMonth" | "lastYear";
+    range: "year" | "month" | "today" | "lastMonth" | "lastYear";
     propertyId?: string | undefined;
 }>;
 export type PeriodQuery = z.infer<typeof periodSchema>;

@@ -39,6 +39,23 @@ export const packageSchema = z
     (d) => d.billing !== 'FIXED' || d.amount > 0,
     'Fixed packages require a positive amount',
   );
+export const dueTypeFilterValues = [
+  'RENT',
+  'SECURITY_DEPOSIT',
+  'ELECTRICITY',
+  'ELECTRICITY_METER',
+  'JOINING_FEE',
+  'POLICE_VERIFICATION',
+  'MESS',
+  'LATE_FEE',
+  'WIFI',
+  'MAINTENANCE',
+  'WATER',
+  'OTHER',
+] as const;
+
+const dueTypeFilterSet = new Set<string>(dueTypeFilterValues);
+
 export const moneyQuerySchema = z.object({
   propertyId: z.string().uuid().optional(),
   search: z.string().trim().max(100).default(''),
@@ -55,22 +72,33 @@ export const moneyQuerySchema = z.object({
       '7_DAYS',
       'THIS_MONTH',
       '30_DAYS',
+      'PREVIOUS_MONTH',
       '3_MONTHS',
       '6_MONTHS',
+      '12_MONTHS',
+      'PREVIOUS_YEAR',
       'CUSTOM',
     ])
     .default('ALL'),
   defaulter: z.enum(['ALL', 'RENT', 'OTHER']).default('ALL'),
-  type: z
-    .enum([
-      'RENT',
-      'SECURITY_DEPOSIT',
-      'ELECTRICITY',
-      'WIFI',
-      'MAINTENANCE',
-      'OTHER',
-    ])
-    .optional(),
+  tenantType: z.enum(['ALL', 'ACTIVE', 'BOOKING']).optional(),
+  addedBy: z.string().uuid().optional(),
+  type: z.enum(dueTypeFilterValues).optional(),
+  types: z
+    .string()
+    .trim()
+    .max(500)
+    .optional()
+    .refine(
+      (value) =>
+        !value ||
+        value
+          .split(',')
+          .map((item) => item.trim())
+          .filter(Boolean)
+          .every((item) => dueTypeFilterSet.has(item)),
+      'Invalid due type filter',
+    ),
   active: z.enum(['ALL', 'ACTIVE', 'DISABLED']).default('ACTIVE'),
   startDate: moneyDate.optional(),
   endDate: moneyDate.optional(),

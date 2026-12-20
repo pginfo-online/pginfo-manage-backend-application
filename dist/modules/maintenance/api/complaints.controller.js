@@ -28,6 +28,9 @@ let ComplaintsController = class ComplaintsController {
     async findAll(query, orgId) {
         return this.complaintsService.findAll(orgId, query);
     }
+    async getSummary(orgId, propertyId) {
+        return this.complaintsService.summary(orgId, propertyId);
+    }
     async getCategories(orgId) {
         return this.complaintsService.getCategories(orgId);
     }
@@ -69,6 +72,16 @@ __decorate([
     __metadata("design:paramtypes", [Object, String]),
     __metadata("design:returntype", Promise)
 ], ComplaintsController.prototype, "findAll", null);
+__decorate([
+    Get('summary'),
+    ApiOperation({ summary: 'Get compact complaint KPI counts' }),
+    ApiResponse({ status: 200, description: 'Complaint summary counts' }),
+    __param(0, CurrentOrgId()),
+    __param(1, Query('propertyId', new ParseUUIDPipe({ optional: true }))),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String]),
+    __metadata("design:returntype", Promise)
+], ComplaintsController.prototype, "getSummary", null);
 __decorate([
     Get('categories'),
     ApiOperation({ summary: 'List active complaint categories' }),

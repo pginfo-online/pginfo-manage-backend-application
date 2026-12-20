@@ -7,14 +7,18 @@ import {
   ConflictError,
 } from '../../../common/errors/index.js';
 import { buildOffsetResponse } from '../../../common/pagination/index.js';
-import { dateKeyInTimeZone } from '../../../common/time/property-date.js';
+import {
+  dateKeyInTimeZone,
+  resolveDatePresetRange,
+} from '../../../common/time/property-date.js';
 import { paymentPropertyScope } from '../domain/collection-lines.js';
 import { Monetary } from '../domain/monetary.js';
 import type {
   RecordPaymentDto,
+  UpdatePaymentDto,
   QueryPaymentsDto,
 } from '../api/dto/payment.dto.js';
-import { Prisma } from '@prisma/client';
+import { PaymentMode, BillingType, Prisma } from '@prisma/client';
 
 @Injectable()
 export class PaymentsService {
@@ -530,6 +534,60 @@ export class PaymentsService {
     return this.reverseGatewayAllocations(payment, gatewayPaymentId, refunded);
   }
 
+  private async reverseAllocationsInTx(
+    tx: Prisma.TransactionClient,
+    current: {
+      id: string;
+      allocations: {
+        billingRecordId: string;
+        amount: number;
+        refundedAmount: number;
+      }[];
+    },
+    reverseAmount: number,
+  ) {
+    let remaining = reverseAmount;
+    for (const allocation of current.allocations) {
+      if (!remaining) break;
+      const reversed = Math.min(
+        allocation.amount - allocation.refundedAmount,
+        remaining,
+      );
+      if (!reversed) continue;
+      const bill = await tx.billingRecord.findUniqueOrThrow({
+        where: { id: allocation.billingRecordId },
+      });
+      if (bill.paidAmount < reversed || bill.status === 'CANCELLED') {
+        throw new ConflictError(
+          'Billing record changed and requires refund reconciliation',
+        );
+      }
+      const paidAmount = bill.paidAmount - reversed;
+      await tx.billingRecord.update({
+        where: { id: bill.id, version: bill.version },
+        data: {
+          paidAmount,
+          status: paidAmount > 0 ? 'PARTIALLY_PAID' : 'DUE',
+          version: { increment: 1 },
+        },
+      });
+      await tx.rentInvoice.updateMany({
+        where: { billingRecordId: bill.id, status: 'PAID' },
+        data: { status: 'PENDING', paidAt: null },
+      });
+      await tx.paymentAllocation.update({
+        where: {
+          paymentId_billingRecordId: {
+            paymentId: current.id,
+            billingRecordId: bill.id,
+          },
+        },
+        data: { refundedAmount: { increment: reversed } },
+      });
+      remaining -= reversed;
+    }
+  }
+
   async reverseGatewayAllocations(
     payment: { id: string; residentId: string; amount: number },
     gatewayPaymentId: string,
@@ -558,45 +616,11 @@ export class PaymentsService {
       const canReverse =
         current.status === 'CONFIRMED' && allocated === current.amount;
       if (canReverse) {
-        let remaining = refunded - current.gatewayRefundedAmount;
-        for (const allocation of current.allocations) {
-          if (!remaining) break;
-          const reversed = Math.min(
-            allocation.amount - allocation.refundedAmount,
-            remaining,
-          );
-          if (!reversed) continue;
-          const bill = await tx.billingRecord.findUniqueOrThrow({
-            where: { id: allocation.billingRecordId },
-          });
-          if (bill.paidAmount < reversed || bill.status === 'CANCELLED')
-            throw new ConflictError(
-              'Billing record changed and requires refund reconciliation',
-            );
-          const paidAmount = bill.paidAmount - reversed;
-          await tx.billingRecord.update({
-            where: { id: bill.id, version: bill.version },
-            data: {
-              paidAmount,
-              status: paidAmount > 0 ? 'PARTIALLY_PAID' : 'DUE',
-              version: { increment: 1 },
-            },
-          });
-          await tx.rentInvoice.updateMany({
-            where: { billingRecordId: bill.id, status: 'PAID' },
-            data: { status: 'PENDING', paidAt: null },
-          });
-          await tx.paymentAllocation.update({
-            where: {
-              paymentId_billingRecordId: {
-                paymentId: payment.id,
-                billingRecordId: bill.id,
-              },
-            },
-            data: { refundedAmount: { increment: reversed } },
-          });
-          remaining -= reversed;
-        }
+        await this.reverseAllocationsInTx(
+          tx,
+          current,
+          refunded - current.gatewayRefundedAmount,
+        );
       }
       await tx.payment.update({
         where: { id: payment.id },
@@ -627,6 +651,180 @@ export class PaymentsService {
         },
       });
     });
+  }
+
+  private assertOfflineEditable(payment: {
+    mode: PaymentMode;
+    cashfreePaymentId: string | null;
+    razorpayPaymentId: string | null;
+    paymentLinkId: string | null;
+    cashfreeOrderId: string | null;
+  }) {
+    if (
+      payment.mode === 'CASHFREE' ||
+      payment.mode === 'RAZORPAY' ||
+      payment.cashfreePaymentId ||
+      payment.razorpayPaymentId ||
+      payment.paymentLinkId ||
+      payment.cashfreeOrderId
+    ) {
+      throw new ConflictError(
+        'Online gateway payments cannot be modified or deleted manually',
+      );
+    }
+  }
+
+  async refundOfflinePayment(
+    id: string,
+    orgId: string,
+    userId: string,
+    reason?: string,
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      const target = await tx.payment.findFirst({
+        where: { id, organizationId: orgId },
+        select: { id: true, residentId: true },
+      });
+      if (!target) throw new NotFoundError('Payment', id);
+      await tx.$queryRaw`SELECT id FROM residents WHERE id=${target.residentId}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM payments WHERE id=${id}::uuid FOR UPDATE`;
+      const current = await tx.payment.findUniqueOrThrow({
+        where: { id },
+        include: { allocations: { orderBy: { billingRecordId: 'desc' } } },
+      });
+      this.assertOfflineEditable(current);
+      if (current.status !== 'CONFIRMED') {
+        throw new ConflictError('Only confirmed payments can be refunded');
+      }
+      if (current.allocations.length > 0) {
+        await this.reverseAllocationsInTx(tx, current, current.amount);
+      }
+      const noteText = reason
+        ? [current.notes, `Refunded: ${reason}`].filter(Boolean).join(' · ')
+        : current.notes;
+      const updated = await tx.payment.update({
+        where: { id, version: current.version },
+        data: {
+          status: 'REFUNDED',
+          gatewayRefundedAmount: current.amount,
+          notes: noteText,
+          version: { increment: 1 },
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          organizationId: orgId,
+          userId,
+          action: 'payment.refund_offline',
+          entityType: 'Payment',
+          entityId: id,
+          metadata: { amount: current.amount, reason: reason ?? null },
+        },
+      });
+      return updated;
+    });
+  }
+
+  async updateOfflinePayment(
+    id: string,
+    dto: UpdatePaymentDto,
+    orgId: string,
+    userId: string,
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      const current = await tx.payment.findFirst({
+        where: { id, organizationId: orgId },
+      });
+      if (!current) throw new NotFoundError('Payment', id);
+      this.assertOfflineEditable(current);
+      if (current.status !== 'CONFIRMED') {
+        throw new ConflictError('Only confirmed payments can be edited');
+      }
+      const updated = await tx.payment.update({
+        where: { id, version: current.version },
+        data: {
+          ...(dto.mode !== undefined ? { mode: dto.mode } : {}),
+          ...(dto.collectionDate !== undefined
+            ? { collectionDate: dto.collectionDate }
+            : {}),
+          ...(dto.reference !== undefined ? { reference: dto.reference } : {}),
+          ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
+          version: { increment: 1 },
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          organizationId: orgId,
+          userId,
+          action: 'payment.update_offline',
+          entityType: 'Payment',
+          entityId: id,
+          metadata: {
+            mode: updated.mode,
+            collectionDate: updated.collectionDate.toISOString().slice(0, 10),
+          },
+        },
+      });
+      return updated;
+    });
+  }
+
+  async deleteOfflinePayment(id: string, orgId: string, userId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const target = await tx.payment.findFirst({
+        where: { id, organizationId: orgId },
+        select: { id: true, residentId: true },
+      });
+      if (!target) throw new NotFoundError('Payment', id);
+      await tx.$queryRaw`SELECT id FROM residents WHERE id=${target.residentId}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM payments WHERE id=${id}::uuid FOR UPDATE`;
+      const current = await tx.payment.findUniqueOrThrow({
+        where: { id },
+        include: { allocations: { orderBy: { billingRecordId: 'desc' } } },
+      });
+      this.assertOfflineEditable(current);
+      if (current.status === 'CONFIRMED' && current.allocations.length > 0) {
+        await this.reverseAllocationsInTx(tx, current, current.amount);
+      }
+      await tx.payment.delete({ where: { id } });
+      await tx.auditLog.create({
+        data: {
+          organizationId: orgId,
+          userId,
+          action: 'payment.delete_offline',
+          entityType: 'Payment',
+          entityId: id,
+          metadata: { amount: current.amount, mode: current.mode },
+        },
+      });
+      return { success: true };
+    });
+  }
+
+  async filterOptions(orgId: string) {
+    const [properties, members] = await Promise.all([
+      this.prisma.property.findMany({
+        where: { organizationId: orgId, status: { not: 'ARCHIVED' } },
+        select: { id: true, name: true, type: true },
+        orderBy: [{ name: 'asc' }],
+      }),
+      this.prisma.organizationMember.findMany({
+        where: { organizationId: orgId, isActive: true },
+        select: {
+          role: true,
+          user: { select: { id: true, firstName: true, lastName: true } },
+        },
+        orderBy: [{ user: { firstName: 'asc' } }, { joinedAt: 'asc' }],
+      }),
+    ]);
+    return {
+      properties,
+      collectedBy: members.map((m) => ({
+        id: m.user.id,
+        name: [m.user.firstName, m.user.lastName].filter(Boolean).join(' '),
+        role: m.role,
+      })),
+    };
   }
 
   /**
@@ -699,63 +897,151 @@ export class PaymentsService {
     };
   }
 
+  private sortOrderBy(
+    sortBy: QueryPaymentsDto['sortBy'],
+    dir: 'asc' | 'desc',
+  ): Prisma.PaymentOrderByWithRelationInput[] {
+    switch (sortBy) {
+      case 'DATE_ASC':
+        return [{ collectionDate: 'asc' }, { id: 'asc' }];
+      case 'DATE_DESC':
+        return [{ collectionDate: 'desc' }, { id: 'desc' }];
+      case 'AMOUNT_DESC':
+        return [{ amount: 'desc' }, { id: 'desc' }];
+      case 'AMOUNT_ASC':
+        return [{ amount: 'asc' }, { id: 'asc' }];
+      case 'ROOM':
+        return [
+          { resident: { room: { roomNumber: 'asc' } } },
+          { collectionDate: 'desc' },
+          { id: 'desc' },
+        ];
+      case 'DUE_DESC':
+        return [
+          { billingRecord: { dueDate: 'desc' } },
+          { collectionDate: 'desc' },
+          { id: 'desc' },
+        ];
+      case 'DUE_ASC':
+        return [
+          { billingRecord: { dueDate: 'asc' } },
+          { collectionDate: 'asc' },
+          { id: 'asc' },
+        ];
+      case 'amount':
+        return [{ amount: dir }, { id: 'desc' }];
+      case 'tenant':
+        return [{ resident: { firstName: dir } }, { id: 'desc' }];
+      default:
+        return [{ collectionDate: dir }, { id: 'desc' }];
+    }
+  }
+
   /**
    * Lists payments with pagination and filters.
    */
   async findAll(orgId: string, query: QueryPaymentsDto) {
-    const where: Prisma.PaymentWhereInput = {
-      organizationId: orgId,
-      ...(query.startDate || query.endDate
-        ? {
-            collectionDate: {
-              ...(query.startDate ? { gte: new Date(query.startDate) } : {}),
-              ...(query.endDate ? { lte: new Date(query.endDate) } : {}),
+    const collectedRange = resolveDatePresetRange(
+      query.datePreset,
+      query.startDate,
+      query.endDate,
+    );
+    const dueRange = resolveDatePresetRange(
+      query.dueDatePreset,
+      query.dueStartDate,
+      query.dueEndDate,
+    );
+    const modeList = [
+      ...(query.modes
+        ? query.modes
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : []),
+      ...(query.mode ? [query.mode] : []),
+    ] as PaymentMode[];
+    const typeList = [
+      ...(query.collectionTypes
+        ? query.collectionTypes
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : []),
+      ...(query.collectionType ? [query.collectionType] : []),
+    ] as BillingType[];
+
+    const andConditions: Prisma.PaymentWhereInput[] = [];
+    if (collectedRange.from || collectedRange.to) {
+      andConditions.push({
+        collectionDate: {
+          ...(collectedRange.from ? { gte: collectedRange.from } : {}),
+          ...(collectedRange.to ? { lte: collectedRange.to } : {}),
+        },
+      });
+    }
+    if (dueRange.from || dueRange.to) {
+      const dueDateFilter = {
+        ...(dueRange.from ? { gte: dueRange.from } : {}),
+        ...(dueRange.to ? { lte: dueRange.to } : {}),
+      };
+      andConditions.push({
+        OR: [
+          { billingRecord: { dueDate: dueDateFilter } },
+          { allocations: { some: { billingRecord: { dueDate: dueDateFilter } } } },
+        ],
+      });
+    }
+    if (typeList.length > 0) {
+      andConditions.push({
+        OR: [
+          { billingRecord: { type: { in: typeList } } },
+          {
+            allocations: {
+              some: { billingRecord: { type: { in: typeList } } },
             },
-          }
-        : {}),
-      ...(query.residentId ? { residentId: query.residentId } : {}),
-      ...(query.status ? { status: query.status } : {}),
-      ...(query.mode ? { mode: query.mode } : {}),
-      ...(query.collectionType
-        ? {
+          },
+        ],
+      });
+    }
+    if (query.tenantType === 'ACTIVE') {
+      andConditions.push({
+        resident: { status: { in: ['ACTIVE', 'NOTICE_PERIOD'] } },
+      });
+    } else if (query.tenantType === 'BOOKING') {
+      andConditions.push({ resident: { status: 'PENDING_MOVE_IN' } });
+    }
+    if (query.search) {
+      andConditions.push({
+        resident: {
+          AND: query.search.split(/\s+/).map((term) => ({
             OR: [
-              { billingRecord: { type: query.collectionType } },
+              { firstName: { contains: term, mode: 'insensitive' } },
+              { lastName: { contains: term, mode: 'insensitive' } },
+              { mobile: { contains: term } },
               {
-                allocations: {
-                  some: { billingRecord: { type: query.collectionType } },
+                room: {
+                  roomNumber: { contains: term, mode: 'insensitive' },
                 },
               },
             ],
-          }
-        : {}),
+          })),
+        },
+      });
+    }
+
+    const where: Prisma.PaymentWhereInput = {
+      organizationId: orgId,
+      ...(query.residentId ? { residentId: query.residentId } : {}),
+      ...(query.status ? { status: query.status } : {}),
+      ...(modeList.length > 0 ? { mode: { in: modeList } } : {}),
+      ...(query.collectedBy ? { recordedBy: query.collectedBy } : {}),
       ...paymentPropertyScope(query.propertyId),
-      ...(query.search
-        ? {
-            resident: {
-              AND: query.search.split(/\s+/).map((term) => ({
-                OR: [
-                  { firstName: { contains: term, mode: 'insensitive' } },
-                  { lastName: { contains: term, mode: 'insensitive' } },
-                  { mobile: { contains: term } },
-                  {
-                    room: {
-                      roomNumber: { contains: term, mode: 'insensitive' },
-                    },
-                  },
-                ],
-              })),
-            },
-          }
-        : {}),
+      ...(andConditions.length > 0 ? { AND: andConditions } : {}),
     };
 
     const dir = query.sortOrder === 'asc' ? 'asc' : 'desc';
     const orderBy: Prisma.PaymentOrderByWithRelationInput[] =
-      query.sortBy === 'amount'
-        ? [{ amount: dir }, { id: 'desc' }]
-        : query.sortBy === 'tenant'
-          ? [{ resident: { firstName: dir } }, { id: 'desc' }]
-          : [{ collectionDate: dir }, { id: 'desc' }];
+      this.sortOrderBy(query.sortBy, dir);
 
     const [total, payments] = await Promise.all([
       this.prisma.payment.count({ where }),
@@ -766,7 +1052,7 @@ export class PaymentsService {
         orderBy,
         omit: { razorpaySignature: true, idempotencyKey: true },
         include: {
-          billingRecord: { select: { propertyId: true } },
+          billingRecord: { select: { propertyId: true, dueDate: true, type: true } },
           resident: {
             select: {
               id: true,
@@ -774,6 +1060,17 @@ export class PaymentsService {
               firstName: true,
               lastName: true,
               mobile: true,
+              whatsappNumber: true,
+              status: true,
+              monthlyRent: true,
+              rentalFrequencyMonths: true,
+              securityDeposit: true,
+              joiningDate: true,
+              moveOutDate: true,
+              expectedVacatingDate: true,
+              idProofUrl: true,
+              agreementUrl: true,
+              sendWhatsappReminder: true,
               room: { select: { roomNumber: true } },
               bed: { select: { bedNumber: true } },
               property: { select: { name: true } },
@@ -794,24 +1091,82 @@ export class PaymentsService {
         }),
       ),
     ];
-    const historical = capturedProperties.length
-      ? await this.prisma.property.findMany({
-          where: { organizationId: orgId, id: { in: capturedProperties } },
-          select: { id: true, name: true },
-        })
-      : [];
+    const recorderIds = [
+      ...new Set(
+        payments.flatMap((p) => (p.recordedBy ? [p.recordedBy] : [])),
+      ),
+    ];
+    const residentIds = [...new Set(payments.map((p) => p.residentId))];
+
+    const [historical, recorders, openDues] = await Promise.all([
+      capturedProperties.length
+        ? this.prisma.property.findMany({
+            where: { organizationId: orgId, id: { in: capturedProperties } },
+            select: { id: true, name: true },
+          })
+        : Promise.resolve([]),
+      recorderIds.length
+        ? this.prisma.organizationMember.findMany({
+            where: { organizationId: orgId, userId: { in: recorderIds } },
+            select: {
+              userId: true,
+              role: true,
+              user: { select: { firstName: true, lastName: true } },
+            },
+          })
+        : Promise.resolve([]),
+      residentIds.length
+        ? this.prisma.billingRecord.groupBy({
+            by: ['residentId'],
+            where: {
+              organizationId: orgId,
+              residentId: { in: residentIds },
+              status: { in: ['ISSUED', 'DUE', 'PARTIALLY_PAID', 'OVERDUE'] },
+            },
+            _sum: { amount: true, paidAmount: true },
+          })
+        : Promise.resolve([]),
+    ]);
+
     const byId = new Map(
       historical.map((property) => [property.id, property.name]),
     );
-    const formatted = payments.map(({ billingRecord, ...p }) => ({
-      ...p,
-      collectionProperty:
-        byId.get(p.capturePropertyId ?? billingRecord?.propertyId ?? '') ??
-        p.resident.property?.name,
-      amountRupees: Monetary.toRupees(p.amount),
-      amountFormatted: Monetary.formatINR(p.amount),
-      netAmountPaise: p.amount - p.gatewayRefundedAmount,
-    }));
+    const recorderMap = new Map(
+      recorders.map((m) => [
+        m.userId,
+        {
+          name: [m.user.firstName, m.user.lastName].filter(Boolean).join(' '),
+          role: m.role,
+        },
+      ]),
+    );
+    const duesMap = new Map(
+      openDues.map((d) => [
+        d.residentId,
+        Math.max(0, (d._sum.amount ?? 0) - (d._sum.paidAmount ?? 0)),
+      ]),
+    );
+
+    const formatted = payments.map(({ billingRecord, ...p }) => {
+      const rec = p.recordedBy ? recorderMap.get(p.recordedBy) : undefined;
+      return {
+        ...p,
+        dueDate: billingRecord?.dueDate ?? null,
+        billingType: billingRecord?.type ?? null,
+        collectedByName: rec?.name ?? null,
+        collectedByRole: rec?.role ?? null,
+        resident: {
+          ...p.resident,
+          dues: duesMap.get(p.residentId) ?? 0,
+        },
+        collectionProperty:
+          byId.get(p.capturePropertyId ?? billingRecord?.propertyId ?? '') ??
+          p.resident.property?.name,
+        amountRupees: Monetary.toRupees(p.amount),
+        amountFormatted: Monetary.formatINR(p.amount),
+        netAmountPaise: p.amount - p.gatewayRefundedAmount,
+      };
+    });
 
     return buildOffsetResponse(formatted, total, query.page, query.limit);
   }

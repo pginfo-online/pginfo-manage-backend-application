@@ -94,8 +94,8 @@ export declare const queryMandatesSchema: z.ZodObject<{
     page: z.ZodDefault<z.ZodNumber>;
     limit: z.ZodDefault<z.ZodNumber>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
     page: number;
+    limit: number;
     status?: "ACTIVE" | "REVOKED" | "EXPIRED" | "PENDING" | "CREATED" | "AUTHENTICATED" | "PAUSED" | "COMPLETED" | undefined;
     propertyId?: string | undefined;
     collectionMode?: "AUTOPAY" | "MANUAL_COLLECTION" | undefined;
@@ -103,8 +103,8 @@ export declare const queryMandatesSchema: z.ZodObject<{
     unitId?: string | undefined;
 }, {
     status?: "ACTIVE" | "REVOKED" | "EXPIRED" | "PENDING" | "CREATED" | "AUTHENTICATED" | "PAUSED" | "COMPLETED" | undefined;
-    limit?: number | undefined;
     page?: number | undefined;
+    limit?: number | undefined;
     propertyId?: string | undefined;
     collectionMode?: "AUTOPAY" | "MANUAL_COLLECTION" | undefined;
     tenantId?: string | undefined;

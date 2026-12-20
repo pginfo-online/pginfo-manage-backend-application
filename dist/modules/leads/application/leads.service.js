@@ -18,6 +18,45 @@ let LeadsService = LeadsService_1 = class LeadsService {
     constructor(prisma) {
         this.prisma = prisma;
     }
+    encodeLeadNotes(rawNotes, alternatePhone, visitType) {
+        const clean = this.parseLeadMeta(rawNotes).notes;
+        const parts = [];
+        if (alternatePhone?.trim())
+            parts.push(`Alt Phone: ${alternatePhone.trim()}`);
+        if (visitType?.trim())
+            parts.push(`Visit Type: ${visitType.trim()}`);
+        if (clean)
+            parts.push(clean);
+        return parts.length > 0 ? parts.join(' | ') : rawNotes !== undefined ? '' : undefined;
+    }
+    parseLeadMeta(rawNotes) {
+        if (!rawNotes)
+            return { alternatePhone: null, visitType: null, notes: '' };
+        let alternatePhone = null;
+        let visitType = null;
+        const rest = [];
+        for (const token of rawNotes.split(' | ')) {
+            if (token.startsWith('Alt Phone: ')) {
+                alternatePhone = token.slice('Alt Phone: '.length).trim() || null;
+            }
+            else if (token.startsWith('Visit Type: ')) {
+                visitType = token.slice('Visit Type: '.length).trim() || null;
+            }
+            else if (token.trim()) {
+                rest.push(token);
+            }
+        }
+        return { alternatePhone, visitType, notes: rest.join(' | ') };
+    }
+    formatLead(lead) {
+        const meta = this.parseLeadMeta(lead.notes);
+        return {
+            ...lead,
+            alternatePhone: meta.alternatePhone,
+            visitType: meta.visitType,
+            notes: meta.notes || null,
+        };
+    }
     async create(dto, orgId) {
         const property = await this.prisma.property.findFirst({
             where: { id: dto.propertyId, organizationId: orgId },
@@ -25,6 +64,7 @@ let LeadsService = LeadsService_1 = class LeadsService {
         if (!property) {
             throw new NotFoundError('Property', dto.propertyId);
         }
+        const encodedNotes = this.encodeLeadNotes(dto.notes, dto.alternatePhone, dto.visitType);
         const lead = await this.prisma.lead.create({
             data: {
                 organizationId: orgId,
@@ -35,12 +75,13 @@ let LeadsService = LeadsService_1 = class LeadsService {
                 budget: dto.budget,
                 sharingPreference: dto.sharingPreference,
                 source: dto.source || 'walk_in',
-                notes: dto.notes,
+                notes: encodedNotes,
                 visitScheduledAt: dto.visitScheduledAt,
             },
+            include: { property: { select: { id: true, name: true, city: true } } },
         });
         this.logger.log(`Created lead ${lead.id} (${lead.name})`);
-        return lead;
+        return this.formatLead(lead);
     }
     async findAll(orgId, query) {
         const { propertyId, status, search, page, limit } = query;
@@ -65,10 +106,11 @@ let LeadsService = LeadsService_1 = class LeadsService {
                 skip,
                 take: limit,
                 orderBy: { createdAt: 'desc' },
+                include: { property: { select: { id: true, name: true, city: true } } },
             }),
             this.prisma.lead.count({ where }),
         ]);
-        return buildOffsetResponse(items, total, page, limit);
+        return buildOffsetResponse(items.map((item) => this.formatLead(item)), total, page, limit);
     }
     async findById(id, orgId) {
         const lead = await this.prisma.lead.findFirst({
@@ -78,7 +120,7 @@ let LeadsService = LeadsService_1 = class LeadsService {
         if (!lead) {
             throw new NotFoundError('Lead', id);
         }
-        return lead;
+        return this.formatLead(lead);
     }
     async stats(orgId, propertyId) {
         const groups = await this.prisma.lead.groupBy({
@@ -98,8 +140,16 @@ let LeadsService = LeadsService_1 = class LeadsService {
         };
     }
     async update(id, dto, orgId) {
-        await this.findById(id, orgId);
-        return this.prisma.lead.update({
+        const existing = await this.findById(id, orgId);
+        const hasMetaChange = dto.notes !== undefined ||
+            dto.alternatePhone !== undefined ||
+            dto.visitType !== undefined;
+        const nextNotes = hasMetaChange
+            ? this.encodeLeadNotes(dto.notes !== undefined ? dto.notes : existing.notes ?? undefined, dto.alternatePhone === null
+                ? null
+                : dto.alternatePhone ?? existing.alternatePhone, dto.visitType === null ? null : dto.visitType ?? existing.visitType)
+            : undefined;
+        const updated = await this.prisma.lead.update({
             where: { id },
             data: {
                 ...(dto.name ? { name: dto.name } : {}),
@@ -111,12 +161,14 @@ let LeadsService = LeadsService_1 = class LeadsService {
                     : {}),
                 ...(dto.status ? { status: dto.status } : {}),
                 ...(dto.source !== undefined ? { source: dto.source } : {}),
-                ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
+                ...(nextNotes !== undefined ? { notes: nextNotes } : {}),
                 ...(dto.visitScheduledAt !== undefined
                     ? { visitScheduledAt: dto.visitScheduledAt }
                     : {}),
             },
+            include: { property: { select: { id: true, name: true, city: true } } },
         });
+        return this.formatLead(updated);
     }
     async delete(id, orgId) {
         await this.findById(id, orgId);

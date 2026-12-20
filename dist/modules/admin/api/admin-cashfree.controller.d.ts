@@ -10,13 +10,13 @@ declare const paging: z.ZodObject<{
     page: z.ZodDefault<z.ZodNumber>;
     limit: z.ZodDefault<z.ZodNumber>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
     page: number;
+    limit: number;
     organizationId?: string | undefined;
 }, {
     organizationId?: string | undefined;
-    limit?: number | undefined;
     page?: number | undefined;
+    limit?: number | undefined;
 }>;
 declare const refundSchema: z.ZodObject<{
     idempotencyKey: z.ZodString;

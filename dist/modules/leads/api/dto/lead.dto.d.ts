@@ -3,10 +3,12 @@ export declare const createLeadSchema: z.ZodObject<{
     propertyId: z.ZodString;
     name: z.ZodString;
     mobile: z.ZodString;
+    alternatePhone: z.ZodOptional<z.ZodString>;
     email: z.ZodOptional<z.ZodString>;
     budget: z.ZodOptional<z.ZodNumber>;
     sharingPreference: z.ZodOptional<z.ZodString>;
     source: z.ZodOptional<z.ZodString>;
+    visitType: z.ZodOptional<z.ZodString>;
     notes: z.ZodOptional<z.ZodString>;
     visitScheduledAt: z.ZodEffects<z.ZodOptional<z.ZodString>, Date | undefined, string | undefined>;
 }, "strip", z.ZodTypeAny, {
@@ -15,25 +17,30 @@ export declare const createLeadSchema: z.ZodObject<{
     propertyId: string;
     email?: string | undefined;
     source?: string | undefined;
+    alternatePhone?: string | undefined;
     notes?: string | undefined;
     budget?: number | undefined;
     sharingPreference?: string | undefined;
     visitScheduledAt?: Date | undefined;
+    visitType?: string | undefined;
 }, {
     name: string;
     mobile: string;
     propertyId: string;
     email?: string | undefined;
     source?: string | undefined;
+    alternatePhone?: string | undefined;
     notes?: string | undefined;
     budget?: number | undefined;
     sharingPreference?: string | undefined;
     visitScheduledAt?: string | undefined;
+    visitType?: string | undefined;
 }>;
 export type CreateLeadDto = z.infer<typeof createLeadSchema>;
 export declare const updateLeadSchema: z.ZodObject<{
     name: z.ZodOptional<z.ZodString>;
     mobile: z.ZodOptional<z.ZodString>;
+    alternatePhone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     email: z.ZodOptional<z.ZodString>;
     budget: z.ZodOptional<z.ZodNumber>;
     sharingPreference: z.ZodOptional<z.ZodString>;
@@ -46,28 +53,33 @@ export declare const updateLeadSchema: z.ZodObject<{
         LOST: "LOST";
     }>>;
     source: z.ZodOptional<z.ZodString>;
+    visitType: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     notes: z.ZodOptional<z.ZodString>;
-    visitScheduledAt: z.ZodEffects<z.ZodOptional<z.ZodString>, Date | undefined, string | undefined>;
+    visitScheduledAt: z.ZodEffects<z.ZodOptional<z.ZodNullable<z.ZodString>>, Date | null | undefined, string | null | undefined>;
 }, "strip", z.ZodTypeAny, {
     status?: "NEW" | "CONTACTED" | "VISITED" | "TOKEN_PAID" | "CONVERTED" | "LOST" | undefined;
     name?: string | undefined;
     email?: string | undefined;
     mobile?: string | undefined;
     source?: string | undefined;
+    alternatePhone?: string | null | undefined;
     notes?: string | undefined;
     budget?: number | undefined;
     sharingPreference?: string | undefined;
-    visitScheduledAt?: Date | undefined;
+    visitScheduledAt?: Date | null | undefined;
+    visitType?: string | null | undefined;
 }, {
     status?: "NEW" | "CONTACTED" | "VISITED" | "TOKEN_PAID" | "CONVERTED" | "LOST" | undefined;
     name?: string | undefined;
     email?: string | undefined;
     mobile?: string | undefined;
     source?: string | undefined;
+    alternatePhone?: string | null | undefined;
     notes?: string | undefined;
     budget?: number | undefined;
     sharingPreference?: string | undefined;
-    visitScheduledAt?: string | undefined;
+    visitScheduledAt?: string | null | undefined;
+    visitType?: string | null | undefined;
 }>;
 export type UpdateLeadDto = z.infer<typeof updateLeadSchema>;
 export declare const queryLeadsSchema: z.ZodObject<{
@@ -84,16 +96,16 @@ export declare const queryLeadsSchema: z.ZodObject<{
     page: z.ZodDefault<z.ZodNumber>;
     limit: z.ZodDefault<z.ZodNumber>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
     page: number;
+    limit: number;
     search?: string | undefined;
     status?: "NEW" | "CONTACTED" | "VISITED" | "TOKEN_PAID" | "CONVERTED" | "LOST" | undefined;
     propertyId?: string | undefined;
 }, {
     search?: string | undefined;
     status?: "NEW" | "CONTACTED" | "VISITED" | "TOKEN_PAID" | "CONVERTED" | "LOST" | undefined;
-    limit?: number | undefined;
     page?: number | undefined;
+    limit?: number | undefined;
     propertyId?: string | undefined;
 }>;
 export type QueryLeadsDto = z.infer<typeof queryLeadsSchema>;

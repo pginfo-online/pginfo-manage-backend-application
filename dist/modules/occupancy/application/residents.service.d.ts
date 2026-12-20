@@ -1,5 +1,6 @@
 import { PrismaService } from '../../../platform/database/index.js';
 import type { CreateResidentDto, BulkMoveOutDto, NoticeDto, UpdateResidentDto, ReallocateResidentDto, SwapBedsDto, MoveOutDto, QueryResidentsDto } from '../api/dto/resident.dto.js';
+import { Prisma } from '@prisma/client';
 export declare class ResidentsService {
     private readonly prisma;
     private readonly logger;
@@ -15,6 +16,7 @@ export declare class ResidentsService {
         updatedAt: Date;
         organizationId: string;
         securityDeposit: number;
+        version: number;
         propertyId: string;
         monthlyRent: number;
         rentDueDay: number | null;
@@ -42,66 +44,20 @@ export declare class ResidentsService {
         expectedVacatingDate: Date | null;
         lockInEndDate: Date | null;
         notes: string | null;
-        version: number;
     }>;
     private createResident;
-    findAll(orgId: string, query: QueryResidentsDto): Promise<import("../../../common/pagination/index.js").PaginatedResponse<{
-        autopayActive: boolean;
-        dues: number;
-        isOverdue: boolean;
-        property: {
-            id: string;
-            type: import("@prisma/client").$Enums.PropertyType;
-            name: string;
-        };
-        room: {
-            id: string;
-            roomNumber: string;
-            floor: string;
-        } | null;
-        bed: {
-            id: string;
-            bedNumber: string;
-        } | null;
-        id: string;
-        status: import("@prisma/client").$Enums.ResidentStatus;
-        email: string | null;
-        mobile: string;
-        firstName: string;
-        lastName: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-        organizationId: string;
-        securityDeposit: number;
-        propertyId: string;
-        monthlyRent: number;
-        rentDueDay: number | null;
-        roomId: string | null;
-        bedId: string | null;
-        whatsappNumber: string | null;
-        alternatePhone: string | null;
-        sendWhatsappReminder: boolean;
-        emergencyContact: string | null;
-        permanentAddress: string | null;
-        parentName: string | null;
-        parentPhone: string | null;
-        idProofUrl: string | null;
-        agreementUrl: string | null;
-        profession: import("@prisma/client").$Enums.Profession;
-        stayType: string;
-        tenantType: string;
-        noticePeriodDays: number | null;
-        agreementPeriodMonths: number | null;
-        rentalFrequencyMonths: number;
-        skipFirstRent: boolean;
-        joiningDate: Date;
-        moveInDate: Date | null;
-        moveOutDate: Date | null;
-        expectedVacatingDate: Date | null;
-        lockInEndDate: Date | null;
-        notes: string | null;
-        version: number;
-    }>>;
+    summary(orgId: string, propertyId?: string): Promise<{
+        totalTenants: number;
+        newTenants: number;
+        underNotice: number;
+        joiningRequests: number;
+        pendingMoveIn: number;
+        qrRequests: number;
+        contactNotAdded: number;
+        notOnApp: number;
+        pendingTasks: number;
+    }>;
+    findAll(orgId: string, query: QueryResidentsDto): Promise<import("../../../common/pagination/index.js").PaginatedResponse<string | number | boolean | Prisma.JsonObject | Prisma.JsonArray | null>>;
     findById(id: string, orgId: string): Promise<{
         autopayActive: boolean;
         financialSummary: {
@@ -148,6 +104,7 @@ export declare class ResidentsService {
         updatedAt: Date;
         organizationId: string;
         securityDeposit: number;
+        version: number;
         propertyId: string;
         monthlyRent: number;
         rentDueDay: number | null;
@@ -175,7 +132,6 @@ export declare class ResidentsService {
         expectedVacatingDate: Date | null;
         lockInEndDate: Date | null;
         notes: string | null;
-        version: number;
     }>;
     update(id: string, dto: UpdateResidentDto, orgId: string, userId: string): Promise<{
         id: string;
@@ -188,6 +144,7 @@ export declare class ResidentsService {
         updatedAt: Date;
         organizationId: string;
         securityDeposit: number;
+        version: number;
         propertyId: string;
         monthlyRent: number;
         rentDueDay: number | null;
@@ -215,7 +172,6 @@ export declare class ResidentsService {
         expectedVacatingDate: Date | null;
         lockInEndDate: Date | null;
         notes: string | null;
-        version: number;
     }>;
     reallocate(residentId: string, dto: ReallocateResidentDto, orgId: string, userId: string): Promise<{
         id: string;
@@ -228,6 +184,7 @@ export declare class ResidentsService {
         updatedAt: Date;
         organizationId: string;
         securityDeposit: number;
+        version: number;
         propertyId: string;
         monthlyRent: number;
         rentDueDay: number | null;
@@ -255,7 +212,6 @@ export declare class ResidentsService {
         expectedVacatingDate: Date | null;
         lockInEndDate: Date | null;
         notes: string | null;
-        version: number;
     }>;
     swapBeds(dto: SwapBedsDto, orgId: string, userId: string): Promise<{
         success: boolean;
@@ -278,6 +234,7 @@ export declare class ResidentsService {
         updatedAt: Date;
         organizationId: string;
         securityDeposit: number;
+        version: number;
         propertyId: string;
         monthlyRent: number;
         rentDueDay: number | null;
@@ -305,7 +262,6 @@ export declare class ResidentsService {
         expectedVacatingDate: Date | null;
         lockInEndDate: Date | null;
         notes: string | null;
-        version: number;
     }>;
     private moveOutInTransaction;
     private requireAutopayCancelled;

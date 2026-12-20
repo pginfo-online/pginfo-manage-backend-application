@@ -198,21 +198,33 @@ export class OrganizationsService {
   async getMembers(orgId: string, userId: string) {
     await this.verifyMembership(orgId, userId);
 
-    return this.prisma.organizationMember.findMany({
-      where: { organizationId: orgId, isActive: true },
-      include: {
-        user: {
-          select: {
-            id: true,
-            email: true,
-            firstName: true,
-            lastName: true,
-            mobile: true,
+    const [members, propertiesCount] = await Promise.all([
+      this.prisma.organizationMember.findMany({
+        where: { organizationId: orgId, isActive: true },
+        include: {
+          user: {
+            select: {
+              id: true,
+              email: true,
+              firstName: true,
+              lastName: true,
+              mobile: true,
+              mobileVerified: true,
+            },
           },
         },
-      },
-      orderBy: { joinedAt: 'asc' },
-    });
+        orderBy: { joinedAt: 'asc' },
+      }),
+      this.prisma.property.count({
+        where: { organizationId: orgId, status: { not: 'ARCHIVED' } },
+      }),
+    ]);
+
+    return members.map((member) => ({
+      ...member,
+      propertiesCount,
+      kycVerified: Boolean(member.user.mobileVerified),
+    }));
   }
 
   /**

@@ -1,7 +1,7 @@
 import { StreamableFile } from '@nestjs/common';
 import type { Response } from 'express';
 import { PaymentsService } from '../application/payments.service.js';
-import { type RecordPaymentDto, type QueryPaymentsDto } from './dto/payment.dto.js';
+import { type RecordPaymentDto, type UpdatePaymentDto, type RefundPaymentDto, type QueryPaymentsDto } from './dto/payment.dto.js';
 export declare class PaymentsController {
     private readonly paymentsService;
     constructor(paymentsService: PaymentsService);
@@ -32,12 +32,25 @@ export declare class PaymentsController {
         };
         issuedAt: Date;
     }>;
+    getFilterOptions(orgId: string): Promise<{
+        properties: {
+            id: string;
+            type: import("@prisma/client").$Enums.PropertyType;
+            name: string;
+        }[];
+        collectedBy: {
+            id: string;
+            name: string;
+            role: import("@prisma/client").$Enums.OrgRole;
+        }[];
+    }>;
     findAll(query: QueryPaymentsDto, orgId: string): Promise<import("../../../common/pagination/index.js").PaginatedResponse<{
-        collectionProperty: string;
-        amountRupees: number;
-        amountFormatted: string;
-        netAmountPaise: number;
+        dueDate: Date | null;
+        billingType: import("@prisma/client").$Enums.BillingType | null;
+        collectedByName: string | null;
+        collectedByRole: import("@prisma/client").$Enums.OrgRole | null;
         resident: {
+            dues: number;
             property: {
                 name: string;
             };
@@ -48,21 +61,36 @@ export declare class PaymentsController {
                 bedNumber: string;
             } | null;
             id: string;
+            status: import("@prisma/client").$Enums.ResidentStatus;
             mobile: string;
             firstName: string;
             lastName: string | null;
+            securityDeposit: number;
             propertyId: string;
+            monthlyRent: number;
+            whatsappNumber: string | null;
+            sendWhatsappReminder: boolean;
+            idProofUrl: string | null;
+            agreementUrl: string | null;
+            rentalFrequencyMonths: number;
+            joiningDate: Date;
+            moveOutDate: Date | null;
+            expectedVacatingDate: Date | null;
         };
+        collectionProperty: string;
+        amountRupees: number;
+        amountFormatted: string;
+        netAmountPaise: number;
         id: string;
         status: import("@prisma/client").$Enums.PaymentStatus;
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
-        notes: string | null;
         version: number;
+        mode: import("@prisma/client").$Enums.PaymentMode;
+        notes: string | null;
         residentId: string;
         amount: number;
-        mode: import("@prisma/client").$Enums.PaymentMode;
         collectionDate: Date;
         billingRecordId: string | null;
         reference: string | null;
@@ -85,6 +113,79 @@ export declare class PaymentsController {
         razorpayPaymentId: string | null;
         recordedBy: string | null;
     }>>;
+    refund(id: string, dto: RefundPaymentDto, orgId: string, userId: string): Promise<{
+        id: string;
+        status: import("@prisma/client").$Enums.PaymentStatus;
+        createdAt: Date;
+        updatedAt: Date;
+        organizationId: string;
+        version: number;
+        mode: import("@prisma/client").$Enums.PaymentMode;
+        notes: string | null;
+        residentId: string;
+        amount: number;
+        idempotencyKey: string | null;
+        collectionDate: Date;
+        billingRecordId: string | null;
+        reference: string | null;
+        proofUrl: string | null;
+        paymentLinkId: string | null;
+        paymentLinkUrl: string | null;
+        paymentLinkExpiresAt: Date | null;
+        cashfreeOrderId: string | null;
+        cashfreeMandateId: string | null;
+        cashfreeChargeDate: Date | null;
+        cashfreeChargeSentAt: Date | null;
+        cashfreeConfirmationAt: Date | null;
+        cashfreePaymentId: string | null;
+        gatewayQrId: string | null;
+        capturedAt: Date | null;
+        capturePropertyId: string | null;
+        capturePlatformFee: number | null;
+        gatewayRefundedAmount: number;
+        razorpayOrderId: string | null;
+        razorpayPaymentId: string | null;
+        razorpaySignature: string | null;
+        recordedBy: string | null;
+    }>;
+    update(id: string, dto: UpdatePaymentDto, orgId: string, userId: string): Promise<{
+        id: string;
+        status: import("@prisma/client").$Enums.PaymentStatus;
+        createdAt: Date;
+        updatedAt: Date;
+        organizationId: string;
+        version: number;
+        mode: import("@prisma/client").$Enums.PaymentMode;
+        notes: string | null;
+        residentId: string;
+        amount: number;
+        idempotencyKey: string | null;
+        collectionDate: Date;
+        billingRecordId: string | null;
+        reference: string | null;
+        proofUrl: string | null;
+        paymentLinkId: string | null;
+        paymentLinkUrl: string | null;
+        paymentLinkExpiresAt: Date | null;
+        cashfreeOrderId: string | null;
+        cashfreeMandateId: string | null;
+        cashfreeChargeDate: Date | null;
+        cashfreeChargeSentAt: Date | null;
+        cashfreeConfirmationAt: Date | null;
+        cashfreePaymentId: string | null;
+        gatewayQrId: string | null;
+        capturedAt: Date | null;
+        capturePropertyId: string | null;
+        capturePlatformFee: number | null;
+        gatewayRefundedAmount: number;
+        razorpayOrderId: string | null;
+        razorpayPaymentId: string | null;
+        razorpaySignature: string | null;
+        recordedBy: string | null;
+    }>;
+    remove(id: string, orgId: string, userId: string): Promise<{
+        success: boolean;
+    }>;
     getReceiptPdf(id: string, orgId: string, response: Response): Promise<StreamableFile>;
     getReceipt(id: string, orgId: string): Promise<{
         recordedManually: boolean;

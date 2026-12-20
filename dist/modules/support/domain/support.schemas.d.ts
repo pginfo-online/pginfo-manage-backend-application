@@ -3,11 +3,11 @@ export declare const paginationSchema: z.ZodObject<{
     page: z.ZodDefault<z.ZodNumber>;
     limit: z.ZodDefault<z.ZodNumber>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
     page: number;
+    limit: number;
 }, {
-    limit?: number | undefined;
     page?: number | undefined;
+    limit?: number | undefined;
 }>;
 export declare const ticketQuerySchema: z.ZodObject<{
     page: z.ZodDefault<z.ZodNumber>;
@@ -30,8 +30,8 @@ export declare const ticketQuerySchema: z.ZodObject<{
     group: z.ZodOptional<z.ZodEnum<["ACTIVE", "RESOLVED"]>>;
     assigneeId: z.ZodOptional<z.ZodUnion<[z.ZodString, z.ZodLiteral<"unassigned">]>>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
     page: number;
+    limit: number;
     search?: string | undefined;
     status?: "RESOLVED" | "OPEN" | "IN_PROGRESS" | "WAITING_FOR_CUSTOMER" | "CLOSED" | undefined;
     priority?: "LOW" | "HIGH" | "NORMAL" | "URGENT" | undefined;
@@ -40,8 +40,8 @@ export declare const ticketQuerySchema: z.ZodObject<{
 }, {
     search?: string | undefined;
     status?: "RESOLVED" | "OPEN" | "IN_PROGRESS" | "WAITING_FOR_CUSTOMER" | "CLOSED" | undefined;
-    limit?: number | undefined;
     page?: number | undefined;
+    limit?: number | undefined;
     priority?: "LOW" | "HIGH" | "NORMAL" | "URGENT" | undefined;
     group?: "ACTIVE" | "RESOLVED" | undefined;
     assigneeId?: string | undefined;
@@ -58,15 +58,15 @@ export declare const demoQuerySchema: z.ZodObject<{
         CANCELLED: "CANCELLED";
     }>>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
     page: number;
+    limit: number;
     search?: string | undefined;
     status?: "CONFIRMED" | "CANCELLED" | "COMPLETED" | "REQUESTED" | undefined;
 }, {
     search?: string | undefined;
     status?: "CONFIRMED" | "CANCELLED" | "COMPLETED" | "REQUESTED" | undefined;
-    limit?: number | undefined;
     page?: number | undefined;
+    limit?: number | undefined;
 }>;
 export declare const resourceQuerySchema: z.ZodObject<{
     page: z.ZodDefault<z.ZodNumber>;
@@ -78,15 +78,15 @@ export declare const resourceQuerySchema: z.ZodObject<{
     }>;
     search: z.ZodOptional<z.ZodString>;
 }, "strip", z.ZodTypeAny, {
+    page: number;
     limit: number;
     kind: "FAQ" | "TUTORIAL";
-    page: number;
     search?: string | undefined;
 }, {
     kind: "FAQ" | "TUTORIAL";
     search?: string | undefined;
-    limit?: number | undefined;
     page?: number | undefined;
+    limit?: number | undefined;
 }>;
 export declare const createTicketSchema: z.ZodObject<{
     requestKey: z.ZodString;
@@ -182,15 +182,15 @@ export declare const createResourceSchema: z.ZodObject<{
     published: z.ZodDefault<z.ZodEffects<z.ZodUnion<[z.ZodBoolean, z.ZodEnum<["true", "false"]>]>, boolean, boolean | "true" | "false">>;
     sortOrder: z.ZodDefault<z.ZodNumber>;
 }, "strict", z.ZodTypeAny, {
-    kind: "FAQ" | "TUTORIAL";
     title: string;
+    kind: "FAQ" | "TUTORIAL";
     sortOrder: number;
     published: boolean;
     body?: string | undefined;
     videoUrl?: string | undefined;
 }, {
-    kind: "FAQ" | "TUTORIAL";
     title: string;
+    kind: "FAQ" | "TUTORIAL";
     sortOrder?: number | undefined;
     published?: boolean | "true" | "false" | undefined;
     body?: string | undefined;
@@ -205,8 +205,8 @@ export declare const updateResourceSchema: z.ZodObject<{
     sortOrder: z.ZodDefault<z.ZodNumber>;
 }, "strict", z.ZodTypeAny, {
     title: string;
-    sortOrder: number;
     version: number;
+    sortOrder: number;
     published: boolean;
     body?: string | undefined;
     videoUrl?: string | undefined;

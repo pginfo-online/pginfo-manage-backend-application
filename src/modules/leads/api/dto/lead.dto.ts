@@ -10,10 +10,15 @@ export const createLeadSchema = z.object({
       /^[6-9]\d{9}$/,
       'Please enter a valid 10-digit Indian mobile number',
     ),
+  alternatePhone: z
+    .string()
+    .regex(/^[6-9]\d{9}$/, 'Please enter a valid 10-digit alternate mobile number')
+    .optional(),
   email: z.string().email().optional(),
   budget: z.coerce.number().int().positive().optional(),
   sharingPreference: z.string().optional(),
   source: z.string().optional(),
+  visitType: z.string().trim().max(40).optional(),
   notes: z.string().optional(),
   visitScheduledAt: z
     .string()
@@ -30,11 +35,16 @@ export const updateLeadSchema = z.object({
     .string()
     .regex(/^[6-9]\d{9}$/)
     .optional(),
+  alternatePhone: z
+    .string()
+    .regex(/^[6-9]\d{9}$/)
+    .nullish(),
   email: z.string().email().optional(),
   budget: z.coerce.number().int().positive().optional(),
   sharingPreference: z.string().optional(),
   status: z.nativeEnum(LeadStatus).optional(),
   source: z.string().optional(),
+  visitType: z.string().trim().max(40).nullish(),
   notes: z.string().optional(),
   visitScheduledAt: z
     .string()

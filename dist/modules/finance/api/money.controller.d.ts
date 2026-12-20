@@ -43,8 +43,8 @@ export declare class MoneyController {
         organizationId: string;
         description: string;
         category: string;
-        propertyType: import("@prisma/client").$Enums.PropertyType;
         version: number;
+        propertyType: import("@prisma/client").$Enums.PropertyType;
         amount: number;
         billing: string;
     }>>;
@@ -57,8 +57,8 @@ export declare class MoneyController {
         organizationId: string;
         description: string;
         category: string;
-        propertyType: import("@prisma/client").$Enums.PropertyType;
         version: number;
+        propertyType: import("@prisma/client").$Enums.PropertyType;
         amount: number;
         billing: string;
     }>;
@@ -71,12 +71,19 @@ export declare class MoneyController {
         organizationId: string;
         description: string;
         category: string;
-        propertyType: import("@prisma/client").$Enums.PropertyType;
         version: number;
+        propertyType: import("@prisma/client").$Enums.PropertyType;
         amount: number;
         billing: string;
     }>;
     dues(org: string, q: MoneyQuery): Promise<import("../../../common/pagination/index.js").PaginatedResponse<string | number | boolean | import("@prisma/client/runtime/library").JsonObject | import("@prisma/client/runtime/library").JsonArray | null>>;
+    duesFilters(org: string): Promise<{
+        addedBy: {
+            id: string;
+            name: string;
+            role: import("@prisma/client").$Enums.OrgRole;
+        }[];
+    }>;
     summary(org: string, q: MoneyQuery): Promise<{
         activeExpenseCategories: number;
         reconciliationCount: number;
@@ -95,13 +102,19 @@ export declare class MoneyController {
                 bedNumber: string;
             } | null;
             id: string;
+            status: import("@prisma/client").$Enums.ResidentStatus;
             mobile: string;
             firstName: string;
             lastName: string | null;
+            securityDeposit: number;
             propertyId: string;
+            monthlyRent: number;
             whatsappNumber: string | null;
             parentName: string | null;
             parentPhone: string | null;
+            joiningDate: Date;
+            moveOutDate: Date | null;
+            expectedVacatingDate: Date | null;
         };
         bills: ({
             _count: {
@@ -115,8 +128,8 @@ export declare class MoneyController {
             updatedAt: Date;
             organizationId: string;
             description: string | null;
-            propertyId: string;
             version: number;
+            propertyId: string;
             residentId: string;
             attachmentUrls: string[];
             amount: number;
@@ -156,15 +169,24 @@ export declare class MoneyController {
                 bedNumber: string;
             } | null;
             id: string;
+            status: import("@prisma/client").$Enums.ResidentStatus;
             mobile: string;
             firstName: string;
             lastName: string | null;
+            securityDeposit: number;
             propertyId: string;
+            monthlyRent: number;
             whatsappNumber: string | null;
             parentName: string | null;
             parentPhone: string | null;
+            joiningDate: Date;
+            moveOutDate: Date | null;
+            expectedVacatingDate: Date | null;
         };
         totalDues: number;
+        dueDate: Date;
+        verifiedAccount: boolean;
+        accountLabel: string | null;
         paymentLink: string | null;
         linkAmount: number;
         expiresAt: Date | null;
@@ -189,10 +211,10 @@ export declare class MoneyController {
         createdAt: Date;
         userId: string | null;
         organizationId: string | null;
+        action: string;
         metadata: import("@prisma/client/runtime/library").JsonValue | null;
         userAgent: string | null;
         ipAddress: string | null;
-        action: string;
         entityType: string | null;
         entityId: string | null;
     }>;
@@ -203,12 +225,12 @@ export declare class MoneyController {
             createdAt: Date;
             updatedAt: Date;
             organizationId: string;
-            notes: string | null;
             version: number;
+            mode: import("@prisma/client").$Enums.PaymentMode;
+            notes: string | null;
             residentId: string;
             amount: number;
             idempotencyKey: string | null;
-            mode: import("@prisma/client").$Enums.PaymentMode;
             collectionDate: Date;
             billingRecordId: string | null;
             reference: string | null;
@@ -241,12 +263,12 @@ export declare class MoneyController {
             createdAt: Date;
             updatedAt: Date;
             organizationId: string;
-            notes: string | null;
             version: number;
+            mode: import("@prisma/client").$Enums.PaymentMode;
+            notes: string | null;
             residentId: string;
             amount: number;
             idempotencyKey: string | null;
-            mode: import("@prisma/client").$Enums.PaymentMode;
             collectionDate: Date;
             billingRecordId: string | null;
             reference: string | null;

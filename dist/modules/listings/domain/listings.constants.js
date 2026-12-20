@@ -111,6 +111,10 @@ export function normalizeIndianPhone(raw) {
 export function cloudinaryThumbnailUrl(url, width = 640, height = 440) {
     if (!url || typeof url !== 'string')
         return url;
+    const pilot = /^https:\/\/res\.cloudinary\.com\/px6inzzq\/image\/upload\/v\d+\/(pginfo\/(?:pilot|pune)-v1\/[a-f0-9]{24}\/[a-f0-9]{20})\/after\.png$/.exec(url);
+    if (pilot && ['160x160', '480x320', '640x440', '960x640'].includes(width + 'x' + height)) {
+        return 'https://res.cloudinary.com/px6inzzq/image/upload/v1/' + pilot[1] + '/' + width + '.png';
+    }
     if (url.includes('res.cloudinary.com') &&
         url.includes('/upload/') &&
         !url.includes('/upload/w_') &&

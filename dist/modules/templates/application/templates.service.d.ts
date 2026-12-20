@@ -11,9 +11,9 @@ export declare class TemplatesService {
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
-        content: string;
         propertyId: string | null;
         isDefault: boolean;
+        content: string;
     }>;
     findAll(orgId: string, propertyId?: string): Promise<{
         id: string;
@@ -22,9 +22,9 @@ export declare class TemplatesService {
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
-        content: string;
         propertyId: string | null;
         isDefault: boolean;
+        content: string;
     }[]>;
     findById(id: string, orgId: string): Promise<{
         id: string;
@@ -33,9 +33,9 @@ export declare class TemplatesService {
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
-        content: string;
         propertyId: string | null;
         isDefault: boolean;
+        content: string;
     }>;
     update(id: string, dto: UpdateAgreementTemplateDto, orgId: string): Promise<{
         id: string;
@@ -44,9 +44,9 @@ export declare class TemplatesService {
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
-        content: string;
         propertyId: string | null;
         isDefault: boolean;
+        content: string;
     }>;
     delete(id: string, orgId: string): Promise<{
         id: string;
@@ -55,9 +55,9 @@ export declare class TemplatesService {
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
-        content: string;
         propertyId: string | null;
         isDefault: boolean;
+        content: string;
     }>;
     render(templateId: string, residentId: string, orgId: string): Promise<{
         templateId: string;

@@ -25,6 +25,12 @@ const tenantSelect = {
   parentName: true,
   parentPhone: true,
   propertyId: true,
+  monthlyRent: true,
+  securityDeposit: true,
+  joiningDate: true,
+  moveOutDate: true,
+  expectedVacatingDate: true,
+  status: true,
   property: { select: { name: true } },
   room: { select: { roomNumber: true } },
   bed: { select: { bedNumber: true } },
@@ -145,6 +151,34 @@ export class MoneyService {
       return item;
     });
   }
+  private dueTypePredicate(token: string): Prisma.Sql {
+    switch (token) {
+      case 'RENT':
+        return Prisma.sql`b.type = 'RENT'`;
+      case 'SECURITY_DEPOSIT':
+        return Prisma.sql`b.type = 'SECURITY_DEPOSIT'`;
+      case 'ELECTRICITY':
+        return Prisma.sql`b.type = 'ELECTRICITY'`;
+      case 'ELECTRICITY_METER':
+        return Prisma.sql`(b.type = 'ELECTRICITY' AND (b.description ILIKE '%meter%' OR b.description ILIKE '%unit%' OR b.description ILIKE '%reading%'))`;
+      case 'JOINING_FEE':
+        return Prisma.sql`(b.type = 'OTHER' AND b.description ILIKE '%joining%')`;
+      case 'POLICE_VERIFICATION':
+        return Prisma.sql`(b.type = 'OTHER' AND b.description ILIKE '%police%')`;
+      case 'MESS':
+        return Prisma.sql`(b.type = 'OTHER' AND (b.description ILIKE '%mess%' OR b.description ILIKE '%food%' OR b.description ILIKE '%meal%'))`;
+      case 'LATE_FEE':
+        return Prisma.sql`b.type = 'LATE_FEE'`;
+      case 'WIFI':
+        return Prisma.sql`(b.type = 'OTHER' AND (b.description ILIKE '%wi-fi%' OR b.description ILIKE '%wifi%' OR b.description ILIKE '%internet%'))`;
+      case 'MAINTENANCE':
+        return Prisma.sql`b.type = 'MAINTENANCE'`;
+      case 'WATER':
+        return Prisma.sql`b.type = 'WATER'`;
+      default:
+        return Prisma.sql`b.type IN ('OTHER', 'WATER')`;
+    }
+  }
   private duesWhere(org: string, q: MoneyQuery) {
     const today = new Date(dateKeyInTimeZone(new Date(), 'Asia/Kolkata'));
     let from: Date | undefined;
@@ -164,15 +198,36 @@ export class MoneyService {
         from = new Date(
           Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1),
         );
+        to = new Date(
+          Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 0),
+        );
+      }
+      if (q.date === 'PREVIOUS_MONTH') {
+        from = new Date(
+          Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 1, 1),
+        );
+        to = new Date(
+          Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 0),
+        );
       }
       if (q.date === '30_DAYS') from.setUTCDate(from.getUTCDate() - 29);
-      if (q.date === '3_MONTHS' || q.date === '6_MONTHS') {
-        const month = today.getUTCMonth() - (q.date === '3_MONTHS' ? 3 : 6);
+      if (
+        q.date === '3_MONTHS' ||
+        q.date === '6_MONTHS' ||
+        q.date === '12_MONTHS'
+      ) {
+        const offset =
+          q.date === '3_MONTHS' ? 3 : q.date === '6_MONTHS' ? 6 : 12;
+        const month = today.getUTCMonth() - offset;
         const year = today.getUTCFullYear();
         const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
         from = new Date(
           Date.UTC(year, month, Math.min(today.getUTCDate(), lastDay)),
         );
+      }
+      if (q.date === 'PREVIOUS_YEAR') {
+        from = new Date(Date.UTC(today.getUTCFullYear() - 1, 0, 1));
+        to = new Date(Date.UTC(today.getUTCFullYear() - 1, 11, 31));
       }
     }
     const conditions = [
@@ -192,12 +247,29 @@ export class MoneyService {
       );
     if (q.defaulter === 'RENT') conditions.push(Prisma.sql`b.type = 'RENT'`);
     if (q.defaulter === 'OTHER') conditions.push(Prisma.sql`b.type <> 'RENT'`);
-    if (q.type)
+    if (q.tenantType === 'ACTIVE')
+      conditions.push(Prisma.sql`r.status IN ('ACTIVE', 'NOTICE_PERIOD')`);
+    if (q.tenantType === 'BOOKING')
+      conditions.push(Prisma.sql`r.status = 'PENDING_MOVE_IN'`);
+    if (q.addedBy)
       conditions.push(
-        q.type === 'WIFI'
-          ? Prisma.sql`b.type = 'OTHER' AND b.description ILIKE '%Wi-Fi%'`
-          : Prisma.sql`b.type = ${q.type}::billing_type`,
+        Prisma.sql`EXISTS (SELECT 1 FROM audit_logs al WHERE al.organization_id = ${org}::uuid AND al.entity_type = 'BillingRecord' AND al.entity_id = b.id::text AND al.user_id = ${q.addedBy}::uuid)`,
       );
+    const typeTokens = [
+      ...(q.types
+        ? q.types
+            .split(',')
+            .map((item) => item.trim())
+            .filter(Boolean)
+        : []),
+      ...(q.type ? [q.type] : []),
+    ];
+    if (typeTokens.length) {
+      const predicates = typeTokens.map((token) =>
+        this.dueTypePredicate(token),
+      );
+      conditions.push(Prisma.sql`(${Prisma.join(predicates, ' OR ')})`);
+    }
     if (q.search) {
       const search = `%${q.search.replace(/[\\%_]/g, '\\$&')}%`;
       conditions.push(
@@ -205,6 +277,23 @@ export class MoneyService {
       );
     }
     return Prisma.join(conditions, ' AND ');
+  }
+  async duesFilterOptions(org: string) {
+    const members = await this.prisma.organizationMember.findMany({
+      where: { organizationId: org, isActive: true },
+      select: {
+        role: true,
+        user: { select: { id: true, firstName: true, lastName: true } },
+      },
+      orderBy: [{ user: { firstName: 'asc' } }, { joinedAt: 'asc' }],
+    });
+    return {
+      addedBy: members.map((m) => ({
+        id: m.user.id,
+        name: [m.user.firstName, m.user.lastName].filter(Boolean).join(' '),
+        role: m.role,
+      })),
+    };
   }
   async dues(org: string, q: MoneyQuery) {
     const where = this.duesWhere(org, q);
@@ -236,11 +325,33 @@ export class MoneyService {
           'overdueDays',GREATEST(0,${today.toISOString().slice(0, 10)}::date-g."dueDate"),
           'resident',jsonb_build_object('id',r.id,'firstName',r.first_name,'lastName',r.last_name,
             'mobile',r.mobile,'whatsappNumber',r.whatsapp_number,'parentName',r.parent_name,
-            'parentPhone',r.parent_phone,'propertyId',r.property_id,
+            'parentPhone',r.parent_phone,'emergencyContact',r.emergency_contact,
+            'propertyId',r.property_id,
+            'idProofUrl',r.id_proof_url,'agreementUrl',r.agreement_url,
             'sendWhatsappReminder',r.send_whatsapp_reminder,
-            'status',r.status,
-            'property',jsonb_build_object('name',p.name),'room',jsonb_build_object('roomNumber',room.room_number),
-            'bed',jsonb_build_object('bedNumber',bed.bed_number))
+            'status',r.status,'rentalFrequencyMonths',r.rental_frequency_months,
+            'monthlyRent',r.monthly_rent,'securityDeposit',r.security_deposit,
+            'joiningDate',r.joining_date,'moveOutDate',r.move_out_date,
+            'expectedVacatingDate',r.expected_vacating_date,
+            'autopayActive',EXISTS (
+              SELECT 1 FROM tenant_mandates m
+              WHERE m.tenant_id=r.id AND m.organization_id=${org}::uuid
+                AND m.status='ACTIVE' AND m.collection_mode='AUTOPAY'
+            ),
+            'autopayStatus',COALESCE((
+              SELECT m.status::text FROM tenant_mandates m
+              WHERE m.tenant_id=r.id AND m.organization_id=${org}::uuid
+                AND m.collection_mode='AUTOPAY'
+              ORDER BY m.updated_at DESC LIMIT 1
+            ),'INACTIVE'),
+            'policeVerificationPaid',EXISTS (
+              SELECT 1 FROM billing_records pb
+              WHERE pb.resident_id=r.id AND pb.organization_id=${org}::uuid
+                AND pb.status='PAID' AND pb.description ILIKE '%police%'
+            ),
+            'property',jsonb_build_object('id',p.id,'name',p.name),
+            'room',CASE WHEN room.id IS NULL THEN NULL ELSE jsonb_build_object('id',room.id,'roomNumber',room.room_number) END,
+            'bed',CASE WHEN bed.id IS NULL THEN NULL ELSE jsonb_build_object('id',bed.id,'bedNumber',bed.bed_number) END)
         ) ORDER BY ${ordering},g.id ASC)
         FROM page g JOIN residents r ON r.id=g.id AND r.organization_id=${org}::uuid
         JOIN properties p ON p.id=r.property_id LEFT JOIN rooms room ON room.id=r.room_id
@@ -695,12 +806,12 @@ export class MoneyService {
   }
   async reminder(id: string, org: string) {
     const { resident, totalDues, bills } = await this.paymentContext(id, org);
-    const propertyId = bills[0]?.propertyId;
-    const pending =
+    const propertyId = bills[0]?.propertyId ?? resident.propertyId;
+    const [pending, payoutAccount] = await Promise.all([
       totalDues > 0 &&
       propertyId &&
       bills.every((bill) => bill.propertyId === propertyId)
-        ? await this.prisma.payment.findFirst({
+        ? this.prisma.payment.findFirst({
             where: {
               organizationId: org,
               residentId: id,
@@ -722,12 +833,37 @@ export class MoneyService {
               amount: true,
             },
           })
-        : null;
+        : Promise.resolve(null),
+      this.prisma.landlordPayoutAccount.findFirst({
+        where: {
+          organizationId: org,
+          status: 'ACTIVE',
+          OR: [{ propertyId }, { propertyId: null }],
+        },
+        orderBy: [{ propertyId: 'desc' }, { createdAt: 'desc' }],
+        select: {
+          kycStatus: true,
+          cashfreeVendorStatus: true,
+          beneficiaryName: true,
+          accountNumberMasked: true,
+        },
+      }),
+    ]);
     const link = pending?.paymentLinkUrl ?? null;
     const linkAmount = pending?.amount ?? 0;
+    const verifiedAccount = Boolean(
+      payoutAccount &&
+        (payoutAccount.kycStatus === 'VERIFIED' ||
+          payoutAccount.cashfreeVendorStatus === 'ACTIVE'),
+    );
     return {
       resident,
       totalDues,
+      dueDate: bills[0]?.dueDate ?? null,
+      verifiedAccount,
+      accountLabel: payoutAccount
+        ? `${payoutAccount.beneficiaryName} (${payoutAccount.accountNumberMasked})`
+        : null,
       paymentLink: link,
       linkAmount,
       expiresAt: pending?.paymentLinkExpiresAt ?? null,

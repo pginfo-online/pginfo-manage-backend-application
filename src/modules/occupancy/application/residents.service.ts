@@ -355,158 +355,536 @@ export class ResidentsService {
   }
 
   /**
-   * Lists residents with filters, sorting, and pagination.
+   * Returns compact tenant summary counts for the People → Tenants screen.
+   */
+  async summary(orgId: string, propertyId?: string) {
+    const todayIso = dateKeyInTimeZone(new Date(), 'Asia/Kolkata');
+    const propertyClause = propertyId
+      ? Prisma.sql`AND r.property_id = ${propertyId}::uuid`
+      : Prisma.empty;
+    const leadPropertyClause = propertyId
+      ? Prisma.sql`AND l.property_id = ${propertyId}::uuid`
+      : Prisma.empty;
+
+    const [row] = await this.prisma.$queryRaw<
+      {
+        totalTenants: number;
+        newTenants: number;
+        underNotice: number;
+        pendingMoveIn: number;
+        qrRequests: number;
+        contactNotAdded: number;
+        notOnApp: number;
+        pendingTasks: number;
+      }[]
+    >(Prisma.sql`
+      SELECT
+        COUNT(*) FILTER (WHERE r.status IN ('ACTIVE', 'NOTICE_PERIOD', 'PENDING_MOVE_IN'))::int AS "totalTenants",
+        COUNT(*) FILTER (
+          WHERE r.status IN ('ACTIVE', 'NOTICE_PERIOD', 'PENDING_MOVE_IN')
+            AND r.joining_date >= (${todayIso}::date - interval '30 days')::date
+        )::int AS "newTenants",
+        COUNT(*) FILTER (WHERE r.status = 'NOTICE_PERIOD')::int AS "underNotice",
+        COUNT(*) FILTER (WHERE r.status = 'PENDING_MOVE_IN')::int AS "pendingMoveIn",
+        (
+          SELECT COUNT(*)::int FROM leads l
+          WHERE l.organization_id = ${orgId}::uuid
+            ${leadPropertyClause}
+            AND l.source = 'qr_self_onboarding'
+            AND l.status NOT IN ('CONVERTED', 'LOST')
+        ) AS "qrRequests",
+        COUNT(*) FILTER (
+          WHERE r.status IN ('ACTIVE', 'NOTICE_PERIOD', 'PENDING_MOVE_IN')
+            AND COALESCE(BTRIM(r.parent_phone), '') = ''
+            AND COALESCE(BTRIM(r.emergency_contact), '') = ''
+        )::int AS "contactNotAdded",
+        COUNT(*) FILTER (
+          WHERE r.status IN ('ACTIVE', 'NOTICE_PERIOD', 'PENDING_MOVE_IN')
+            AND NOT EXISTS (
+              SELECT 1 FROM users u
+              WHERE u.mobile = r.mobile
+                AND u.mobile_verified = true
+                AND u.is_active = true
+            )
+        )::int AS "notOnApp",
+        COUNT(*) FILTER (
+          WHERE r.status IN ('ACTIVE', 'NOTICE_PERIOD', 'PENDING_MOVE_IN')
+            AND (
+              r.id_proof_url IS NULL
+              OR r.agreement_url IS NULL
+              OR (COALESCE(BTRIM(r.parent_phone), '') = '' AND COALESCE(BTRIM(r.emergency_contact), '') = '')
+            )
+        )::int AS "pendingTasks"
+      FROM residents r
+      WHERE r.organization_id = ${orgId}::uuid
+        ${propertyClause}
+    `);
+
+    const totalTenants = row?.totalTenants ?? 0;
+    const newTenants = row?.newTenants ?? 0;
+    const underNotice = row?.underNotice ?? 0;
+    const pendingMoveIn = row?.pendingMoveIn ?? 0;
+    const qrRequests = row?.qrRequests ?? 0;
+    return {
+      totalTenants,
+      newTenants,
+      underNotice,
+      joiningRequests: pendingMoveIn + qrRequests,
+      pendingMoveIn,
+      qrRequests,
+      contactNotAdded: row?.contactNotAdded ?? 0,
+      notOnApp: row?.notOnApp ?? 0,
+      pendingTasks: row?.pendingTasks ?? 0,
+    };
+  }
+
+  /**
+   * Lists residents with rich multi-facet filters, true global SQL sorting, and pagination.
    */
   async findAll(orgId: string, query: QueryResidentsDto) {
-    const presetStart = (preset?: string): Date | undefined => {
+    const todayIso = dateKeyInTimeZone(new Date(), 'Asia/Kolkata');
+    const parseTokens = (val?: string | string[]) => {
+      if (!val) return [];
+      const arr = Array.isArray(val) ? val : val.split(',');
+      return [...new Set(arr.map((t) => t.trim().toUpperCase()).filter(Boolean))];
+    };
+
+    const presetStartIso = (preset?: string): string | undefined => {
       if (!preset || preset === 'ALL') return undefined;
       const now = new Date();
       if (preset === 'LAST_7_DAYS') {
-        return new Date(now.getTime() - 7 * 86400000);
+        return new Date(now.getTime() - 7 * 86400000).toISOString();
       }
       if (preset === 'LAST_30_DAYS') {
-        return new Date(now.getTime() - 30 * 86400000);
+        return new Date(now.getTime() - 30 * 86400000).toISOString();
       }
       if (preset === 'THIS_MONTH') {
-        return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+        return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
       }
       return undefined;
     };
 
-    const moveInStart = presetStart(query.moveInPreset);
-    const createdAtStart = presetStart(query.createdAtPreset);
+    const conditions: Prisma.Sql[] = [
+      Prisma.sql`e.organization_id = ${orgId}::uuid`,
+    ];
 
-    const statusFilter: Prisma.ResidentWhereInput = query.status
-      ? { status: query.status }
-      : query.evictionStatus === 'ON_NOTICE'
-        ? { status: 'NOTICE_PERIOD' }
-        : query.evictionStatus === 'ACTIVE_STAY'
-          ? { status: 'ACTIVE' }
-          : { status: { not: 'ARCHIVED' } };
-
-    const kycFilter: Prisma.ResidentWhereInput =
-      query.kycStatus === 'UPLOADED'
-        ? { idProofUrl: { not: null } }
-        : query.kycStatus === 'PENDING'
-          ? { idProofUrl: null }
-          : {};
-
-    const where: Prisma.ResidentWhereInput = {
-      organizationId: orgId,
-      roomId: query.roomId,
-      ...(query.propertyId ? { propertyId: query.propertyId } : {}),
-      ...statusFilter,
-      ...kycFilter,
-      ...(moveInStart ? { moveInDate: { gte: moveInStart } } : {}),
-      ...(createdAtStart ? { createdAt: { gte: createdAtStart } } : {}),
-      AND: query.search?.split(/\s+/).map((term) => ({
-        OR: [
-          { firstName: { contains: term, mode: 'insensitive' } },
-          { lastName: { contains: term, mode: 'insensitive' } },
-          { mobile: { contains: term } },
-          { alternatePhone: { contains: term } },
-        ],
-      })),
-    };
-
-    const dir = query.sortOrder === 'asc' ? 'asc' : 'desc';
-    const orderBy: Prisma.ResidentOrderByWithRelationInput[] =
-      query.sortBy === 'name'
-        ? [{ firstName: dir }, { lastName: dir }, { id: 'asc' }]
-        : query.sortBy === 'room'
-          ? [{ room: { roomNumber: dir } }, { id: 'asc' }]
-          : query.sortBy === 'rent'
-            ? [{ monthlyRent: dir }, { id: 'asc' }]
-            : query.sortBy === 'checkOutDate'
-              ? [
-                  { expectedVacatingDate: dir },
-                  { moveOutDate: dir },
-                  { id: 'asc' },
-                ]
-              : query.sortBy === 'status'
-                ? [{ status: dir }, { id: 'asc' }]
-                : [{ createdAt: dir }, { id: 'desc' }];
-
-    const [total, residents] = await Promise.all([
-      this.prisma.resident.count({ where }),
-      this.prisma.resident.findMany({
-        where,
-        skip: (query.page - 1) * query.limit,
-        take: query.limit,
-        orderBy,
-        include: {
-          mandates: {
-            where: {
-              organizationId: orgId,
-              status: 'ACTIVE',
-              collectionMode: 'AUTOPAY',
-            },
-            select: { id: true },
-            take: 1,
-          },
-          property: { select: { id: true, name: true, type: true } },
-          room: { select: { id: true, roomNumber: true, floor: true } },
-          bed: { select: { id: true, bedNumber: true } },
-        },
-      }),
-    ]);
-
-    const residentIds = residents.map((r) => r.id);
-
-    // Group-by billing records for authoritatively computing outstanding dues & overdue status
-    const [unpaidRecords, overdueRecords] = await Promise.all([
-      residentIds.length > 0
-        ? this.prisma.billingRecord.groupBy({
-            by: ['residentId'],
-            where: {
-              residentId: { in: residentIds },
-              organizationId: orgId,
-              status: { in: ['ISSUED', 'DUE', 'PARTIALLY_PAID', 'OVERDUE'] },
-            },
-            _sum: {
-              amount: true,
-              paidAmount: true,
-            },
-          })
-        : [],
-      residentIds.length > 0
-        ? this.prisma.billingRecord.groupBy({
-            by: ['residentId'],
-            where: {
-              residentId: { in: residentIds },
-              organizationId: orgId,
-              status: { in: ['ISSUED', 'DUE', 'PARTIALLY_PAID', 'OVERDUE'] },
-              dueDate: { lt: new Date() },
-            },
-          })
-        : [],
-    ]);
-
-    const overdueSet = new Set(overdueRecords.map((o) => o.residentId));
-    const duesMap = new Map<string, number>();
-    for (const rec of unpaidRecords) {
-      const amount = rec._sum.amount ?? 0;
-      const paid = rec._sum.paidAmount ?? 0;
-      duesMap.set(rec.residentId, Math.max(0, amount - paid));
+    if (query.roomId) {
+      conditions.push(Prisma.sql`e.room_id = ${query.roomId}::uuid`);
+    }
+    if (query.propertyId) {
+      conditions.push(Prisma.sql`e.property_id = ${query.propertyId}::uuid`);
     }
 
-    const formatted = residents.map(({ mandates, ...r }) => {
-      const dues = duesMap.get(r.id) ?? 0;
-      return {
-        ...r,
-        autopayActive: mandates.length > 0,
-        dues,
-        isOverdue: overdueSet.has(r.id),
-      };
-    });
+    const evictionTokens = parseTokens(query.evictionStatus).filter(
+      (t) => t !== 'ALL',
+    );
+    const tenantTokens = parseTokens(query.tenantStatus);
 
-    if (query.sortBy === 'dues') {
-      formatted.sort((a, b) =>
-        dir === 'asc' ? a.dues - b.dues : b.dues - a.dues,
+    if (query.status) {
+      conditions.push(Prisma.sql`e.status = ${query.status}::resident_status`);
+    } else if (evictionTokens.length > 0) {
+      const evParts: Prisma.Sql[] = [];
+      for (const token of evictionTokens) {
+        if (token === 'ON_NOTICE' || token === 'UNDER_NOTICE') {
+          evParts.push(Prisma.sql`e.status = 'NOTICE_PERIOD'`);
+        } else if (token === 'ACTIVE_STAY' || token === 'NOT_ON_NOTICE') {
+          evParts.push(Prisma.sql`e.status = 'ACTIVE'`);
+        } else if (token === 'EVICTED' || token === 'MOVED_OUT') {
+          evParts.push(Prisma.sql`e.status = 'MOVED_OUT'`);
+        } else if (token === 'PENDING_MOVE_IN') {
+          evParts.push(Prisma.sql`e.status = 'PENDING_MOVE_IN'`);
+        }
+      }
+      if (evParts.length > 0) {
+        conditions.push(Prisma.sql`(${Prisma.join(evParts, ' OR ')})`);
+      } else {
+        conditions.push(Prisma.sql`e.status <> 'ARCHIVED'`);
+      }
+    } else if (!tenantTokens.includes('MOVED_OUT')) {
+      conditions.push(Prisma.sql`e.status <> 'ARCHIVED'`);
+    }
+
+    const kycTokens = parseTokens(query.kycStatus).filter((t) => t !== 'ALL');
+    if (kycTokens.length > 0) {
+      const kycParts: Prisma.Sql[] = [];
+      for (const token of kycTokens) {
+        if (token === 'UPLOADED' || token === 'VERIFIED' || token === 'DOCS_UPLOADED') {
+          kycParts.push(Prisma.sql`e.id_proof_url IS NOT NULL`);
+        } else if (token === 'PENDING' || token === 'NOT_UPLOADED' || token === 'DOCS_PENDING') {
+          kycParts.push(Prisma.sql`e.id_proof_url IS NULL`);
+        } else if (token === 'AGREEMENT_SIGNED') {
+          kycParts.push(Prisma.sql`e.agreement_url IS NOT NULL`);
+        } else if (token === 'AGREEMENT_UNSIGNED') {
+          kycParts.push(Prisma.sql`e.agreement_url IS NULL`);
+        } else if (token === 'POLICE_VERIFIED' || token === 'POLICE_PAID') {
+          kycParts.push(Prisma.sql`e."policeVerificationPaid" = true`);
+        } else if (token === 'POLICE_PENDING') {
+          kycParts.push(Prisma.sql`e."policeVerificationPaid" = false`);
+        }
+      }
+      if (kycParts.length > 0) {
+        conditions.push(Prisma.sql`(${Prisma.join(kycParts, ' OR ')})`);
+      }
+    }
+
+    const appTokens = parseTokens(query.appStatus).filter((t) => t !== 'ALL');
+    if (appTokens.length > 0) {
+      const appParts: Prisma.Sql[] = [];
+      if (appTokens.includes('ON_APP') || appTokens.includes('ACTIVE')) {
+        appParts.push(Prisma.sql`e."onApp" = true`);
+      }
+      if (appTokens.includes('NOT_ON_APP') || appTokens.includes('INACTIVE')) {
+        appParts.push(Prisma.sql`e."onApp" = false`);
+      }
+      if (appParts.length > 0) {
+        conditions.push(Prisma.sql`(${Prisma.join(appParts, ' OR ')})`);
+      }
+    }
+
+    if (tenantTokens.length > 0) {
+      const tParts: Prisma.Sql[] = [];
+      for (const token of tenantTokens) {
+        if (token === 'UNPAID_DUES') {
+          tParts.push(Prisma.sql`e.dues > 0`);
+        } else if (token === 'ALL_DUES_PAID') {
+          tParts.push(Prisma.sql`e.dues <= 0`);
+        } else if (token === 'NEW_TENANTS') {
+          tParts.push(
+            Prisma.sql`(e.status IN ('ACTIVE', 'NOTICE_PERIOD', 'PENDING_MOVE_IN') AND e.joining_date >= (${todayIso}::date - interval '30 days')::date)`,
+          );
+        } else if (token === 'CONTACT_ADDED') {
+          tParts.push(
+            Prisma.sql`(COALESCE(BTRIM(e.parent_phone), '') <> '' OR COALESCE(BTRIM(e.emergency_contact), '') <> '')`,
+          );
+        } else if (token === 'CONTACT_NOT_ADDED') {
+          tParts.push(
+            Prisma.sql`(COALESCE(BTRIM(e.parent_phone), '') = '' AND COALESCE(BTRIM(e.emergency_contact), '') = '')`,
+          );
+        } else if (token === 'PROFILE_COMPLETE') {
+          tParts.push(
+            Prisma.sql`(e.id_proof_url IS NOT NULL AND e.agreement_url IS NOT NULL AND (COALESCE(BTRIM(e.parent_phone), '') <> '' OR COALESCE(BTRIM(e.emergency_contact), '') <> ''))`,
+          );
+        } else if (token === 'PROFILE_INCOMPLETE') {
+          tParts.push(
+            Prisma.sql`(e.id_proof_url IS NULL OR e.agreement_url IS NULL OR (COALESCE(BTRIM(e.parent_phone), '') = '' AND COALESCE(BTRIM(e.emergency_contact), '') = ''))`,
+          );
+        } else if (token === 'UNDER_NOTICE' || token === 'NOTICE_PERIOD') {
+          tParts.push(Prisma.sql`e.status = 'NOTICE_PERIOD'`);
+        } else if (token === 'PENDING_MOVE_IN' || token === 'JOINING_REQUESTS') {
+          tParts.push(Prisma.sql`e.status = 'PENDING_MOVE_IN'`);
+        } else if (token === 'ACTIVE') {
+          tParts.push(Prisma.sql`e.status = 'ACTIVE'`);
+        } else if (token === 'MOVED_OUT') {
+          tParts.push(Prisma.sql`e.status = 'MOVED_OUT'`);
+        } else if (token === 'NOT_ON_APP') {
+          tParts.push(Prisma.sql`e."onApp" = false`);
+        }
+      }
+      if (tParts.length > 0) {
+        conditions.push(Prisma.sql`(${Prisma.join(tParts, ' OR ')})`);
+      }
+    }
+
+    const depositTokens = parseTokens(query.depositStatus).filter((t) => t !== 'ALL');
+    if (depositTokens.length > 0) {
+      const depParts: Prisma.Sql[] = [];
+      for (const token of depositTokens) {
+        if (token === 'FULLY_PAID') {
+          depParts.push(Prisma.sql`e."depositStatus" = 'FULLY_PAID'`);
+        } else if (token === 'PARTIALLY_PAID') {
+          depParts.push(Prisma.sql`e."depositStatus" = 'PARTIALLY_PAID'`);
+        } else if (token === 'UNPAID') {
+          depParts.push(Prisma.sql`e."depositStatus" IN ('UNPAID', 'NONE')`);
+        }
+      }
+      if (depParts.length > 0) {
+        conditions.push(Prisma.sql`(${Prisma.join(depParts, ' OR ')})`);
+      }
+    }
+
+    const autopayStatusTokens = parseTokens(query.autopayStatus).filter((t) => t !== 'ALL');
+    if (autopayStatusTokens.length > 0) {
+      conditions.push(
+        Prisma.sql`e."autopayStatus" IN (${Prisma.join(autopayStatusTokens)})`,
       );
     }
 
-    return buildOffsetResponse(formatted, total, query.page, query.limit);
+    const autopayTypeTokens = parseTokens(query.autopayType).filter((t) => t !== 'ALL');
+    if (autopayTypeTokens.length > 0) {
+      const normalizedTypes = autopayTypeTokens.map((t) =>
+        t === 'BANK' ? 'EMANDATE' : t,
+      );
+      conditions.push(
+        Prisma.sql`e."autopayChannel" IN (${Prisma.join(normalizedTypes)})`,
+      );
+    }
+
+    const stayTokens = parseTokens(query.stayType).filter((t) => t !== 'ALL');
+    if (stayTokens.length > 0) {
+      const normalizedStays = stayTokens.map((t) =>
+        t === 'SHORT_STAY' ? 'SHORT_TERM' : t === 'LONG_STAY' ? 'LONG_TERM' : t,
+      );
+      conditions.push(
+        Prisma.sql`UPPER(e.stay_type) IN (${Prisma.join(normalizedStays)})`,
+      );
+    }
+
+    const moveOutTokens = parseTokens(query.moveOutIn).filter((t) => t !== 'ALL');
+    if (moveOutTokens.length > 0) {
+      const targetDate = Prisma.sql`COALESCE(e.expected_vacating_date, e.move_out_date)`;
+      const moParts: Prisma.Sql[] = [];
+      for (const token of moveOutTokens) {
+        if (token === 'PAST') {
+          moParts.push(Prisma.sql`(${targetDate} < ${todayIso}::date)`);
+        } else if (token === 'TODAY') {
+          moParts.push(Prisma.sql`(${targetDate} = ${todayIso}::date)`);
+        } else if (token === 'TOMORROW') {
+          moParts.push(Prisma.sql`(${targetDate} = (${todayIso}::date + 1))`);
+        } else if (token === '3_DAYS') {
+          moParts.push(
+            Prisma.sql`(${targetDate} >= ${todayIso}::date AND ${targetDate} <= (${todayIso}::date + 3))`,
+          );
+        } else if (token === '7_DAYS') {
+          moParts.push(
+            Prisma.sql`(${targetDate} >= ${todayIso}::date AND ${targetDate} <= (${todayIso}::date + 7))`,
+          );
+        } else if (token === '15_DAYS') {
+          moParts.push(
+            Prisma.sql`(${targetDate} >= ${todayIso}::date AND ${targetDate} <= (${todayIso}::date + 15))`,
+          );
+        } else if (token === '30_DAYS') {
+          moParts.push(
+            Prisma.sql`(${targetDate} >= ${todayIso}::date AND ${targetDate} <= (${todayIso}::date + 30))`,
+          );
+        } else if (token === 'CURRENT_MONTH') {
+          moParts.push(
+            Prisma.sql`(${targetDate} >= date_trunc('month', ${todayIso}::date)::date AND ${targetDate} < (date_trunc('month', ${todayIso}::date) + interval '1 month')::date)`,
+          );
+        } else if (token === 'NEXT_MONTH') {
+          moParts.push(
+            Prisma.sql`(${targetDate} >= (date_trunc('month', ${todayIso}::date) + interval '1 month')::date AND ${targetDate} < (date_trunc('month', ${todayIso}::date) + interval '2 months')::date)`,
+          );
+        } else if (token === 'NEXT_3_MONTHS') {
+          moParts.push(
+            Prisma.sql`(${targetDate} >= ${todayIso}::date AND ${targetDate} <= (${todayIso}::date + interval '3 months')::date)`,
+          );
+        } else if (token === 'NEXT_6_MONTHS') {
+          moParts.push(
+            Prisma.sql`(${targetDate} >= ${todayIso}::date AND ${targetDate} <= (${todayIso}::date + interval '6 months')::date)`,
+          );
+        }
+      }
+      if (moParts.length > 0) {
+        conditions.push(
+          Prisma.sql`(${targetDate} IS NOT NULL AND (${Prisma.join(moParts, ' OR ')}))`,
+        );
+      }
+    }
+
+    const genderTokens = parseTokens(query.gender).filter((t) => t !== 'ALL');
+    if (genderTokens.length > 0) {
+      const normalizedGenders = new Set<string>();
+      for (const token of genderTokens) {
+        if (token === 'OTHER') {
+          normalizedGenders.add('UNISEX');
+          normalizedGenders.add('OTHER');
+        } else {
+          normalizedGenders.add(token);
+        }
+      }
+      conditions.push(
+        Prisma.sql`UPPER(COALESCE(e."roomGender", 'UNISEX')) IN (${Prisma.join([...normalizedGenders])})`,
+      );
+    }
+
+    const moveInStart = presetStartIso(query.moveInPreset);
+    if (moveInStart) {
+      conditions.push(Prisma.sql`e.move_in_date >= ${moveInStart}::timestamptz::date`);
+    }
+    const createdAtStart = presetStartIso(query.createdAtPreset);
+    if (createdAtStart) {
+      conditions.push(Prisma.sql`e.created_at >= ${createdAtStart}::timestamptz`);
+    }
+
+    if (query.search) {
+      for (const rawTerm of query.search.split(/\s+/).filter(Boolean)) {
+        const term = `%${rawTerm.replace(/[\\%_]/g, '\\$&')}%`;
+        conditions.push(
+          Prisma.sql`(e.first_name ILIKE ${term} OR COALESCE(e.last_name, '') ILIKE ${term} OR e.mobile ILIKE ${term} OR COALESCE(e.alternate_phone, '') ILIKE ${term} OR COALESCE(e."roomNumber", '') ILIKE ${term} OR COALESCE(e."bedNumber", '') ILIKE ${term})`,
+        );
+      }
+    }
+
+    const dir = query.sortOrder === 'asc' ? Prisma.sql`ASC` : Prisma.sql`DESC`;
+    const orderSql =
+      query.sortBy === 'name'
+        ? Prisma.sql`e.first_name ${dir}, COALESCE(e.last_name, '') ${dir}, e.id ASC`
+        : query.sortBy === 'room'
+          ? Prisma.sql`e."roomNumber" ${dir} NULLS LAST, e."bedNumber" ASC NULLS LAST, e.id ASC`
+          : query.sortBy === 'rent'
+            ? Prisma.sql`e.monthly_rent ${dir}, e.id ASC`
+            : query.sortBy === 'joiningDate'
+              ? Prisma.sql`e.joining_date ${dir}, e.created_at ${dir}, e.id ASC`
+              : query.sortBy === 'checkOutDate' || query.sortBy === 'moveOutDate'
+                ? Prisma.sql`COALESCE(e.expected_vacating_date, e.move_out_date) ${dir} NULLS LAST, e.id ASC`
+                : query.sortBy === 'paidAmount'
+                  ? Prisma.sql`e."paidAmount" ${dir}, e.id ASC`
+                  : query.sortBy === 'dues'
+                    ? Prisma.sql`e.dues ${dir}, e.id ASC`
+                    : query.sortBy === 'status'
+                      ? Prisma.sql`e.status ${dir}, e.id ASC`
+                      : Prisma.sql`e.created_at ${dir}, e.id DESC`;
+
+    const [result] = await this.prisma.$queryRaw<
+      { total: number; data: Prisma.JsonArray | null }[]
+    >(Prisma.sql`
+      WITH enriched AS (
+        SELECT
+          r.*,
+          p.name AS "propertyName",
+          p.type AS "propertyType",
+          room.room_number AS "roomNumber",
+          room.floor AS "roomFloor",
+          room.sharing_type AS "roomSharingType",
+          room.gender AS "roomGender",
+          bed.bed_number AS "bedNumber",
+          COALESCE(bill.dues, 0)::float8 AS dues,
+          COALESCE(bill.paid_amount, 0)::float8 AS "paidAmount",
+          COALESCE(bill.is_overdue, false) AS "isOverdue",
+          COALESCE(bill.police_paid, false) AS "policeVerificationPaid",
+          CASE
+            WHEN COALESCE(bill.deposit_billed, 0) > 0 AND COALESCE(bill.deposit_paid, 0) >= COALESCE(bill.deposit_billed, 0) THEN 'FULLY_PAID'
+            WHEN COALESCE(bill.deposit_paid, 0) > 0 AND COALESCE(bill.deposit_paid, 0) < GREATEST(COALESCE(bill.deposit_billed, 0), r.security_deposit) THEN 'PARTIALLY_PAID'
+            WHEN r.security_deposit > 0 AND COALESCE(bill.deposit_paid, 0) >= r.security_deposit THEN 'FULLY_PAID'
+            WHEN GREATEST(COALESCE(bill.deposit_billed, 0), r.security_deposit) > 0 THEN 'UNPAID'
+            ELSE 'NONE'
+          END AS "depositStatus",
+          (m.status = 'ACTIVE') AS "autopayActive",
+          CASE
+            WHEN m.status = 'ACTIVE' THEN 'ACTIVE'
+            WHEN m.status = 'PAUSED' THEN 'PAUSED'
+            WHEN m.status IN ('CREATED', 'AUTHENTICATED', 'PENDING') THEN 'PENDING'
+            WHEN m.status IN ('REVOKED', 'COMPLETED', 'EXPIRED') THEN 'CANCELLED'
+            ELSE 'INACTIVE'
+          END AS "autopayStatus",
+          m.mandate_channel::text AS "autopayChannel",
+          EXISTS (
+            SELECT 1 FROM users u
+            WHERE u.mobile = r.mobile
+              AND u.mobile_verified = true
+              AND u.is_active = true
+          ) AS "onApp"
+        FROM residents r
+        JOIN properties p ON p.id = r.property_id
+        LEFT JOIN rooms room ON room.id = r.room_id
+        LEFT JOIN beds bed ON bed.id = r.bed_id
+        LEFT JOIN LATERAL (
+          SELECT
+            SUM(CASE WHEN b.status IN ('ISSUED','DUE','PARTIALLY_PAID','OVERDUE') THEN GREATEST(0, b.amount::bigint - b.paid_amount) ELSE 0 END) AS dues,
+            SUM(CASE WHEN b.status <> 'CANCELLED' THEN b.paid_amount::bigint ELSE 0 END) AS paid_amount,
+            BOOL_OR(b.status IN ('ISSUED','DUE','PARTIALLY_PAID','OVERDUE') AND b.due_date < ${todayIso}::date) AS is_overdue,
+            SUM(CASE WHEN b.type = 'SECURITY_DEPOSIT' AND b.status <> 'CANCELLED' THEN b.amount::bigint ELSE 0 END) AS deposit_billed,
+            SUM(CASE WHEN b.type = 'SECURITY_DEPOSIT' AND b.status <> 'CANCELLED' THEN b.paid_amount::bigint ELSE 0 END) AS deposit_paid,
+            BOOL_OR(b.status = 'PAID' AND b.description ILIKE '%police%') AS police_paid
+          FROM billing_records b
+          WHERE b.resident_id = r.id AND b.organization_id = ${orgId}::uuid
+        ) bill ON true
+        LEFT JOIN LATERAL (
+          SELECT tm.status, tm.mandate_channel
+          FROM tenant_mandates tm
+          WHERE tm.tenant_id = r.id
+            AND tm.organization_id = ${orgId}::uuid
+            AND tm.collection_mode = 'AUTOPAY'
+          ORDER BY
+            CASE tm.status
+              WHEN 'ACTIVE' THEN 1
+              WHEN 'PAUSED' THEN 2
+              WHEN 'PENDING' THEN 3
+              WHEN 'AUTHENTICATED' THEN 4
+              WHEN 'CREATED' THEN 5
+              ELSE 6
+            END,
+            tm.updated_at DESC
+          LIMIT 1
+        ) m ON true
+        WHERE r.organization_id = ${orgId}::uuid
+      ), filtered AS (
+        SELECT e.* FROM enriched e
+        WHERE ${Prisma.join(conditions, ' AND ')}
+      ), page AS (
+        SELECT e.* FROM filtered e
+        ORDER BY ${orderSql}
+        OFFSET ${(query.page - 1) * query.limit} LIMIT ${query.limit}
+      )
+      SELECT
+        (SELECT COUNT(*)::int FROM filtered) AS total,
+        (SELECT jsonb_agg(jsonb_build_object(
+          'id', e.id,
+          'organizationId', e.organization_id,
+          'propertyId', e.property_id,
+          'roomId', e.room_id,
+          'bedId', e.bed_id,
+          'firstName', e.first_name,
+          'lastName', e.last_name,
+          'email', e.email,
+          'mobile', e.mobile,
+          'whatsappNumber', e.whatsapp_number,
+          'alternatePhone', e.alternate_phone,
+          'sendWhatsappReminder', e.send_whatsapp_reminder,
+          'emergencyContact', e.emergency_contact,
+          'permanentAddress', e.permanent_address,
+          'parentName', e.parent_name,
+          'parentPhone', e.parent_phone,
+          'idProofUrl', e.id_proof_url,
+          'agreementUrl', e.agreement_url,
+          'profession', e.profession,
+          'status', e.status,
+          'stayType', e.stay_type,
+          'tenantType', e.tenant_type,
+          'noticePeriodDays', e.notice_period_days,
+          'agreementPeriodMonths', e.agreement_period_months,
+          'monthlyRent', e.monthly_rent,
+          'rentalFrequencyMonths', e.rental_frequency_months,
+          'securityDeposit', e.security_deposit,
+          'joiningDate', e.joining_date,
+          'moveInDate', e.move_in_date,
+          'moveOutDate', e.move_out_date,
+          'expectedVacatingDate', e.expected_vacating_date,
+          'lockInEndDate', e.lock_in_end_date,
+          'rentDueDay', e.rent_due_day,
+          'notes', e.notes,
+          'autopayActive', e."autopayActive",
+          'autopayStatus', e."autopayStatus",
+          'autopayType', CASE WHEN e."autopayChannel" = 'EMANDATE' THEN 'BANK' ELSE e."autopayChannel" END,
+          'depositStatus', e."depositStatus",
+          'onApp', e."onApp",
+          'policeVerificationPaid', e."policeVerificationPaid",
+          'dues', e.dues,
+          'paidAmount', e."paidAmount",
+          'isOverdue', e."isOverdue",
+          'createdAt', e.created_at,
+          'updatedAt', e.updated_at,
+          'property', jsonb_build_object('id', e.property_id, 'name', e."propertyName", 'type', e."propertyType"),
+          'room', CASE WHEN e.room_id IS NULL THEN NULL ELSE jsonb_build_object(
+            'id', e.room_id,
+            'roomNumber', e."roomNumber",
+            'floor', e."roomFloor",
+            'sharingType', e."roomSharingType",
+            'gender', e."roomGender"
+          ) END,
+          'bed', CASE WHEN e.bed_id IS NULL THEN NULL ELSE jsonb_build_object(
+            'id', e.bed_id,
+            'bedNumber', e."bedNumber"
+          ) END
+        ) ORDER BY ${orderSql}) FROM page e) AS data
+    `);
+
+    return buildOffsetResponse(
+      result?.data ?? [],
+      result?.total ?? 0,
+      query.page,
+      query.limit,
+    );
   }
 
   /**

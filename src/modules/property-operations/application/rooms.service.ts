@@ -15,6 +15,33 @@ import type {
   QueryRoomsDto,
 } from '../api/dto/room.dto.js';
 
+const SHARING_BED_COUNT: Partial<Record<SharingType, number>> = {
+  SINGLE: 1,
+  DOUBLE: 2,
+  TRIPLE: 3,
+  FOUR_SHARING: 4,
+  FIVE_SHARING: 5,
+  SIX_SHARING: 6,
+  SEVEN_SHARING: 7,
+  EIGHT_SHARING: 8,
+  NINE_SHARING: 9,
+  TEN_SHARING: 10,
+};
+
+function generateBedName(usedNames: Set<string>, index: number): string {
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  let cursor = index;
+  while (true) {
+    const candidate =
+      cursor < letters.length ? `Bed${letters[cursor]}` : `Bed${cursor + 1}`;
+    if (!usedNames.has(candidate.toLowerCase())) {
+      usedNames.add(candidate.toLowerCase());
+      return candidate;
+    }
+    cursor++;
+  }
+}
+
 @Injectable()
 export class RoomsService {
   private readonly logger = new Logger(RoomsService.name);
@@ -200,10 +227,20 @@ export class RoomsService {
     return rows.map((row) => row.floor).sort(compareFloors);
   }
 
-  async findAll(propertyId: string, orgId: string, query?: QueryRoomsDto) {
+  async findAll(
+    propertyId: string | undefined,
+    orgId: string,
+    query?: QueryRoomsDto,
+  ) {
     const vacant: Prisma.BedWhereInput = { status: 'AVAILABLE', isDisabledForRent: false };
+    const held: Prisma.BedWhereInput = { status: { in: ['OCCUPIED', 'RESERVED'] } };
+    const propertyScope: Prisma.RoomWhereInput = query?.propertyIds?.length
+      ? { propertyId: { in: query.propertyIds } }
+      : propertyId
+        ? { propertyId }
+        : {};
     const where: Prisma.RoomWhereInput = {
-      propertyId,
+      ...propertyScope,
       organizationId: orgId,
       status: query?.status ?? (query?.statuses ? { in: query.statuses } : { not: 'ARCHIVED' }),
       ...(query?.sharingType ? { sharingType: query.sharingType } : query?.sharingTypes ? { sharingType: { in: query.sharingTypes } } : {}),
@@ -232,6 +269,73 @@ export class RoomsService {
       if (query.vacancy === 'FULL') filters.push({ beds: { some: { status: { not: 'ARCHIVED' } } } });
     }
 
+    if (query?.vacancyTypes?.length) {
+      const vacancyOr: Prisma.RoomWhereInput[] = [];
+      for (const vt of query.vacancyTypes) {
+        if (vt === 'VACANT_ROOMS') {
+          vacancyOr.push({
+            isDisabledForRent: false,
+            status: { notIn: ['ARCHIVED', 'UNDER_MAINTENANCE'] },
+            beds: { some: { status: { not: 'ARCHIVED' } }, none: held },
+          });
+        } else if (vt === 'OCCUPIED_ROOMS') {
+          vacancyOr.push({
+            beds: {
+              some: { status: { not: 'ARCHIVED' } },
+              none: { status: { notIn: ['OCCUPIED', 'RESERVED', 'ARCHIVED'] } },
+            },
+          });
+        } else if (vt === 'SEMI_VACANT_ROOMS') {
+          vacancyOr.push({
+            isDisabledForRent: false,
+            status: { notIn: ['ARCHIVED', 'UNDER_MAINTENANCE'] },
+            AND: [{ beds: { some: held } }, { beds: { some: vacant } }],
+          });
+        } else if (vt === 'VACANT_BEDS') {
+          vacancyOr.push({
+            isDisabledForRent: false,
+            status: { notIn: ['ARCHIVED', 'UNDER_MAINTENANCE'] },
+            beds: { some: vacant },
+          });
+        } else if (vt === 'OCCUPIED_BEDS') {
+          vacancyOr.push({ beds: { some: held } });
+        }
+      }
+      if (vacancyOr.length) filters.push({ OR: vacancyOr });
+    }
+
+    if (query?.roomStatuses?.length) {
+      const statusOr: Prisma.RoomWhereInput[] = [];
+      for (const rs of query.roomStatuses) {
+        if (rs === 'DISABLED_FOR_RENT') {
+          statusOr.push({ isDisabledForRent: true });
+        } else if (rs === 'UNDER_EVICTION') {
+          statusOr.push({ residents: { some: { status: 'NOTICE_PERIOD' } } });
+        } else if (rs === 'NEW_BOOKINGS') {
+          statusOr.push({
+            OR: [
+              { beds: { some: { bookings: { some: { status: 'CONFIRMED' } } } } },
+              { residents: { some: { status: 'PENDING_MOVE_IN' } } },
+            ],
+          });
+        } else if (rs === 'UNPAID_DUES') {
+          statusOr.push({
+            residents: {
+              some: {
+                status: { in: ['ACTIVE', 'NOTICE_PERIOD', 'PENDING_MOVE_IN'] },
+                billingRecords: {
+                  some: {
+                    status: { in: ['ISSUED', 'PARTIALLY_PAID', 'OVERDUE'] },
+                  },
+                },
+              },
+            },
+          });
+        }
+      }
+      if (statusOr.length) filters.push({ OR: statusOr });
+    }
+
     if (query?.inventory && query.search) {
       delete where.roomNumber;
       const contains = { contains: query.search, mode: 'insensitive' as const };
@@ -241,7 +345,6 @@ export class RoomsService {
     if (query?.verified) filters.push({ isVerified: false });
     if (query?.renting === 'UNPUBLISHED') filters.push({ isPublished: false });
     else if (query?.renting) filters.push({ isDisabledForRent: query.renting === 'DISABLED' });
-    const held: Prisma.BedWhereInput = { status: { in: ['OCCUPIED', 'RESERVED'] } };
     if (query?.occupancy === 'EMPTY' || query?.occupancy === 'PARTIAL') {
       filters.push({ isDisabledForRent: false, status: {not: 'UNDER_MAINTENANCE'}, beds: { some: vacant } });
     }
@@ -249,15 +352,20 @@ export class RoomsService {
     else if (query?.occupancy) filters.push({ beds: { some: held } });
     if (query?.occupancy === 'FULL') filters.push({ beds: { none: { status: { notIn: ['OCCUPIED', 'RESERVED', 'ARCHIVED'] } } } });
     const scopedWhere: Prisma.RoomWhereInput = filters.length ? { AND: [where, ...filters] } : where;
-    const beds = {
-      where: { status: { not: 'ARCHIVED' } },
-      select: {
-        id: true,
-        bedNumber: true,
-        isDisabledForRent: true,
-        status: true,
+    const include = {
+      property: {
+        select: { id: true, name: true, type: true, timezone: true },
       },
-    } satisfies Prisma.BedFindManyArgs;
+      beds: {
+        where: { status: { not: 'ARCHIVED' } },
+        select: {
+          id: true,
+          bedNumber: true,
+          isDisabledForRent: true,
+          status: true,
+        },
+      },
+    } satisfies Prisma.RoomInclude;
     const withSortedBeds = <T extends { beds: { bedNumber: string }[] }>(
       room: T,
     ) => ({
@@ -270,8 +378,6 @@ export class RoomsService {
       a: { id: string; floor: string; roomNumber: string; rentAmount: number; status: string; _count?: { beds: number } },
       b: typeof a,
     ) => {
-      const floor = compareFloors(a.floor, b.floor);
-      if (floor !== 0) return floor;
       if (order === 'rentAmount') {
         const difference = (a.rentAmount - b.rentAmount) * direction;
         if (difference !== 0) return difference;
@@ -281,13 +387,15 @@ export class RoomsService {
         const status = compareNatural(a.status, b.status) * direction;
         if (status !== 0) return status;
       }
+      const floor = compareFloors(a.floor, b.floor);
+      if (floor !== 0) return floor;
       return compareNatural(a.roomNumber, b.roomNumber) * direction || a.id.localeCompare(b.id);
     };
 
     if (!query) {
       const rooms = await this.prisma.room.findMany({
         where: scopedWhere,
-        include: { beds },
+        include,
       });
       return rooms.sort(compare).map(withSortedBeds);
     }
@@ -311,8 +419,8 @@ export class RoomsService {
       const start = (query.page - 1) * query.limit;
       const ids = keys.sort(compare).slice(start, start + query.limit).map((room) => room.id);
       const rooms = ids.length === 0 ? [] : await tx.room.findMany({
-        where: { propertyId, organizationId: orgId, id: { in: ids } },
-        include: { beds },
+        where: { ...propertyScope, organizationId: orgId, id: { in: ids } },
+        include,
       });
       const byId = new Map(rooms.map((room) => [room.id, withSortedBeds(room)]));
       const data = ids.flatMap((id) => {
@@ -387,7 +495,7 @@ export class RoomsService {
     }
     const room = await this.prisma.room.findFirst({
       where: { id, organizationId: orgId },
-      select: { id: true, propertyId: true, roomNumber: true },
+      select: { id: true, propertyId: true, roomNumber: true, status: true },
     });
 
     if (!room) {
@@ -411,21 +519,129 @@ export class RoomsService {
       }
     }
 
-    const updated = await this.prisma.room.update({
-      where: { id },
-      data: dto,
-      include: {
-        beds: {
-          where: { status: { not: 'ARCHIVED' } },
-          select: {
-            id: true,
-            bedNumber: true,
-            isDisabledForRent: true,
-            status: true,
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM rooms WHERE id = ${id}::uuid AND organization_id = ${orgId}::uuid FOR NO KEY UPDATE`;
+      const targetBedCount = dto.sharingType
+        ? SHARING_BED_COUNT[dto.sharingType]
+        : undefined;
+      let nextStatus = dto.status;
+
+      if (targetBedCount !== undefined) {
+        const allBeds = await tx.bed.findMany({
+          where: { roomId: id, organizationId: orgId },
+          include: {
+            residents: {
+              where: {
+                status: { in: ['ACTIVE', 'NOTICE_PERIOD', 'PENDING_MOVE_IN'] },
+              },
+              select: { id: true },
+            },
+            bookings: {
+              where: { status: 'CONFIRMED' },
+              select: { id: true },
+            },
           },
-          orderBy: { bedNumber: 'asc' },
+        });
+        const activeBeds = allBeds.filter((b) => b.status !== 'ARCHIVED');
+        const archivedBeds = allBeds
+          .filter((b) => b.status === 'ARCHIVED')
+          .sort((a, b) => compareNatural(a.bedNumber, b.bedNumber));
+        const usedNames = new Set(
+          allBeds.map((b) => b.bedNumber.trim().toLowerCase()),
+        );
+
+        if (targetBedCount > activeBeds.length) {
+          let toAdd = targetBedCount - activeBeds.length;
+          // Reactivate previously archived beds first to avoid unique key collisions.
+          for (const bed of archivedBeds) {
+            if (toAdd <= 0) break;
+            await tx.bed.update({
+              where: { id: bed.id },
+              data: { status: 'AVAILABLE', isDisabledForRent: false },
+            });
+            toAdd--;
+          }
+          if (toAdd > 0) {
+            const newBeds = Array.from({ length: toAdd }, () => ({
+              roomId: id,
+              organizationId: orgId,
+              bedNumber: generateBedName(usedNames, activeBeds.length),
+              status: 'AVAILABLE' as const,
+            }));
+            await tx.bed.createMany({ data: newBeds });
+          }
+        } else if (targetBedCount < activeBeds.length) {
+          const toRemove = activeBeds.length - targetBedCount;
+          const removable = activeBeds
+            .filter(
+              (b) =>
+                b.status === 'AVAILABLE' &&
+                b.residents.length === 0 &&
+                b.bookings.length === 0,
+            )
+            .sort((a, b) => compareNatural(b.bedNumber, a.bedNumber));
+          if (removable.length < toRemove) {
+            const protectedCount = activeBeds.length - removable.length;
+            throw new ConflictError(
+              `Cannot reduce sharing type to ${targetBedCount} while ${protectedCount} beds are occupied, reserved, or booked. Move tenants or cancel bookings first.`,
+            );
+          }
+          await tx.bed.updateMany({
+            where: { id: { in: removable.slice(0, toRemove).map((b) => b.id) } },
+            data: { status: 'ARCHIVED' },
+          });
+        }
+
+        if (
+          targetBedCount !== activeBeds.length &&
+          nextStatus === undefined &&
+          room.status !== 'UNDER_MAINTENANCE' &&
+          room.status !== 'ARCHIVED'
+        ) {
+          const refreshedBeds = await tx.bed.findMany({
+            where: {
+              roomId: id,
+              organizationId: orgId,
+              status: { not: 'ARCHIVED' },
+            },
+            select: { status: true },
+          });
+          const occupied = refreshedBeds.filter(
+            (b) => b.status === 'OCCUPIED' || b.status === 'RESERVED',
+          ).length;
+          nextStatus =
+            refreshedBeds.length === 0 || occupied === 0
+              ? 'AVAILABLE'
+              : occupied >= refreshedBeds.length
+                ? 'OCCUPIED'
+                : 'PARTIALLY_OCCUPIED';
+        }
+      }
+
+      const saved = await tx.room.update({
+        where: { id },
+        data: {
+          ...dto,
+          ...(nextStatus !== undefined ? { status: nextStatus } : {}),
         },
-      },
+        include: {
+          beds: {
+            where: { status: { not: 'ARCHIVED' } },
+            select: {
+              id: true,
+              bedNumber: true,
+              isDisabledForRent: true,
+              status: true,
+            },
+          },
+        },
+      });
+      return {
+        ...saved,
+        beds: [...saved.beds].sort((a, b) =>
+          compareNatural(a.bedNumber, b.bedNumber),
+        ),
+      };
     });
 
     this.logAudit({

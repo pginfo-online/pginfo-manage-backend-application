@@ -1,3 +1,6 @@
+import { CatalogueWrite } from './admin/catalogue.write.js';
+import { CatalogueRead } from './admin/catalogue.read.js';
+import { CatalogueController } from './admin/catalogue.controller.js';
 import { DiningAdminController } from './api/dining-admin.controller.js';
 import { BuffetsController } from './api/buffets.controller.js';
 import { Module, type OnModuleInit } from '@nestjs/common';
@@ -21,6 +24,7 @@ import { ListingsMongoService } from './infrastructure/listings-mongo.service.js
 @Module({
   imports: [AuthenticationModule, StorageModule, IdentityModule],
   controllers: [
+    CatalogueController,
     BuffetsController,
     DiningAdminController,
     ListingsPublicController,
@@ -29,6 +33,8 @@ import { ListingsMongoService } from './infrastructure/listings-mongo.service.js
     ListingsModerationController,
   ],
   providers: [
+    CatalogueWrite,
+    CatalogueRead,
     ListingsMongoService,
     ListingsCacheService,
     GoogleMapsService,

@@ -13,7 +13,7 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 import { Controller, Post, Get, Body, Param, Query, UseGuards, HttpCode, HttpStatus, ParseUUIDPipe, } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, } from '@nestjs/swagger';
 import { BillingService } from '../application/billing.service.js';
-import { createChargeSchema, discountSchema, generateMonthlyDuesSchema, queryBillingSchema, } from './dto/billing.dto.js';
+import { createChargeSchema, createChargesBatchSchema, discountSchema, generateMonthlyDuesSchema, queryBillingSchema, } from './dto/billing.dto.js';
 import { ZodValidationPipe } from '../../../common/validation/index.js';
 import { JwtAuthGuard, CurrentOrgId, CurrentUserId, } from '../../../platform/authentication/index.js';
 import { RequireOrgGuard, RequireOrgRoles, OrgRolesGuard, } from '../../../platform/authorization/index.js';
@@ -27,6 +27,9 @@ let BillingController = class BillingController {
     }
     async createCharge(dto, orgId, userId) {
         return this.billingService.createCharge(dto, orgId, userId);
+    }
+    async createChargesBatch(dto, orgId, userId) {
+        return this.billingService.createChargesBatch(dto, orgId, userId);
     }
     async findAll(query, orgId) {
         return this.billingService.findAll(orgId, query);
@@ -71,6 +74,21 @@ __decorate([
     __metadata("design:paramtypes", [Object, String, String]),
     __metadata("design:returntype", Promise)
 ], BillingController.prototype, "createCharge", null);
+__decorate([
+    Post('charges/batch'),
+    HttpCode(HttpStatus.CREATED),
+    RequireOrgRoles('OWNER', 'ADMIN', 'MANAGER'),
+    ApiOperation({
+        summary: 'Atomically create multiple charges for a single resident',
+    }),
+    ApiResponse({ status: 201, description: 'Charges created' }),
+    __param(0, Body(new ZodValidationPipe(createChargesBatchSchema))),
+    __param(1, CurrentOrgId()),
+    __param(2, CurrentUserId()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String]),
+    __metadata("design:returntype", Promise)
+], BillingController.prototype, "createChargesBatch", null);
 __decorate([
     Get('records'),
     ApiOperation({ summary: 'List billing records with filters and pagination' }),

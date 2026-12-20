@@ -23,6 +23,8 @@ describe('ExpensesService', () => {
       expense: {
         create: vi.fn(),
         findFirst: vi.fn(),
+        findMany: vi.fn().mockResolvedValue([]),
+        count: vi.fn().mockResolvedValue(0),
         aggregate: vi.fn().mockResolvedValue({
           _sum: { amount: 150000 },
           _count: 3,
@@ -71,5 +73,43 @@ describe('ExpensesService', () => {
     expect(summary.totalExpensesRupees).toBe(1500);
     expect(summary.byCategory[0]?.categoryName).toBe('Groceries');
     expect(summary.byCategory[0]?.percentage).toBe(100);
+  });
+
+  it('should filter findAll by datePreset, categoryIds, paidBy, and paidTo', async () => {
+    await service.findAll('org-1', {
+      page: 1,
+      limit: 20,
+      datePreset: 'THIS_MONTH',
+      categoryIds: 'cat-1,cat-2',
+      paidBy: 'Owner',
+      paidTo: 'MSEB',
+    });
+
+    expect(mockPrisma.expense.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          organizationId: 'org-1',
+          categoryId: { in: ['cat-1', 'cat-2'] },
+          paidBy: { equals: 'Owner', mode: 'insensitive' },
+          paidTo: { equals: 'MSEB', mode: 'insensitive' },
+          expenseDate: expect.objectContaining({
+            gte: expect.any(Date),
+            lte: expect.any(Date),
+          }),
+        }),
+      }),
+    );
+  });
+
+  it('should return distinct trimmed paidBy and paidTo in getFilterOptions', async () => {
+    mockPrisma.expense.findMany
+      .mockResolvedValueOnce([{ paidBy: ' Owner ' }, { paidBy: null }])
+      .mockResolvedValueOnce([{ paidTo: 'Vendor A' }]);
+
+    const options = await service.getFilterOptions('org-1');
+    expect(options.properties).toHaveLength(1);
+    expect(options.categories).toHaveLength(1);
+    expect(options.paidBy).toEqual(['Owner']);
+    expect(options.paidTo).toEqual(['Vendor A']);
   });
 });

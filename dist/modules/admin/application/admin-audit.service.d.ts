@@ -17,10 +17,10 @@ export declare class AdminAuditService {
         createdAt: Date;
         userId: string | null;
         organizationId: string | null;
+        action: string;
         metadata: Prisma.JsonValue | null;
         userAgent: string | null;
         ipAddress: string | null;
-        action: string;
         entityType: string | null;
         entityId: string | null;
     }, never, import("@prisma/client/runtime/library").DefaultArgs, Prisma.PrismaClientOptions>;

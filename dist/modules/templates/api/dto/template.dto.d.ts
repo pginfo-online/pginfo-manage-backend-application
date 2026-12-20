@@ -6,8 +6,8 @@ export declare const createAgreementTemplateSchema: z.ZodObject<{
     isDefault: z.ZodDefault<z.ZodBoolean>;
 }, "strip", z.ZodTypeAny, {
     name: string;
-    content: string;
     isDefault: boolean;
+    content: string;
     propertyId?: string | null | undefined;
 }, {
     name: string;
@@ -24,12 +24,12 @@ export declare const updateAgreementTemplateSchema: z.ZodObject<{
 }, "strip", z.ZodTypeAny, {
     name?: string | undefined;
     isActive?: boolean | undefined;
-    content?: string | undefined;
     isDefault?: boolean | undefined;
+    content?: string | undefined;
 }, {
     name?: string | undefined;
     isActive?: boolean | undefined;
-    content?: string | undefined;
     isDefault?: boolean | undefined;
+    content?: string | undefined;
 }>;
 export type UpdateAgreementTemplateDto = z.infer<typeof updateAgreementTemplateSchema>;

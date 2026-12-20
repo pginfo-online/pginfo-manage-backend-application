@@ -211,12 +211,37 @@ export const moveOutSchema = z.object({
 
 export type MoveOutDto = z.infer<typeof moveOutSchema>;
 
+const csvTokens = (val?: string) =>
+  val
+    ? [
+        ...new Set(
+          val
+            .split(',')
+            .map((item) => item.trim().toUpperCase())
+            .filter(Boolean),
+        ),
+      ]
+    : [];
+
+export const residentSummaryQuerySchema = z.object({
+  propertyId: z.string().uuid().optional(),
+});
+export type ResidentSummaryQueryDto = z.infer<typeof residentSummaryQuerySchema>;
+
 export const queryResidentsSchema = z.object({
   roomId: z.string().uuid().optional(),
   propertyId: z.string().uuid().optional(),
   status: z.nativeEnum(ResidentStatus).optional(),
-  kycStatus: z.enum(['ALL', 'UPLOADED', 'PENDING']).optional(),
-  evictionStatus: z.enum(['ALL', 'ON_NOTICE', 'ACTIVE_STAY']).optional(),
+  appStatus: z.string().trim().max(120).optional().transform(csvTokens),
+  kycStatus: z.string().trim().max(240).optional(),
+  tenantStatus: z.string().trim().max(320).optional().transform(csvTokens),
+  depositStatus: z.string().trim().max(120).optional().transform(csvTokens),
+  autopayStatus: z.string().trim().max(160).optional().transform(csvTokens),
+  autopayType: z.string().trim().max(120).optional().transform(csvTokens),
+  stayType: z.string().trim().max(120).optional().transform(csvTokens),
+  moveOutIn: z.string().trim().max(320).optional().transform(csvTokens),
+  evictionStatus: z.string().trim().max(120).optional(),
+  gender: z.string().trim().max(120).optional().transform(csvTokens),
   moveInPreset: z
     .enum(['ALL', 'LAST_7_DAYS', 'LAST_30_DAYS', 'THIS_MONTH'])
     .optional(),
@@ -229,6 +254,9 @@ export const queryResidentsSchema = z.object({
       'room',
       'rent',
       'checkOutDate',
+      'moveOutDate',
+      'joiningDate',
+      'paidAmount',
       'status',
       'createdAt',
       'dues',

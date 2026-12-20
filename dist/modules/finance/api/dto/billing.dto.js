@@ -11,12 +11,36 @@ export const createChargeSchema = z.object({
         .max(2147483647),
     dueDate: calendarDateSchema.transform((d) => new Date(d)),
     description: z.string().min(1, 'Description is required').trim(),
+    attachmentUrls: z.array(z.string().url()).max(5).optional(),
     periodStart: calendarDateSchema
         .optional()
         .transform((d) => (d ? new Date(d) : undefined)),
     periodEnd: calendarDateSchema
         .optional()
         .transform((d) => (d ? new Date(d) : undefined)),
+});
+export const createChargesBatchSchema = z.object({
+    residentId: z.string().uuid(),
+    charges: z
+        .array(z.object({
+        type: z.nativeEnum(BillingType),
+        amount: z.coerce
+            .number()
+            .int()
+            .positive('Charge amount must be positive paise')
+            .max(2147483647),
+        dueDate: calendarDateSchema.transform((d) => new Date(d)),
+        description: z.string().min(1, 'Description is required').trim().max(500),
+        attachmentUrls: z.array(z.string().url()).max(5).optional(),
+        periodStart: calendarDateSchema
+            .optional()
+            .transform((d) => (d ? new Date(d) : undefined)),
+        periodEnd: calendarDateSchema
+            .optional()
+            .transform((d) => (d ? new Date(d) : undefined)),
+    }))
+        .min(1)
+        .max(20),
 });
 export const generateMonthlyDuesSchema = z.object({
     propertyId: z.string().uuid().optional(),

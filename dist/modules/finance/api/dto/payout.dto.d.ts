@@ -12,18 +12,18 @@ export declare const onboardOwnerSchema: z.ZodObject<{
     email: string;
     phone: string;
     ownerName: string;
+    ifscCode: string;
     businessName: string;
     businessType: "individual" | "proprietorship" | "partnership" | "llp" | "private_limited";
     accountNumber: string;
-    ifscCode: string;
     propertyId?: string | undefined;
 }, {
     email: string;
     phone: string;
     ownerName: string;
+    ifscCode: string;
     businessName: string;
     accountNumber: string;
-    ifscCode: string;
     propertyId?: string | undefined;
     businessType?: "individual" | "proprietorship" | "partnership" | "llp" | "private_limited" | undefined;
 }>;
@@ -46,8 +46,8 @@ export declare const queryPayoutAccountsSchema: z.ZodObject<{
     page: z.ZodDefault<z.ZodNumber>;
     limit: z.ZodDefault<z.ZodNumber>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
     page: number;
+    limit: number;
     search?: string | undefined;
     status?: "ACTIVE" | "SUSPENDED" | "PENDING" | "REJECTED" | undefined;
     propertyId?: string | undefined;
@@ -55,8 +55,8 @@ export declare const queryPayoutAccountsSchema: z.ZodObject<{
 }, {
     search?: string | undefined;
     status?: "ACTIVE" | "SUSPENDED" | "PENDING" | "REJECTED" | undefined;
-    limit?: number | undefined;
     page?: number | undefined;
+    limit?: number | undefined;
     propertyId?: string | undefined;
     kycStatus?: "VERIFIED" | "PENDING" | "REJECTED" | "SUBMITTED" | undefined;
 }>;

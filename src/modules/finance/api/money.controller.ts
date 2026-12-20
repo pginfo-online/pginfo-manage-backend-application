@@ -160,6 +160,9 @@ export class MoneyController {
   ) {
     return this.money.dues(org, q);
   }
+  @Get('dues/filters') duesFilters(@CurrentOrgId() org: string) {
+    return this.money.duesFilterOptions(org);
+  }
   @Get('summary') summary(
     @CurrentOrgId() org: string,
     @Query(new ZodValidationPipe(moneyQuerySchema)) q: MoneyQuery,

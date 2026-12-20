@@ -27,11 +27,11 @@ export declare const createPropertySchema: z.ZodObject<{
 }, "strip", z.ZodTypeAny, {
     type: "PG" | "HOSTEL" | "CO_LIVING" | "FLAT" | "APARTMENT" | "RK" | "OTHER";
     name: string;
-    city: string;
     amenities: string[];
-    pincode: string;
     state: string;
+    city: string;
     country: string;
+    pincode: string;
     addressLine1: string;
     timezone: string;
     rentDueDay: number;
@@ -44,16 +44,16 @@ export declare const createPropertySchema: z.ZodObject<{
 }, {
     type: "PG" | "HOSTEL" | "CO_LIVING" | "FLAT" | "APARTMENT" | "RK" | "OTHER";
     name: string;
+    state: string;
     city: string;
     pincode: string;
-    state: string;
     addressLine1: string;
     description?: string | undefined;
     contactPhone?: string | undefined;
     contactEmail?: string | undefined;
     amenities?: string[] | undefined;
-    totalFloors?: number | undefined;
     country?: string | undefined;
+    totalFloors?: number | undefined;
     addressLine2?: string | undefined;
     ownerName?: string | undefined;
     timezone?: string | undefined;
@@ -97,14 +97,14 @@ export declare const updatePropertySchema: z.ZodObject<{
     status?: "ACTIVE" | "INACTIVE" | "ARCHIVED" | "UNDER_MAINTENANCE" | undefined;
     name?: string | undefined;
     description?: string | undefined;
-    city?: string | undefined;
     contactPhone?: string | undefined;
     contactEmail?: string | undefined;
     amenities?: string[] | undefined;
+    state?: string | undefined;
+    city?: string | undefined;
+    country?: string | undefined;
     pincode?: string | undefined;
     totalFloors?: number | undefined;
-    state?: string | undefined;
-    country?: string | undefined;
     addressLine1?: string | undefined;
     addressLine2?: string | undefined;
     ownerName?: string | undefined;
@@ -115,14 +115,14 @@ export declare const updatePropertySchema: z.ZodObject<{
     status?: "ACTIVE" | "INACTIVE" | "ARCHIVED" | "UNDER_MAINTENANCE" | undefined;
     name?: string | undefined;
     description?: string | undefined;
-    city?: string | undefined;
     contactPhone?: string | undefined;
     contactEmail?: string | undefined;
     amenities?: string[] | undefined;
+    state?: string | undefined;
+    city?: string | undefined;
+    country?: string | undefined;
     pincode?: string | undefined;
     totalFloors?: number | undefined;
-    state?: string | undefined;
-    country?: string | undefined;
     addressLine1?: string | undefined;
     addressLine2?: string | undefined;
     ownerName?: string | undefined;
@@ -151,8 +151,8 @@ export declare const queryPropertiesSchema: z.ZodObject<{
     page: z.ZodDefault<z.ZodNumber>;
     limit: z.ZodDefault<z.ZodNumber>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
     page: number;
+    limit: number;
     search?: string | undefined;
     type?: "PG" | "HOSTEL" | "CO_LIVING" | "FLAT" | "APARTMENT" | "RK" | "OTHER" | undefined;
     status?: "ACTIVE" | "INACTIVE" | "ARCHIVED" | "UNDER_MAINTENANCE" | undefined;
@@ -161,8 +161,8 @@ export declare const queryPropertiesSchema: z.ZodObject<{
     search?: string | undefined;
     type?: "PG" | "HOSTEL" | "CO_LIVING" | "FLAT" | "APARTMENT" | "RK" | "OTHER" | undefined;
     status?: "ACTIVE" | "INACTIVE" | "ARCHIVED" | "UNDER_MAINTENANCE" | undefined;
-    limit?: number | undefined;
     page?: number | undefined;
+    limit?: number | undefined;
     view?: "selector" | undefined;
 }>;
 export type QueryPropertiesDto = z.infer<typeof queryPropertiesSchema>;

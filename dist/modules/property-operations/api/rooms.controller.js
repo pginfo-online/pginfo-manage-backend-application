@@ -31,6 +31,9 @@ let RoomsController = class RoomsController {
     async floors(propertyId, orgId) {
         return this.roomsService.floors(propertyId, orgId);
     }
+    async findOrgRoomsPage(query, orgId) {
+        return this.roomsService.findAll(undefined, orgId, query);
+    }
     async findRoomsPage(propertyId, query, orgId) {
         return this.roomsService.findAll(propertyId, orgId, query);
     }
@@ -94,6 +97,15 @@ __decorate([
     __metadata("design:paramtypes", [String, String]),
     __metadata("design:returntype", Promise)
 ], RoomsController.prototype, "floors", null);
+__decorate([
+    Get('rooms-page'),
+    ApiOperation({ summary: 'Search, filter, and page rooms across properties' }),
+    __param(0, Query(new ZodValidationPipe(queryRoomsSchema))),
+    __param(1, CurrentOrgId()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], RoomsController.prototype, "findOrgRoomsPage", null);
 __decorate([
     Get('properties/:propertyId/rooms-page'),
     ApiOperation({ summary: 'Search and page rooms in a property' }),

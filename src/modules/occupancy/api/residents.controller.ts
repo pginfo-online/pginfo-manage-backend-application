@@ -29,12 +29,14 @@ import {
   swapBedsSchema,
   moveOutSchema,
   queryResidentsSchema,
+  residentSummaryQuerySchema,
   type CreateResidentDto,
   type UpdateResidentDto,
   type ReallocateResidentDto,
   type SwapBedsDto,
   type MoveOutDto,
   type QueryResidentsDto,
+  type ResidentSummaryQueryDto,
 } from './dto/resident.dto.js';
 import { ZodValidationPipe } from '../../../common/validation/index.js';
 import {
@@ -78,6 +80,17 @@ export class ResidentsController {
     @CurrentOrgId() orgId: string,
   ) {
     return this.residentsService.findAll(orgId, query);
+  }
+
+  @Get('summary')
+  @ApiOperation({ summary: 'Get compact tenant summary counts for People tab' })
+  @ApiResponse({ status: 200, description: 'Tenant summary counts' })
+  async summary(
+    @Query(new ZodValidationPipe(residentSummaryQuerySchema))
+    query: ResidentSummaryQueryDto,
+    @CurrentOrgId() orgId: string,
+  ) {
+    return this.residentsService.summary(orgId, query.propertyId);
   }
 
   @Get(':id')

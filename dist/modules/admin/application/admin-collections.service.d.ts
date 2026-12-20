@@ -23,11 +23,11 @@ export declare class AdminCollectionsService {
                 recordedBy: string | null;
                 paymentId: string;
                 payoutAccountId: string;
-                ifscCode: string;
-                beneficiaryName: string;
                 paidOn: Date | null;
                 preparedBy: string;
+                beneficiaryName: string;
                 accountMasked: string;
+                ifscCode: string;
             } | null;
             property: {
                 id: string;
@@ -106,11 +106,11 @@ export declare class AdminCollectionsService {
         recordedBy: string | null;
         paymentId: string;
         payoutAccountId: string;
-        ifscCode: string;
-        beneficiaryName: string;
         paidOn: Date | null;
         preparedBy: string;
+        beneficiaryName: string;
         accountMasked: string;
+        ifscCode: string;
     }>;
     recordPayout(id: string, input: RecordManualPayoutDto, actor: PlatformAdminContext, request: AdminRequestMetadata): Promise<{
         createdAt: Date;
@@ -119,11 +119,11 @@ export declare class AdminCollectionsService {
         recordedBy: string | null;
         paymentId: string;
         payoutAccountId: string;
-        ifscCode: string;
-        beneficiaryName: string;
         paidOn: Date | null;
         preparedBy: string;
+        beneficiaryName: string;
         accountMasked: string;
+        ifscCode: string;
     }>;
     releasePayout(id: string, actor: PlatformAdminContext, request: AdminRequestMetadata): Promise<{
         released: boolean;
@@ -133,9 +133,9 @@ export declare class AdminCollectionsService {
             name: string;
         } | null;
         id: string;
+        beneficiaryName: string;
         ifscCode: string;
         accountNumberMasked: string;
-        beneficiaryName: string;
     }[]>;
     reveal(id: string, actor: PlatformAdminContext, request: AdminRequestMetadata): Promise<{
         accountNumber: string;

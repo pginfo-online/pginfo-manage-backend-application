@@ -30,8 +30,8 @@ export declare class SupportRequestsService {
         status: import("@prisma/client").$Enums.SupportDemoStatus;
         createdAt: Date;
         updatedAt: Date;
-        contact: string;
         version: number;
+        contact: string;
         scheduledAt: Date;
         fullName: string;
         capacity: number;

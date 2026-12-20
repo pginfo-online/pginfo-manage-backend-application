@@ -13,6 +13,7 @@ import { PrismaService } from '../../../platform/database/index.js';
 import { NotFoundError, ConflictError } from '../../../common/errors/index.js';
 import { buildOffsetResponse } from '../../../common/pagination/index.js';
 import { ComplaintStateMachine } from '../domain/complaint-state-machine.js';
+import { Prisma } from '@prisma/client';
 let ComplaintsService = ComplaintsService_1 = class ComplaintsService {
     prisma;
     logger = new Logger(ComplaintsService_1.name);
@@ -85,6 +86,29 @@ let ComplaintsService = ComplaintsService_1 = class ComplaintsService {
             return complaint;
         });
     }
+    async summary(orgId, propertyId) {
+        const propertyClause = propertyId
+            ? Prisma.sql `AND c.property_id = ${propertyId}::uuid`
+            : Prisma.empty;
+        const [row] = await this.prisma.$queryRaw(Prisma.sql `
+      SELECT
+        COUNT(*)::int AS "total",
+        COUNT(*) FILTER (WHERE c.status IN ('RECEIVED', 'VERIFIED', 'PENDING', 'NEED_MORE_TIME'))::int AS "open",
+        COUNT(*) FILTER (WHERE c.status = 'TEAM_WORKING')::int AS "inProgress",
+        COUNT(*) FILTER (WHERE c.status != 'RESOLVED' AND c.urgency IN ('CRITICAL', 'HIGH'))::int AS "critical",
+        COUNT(*) FILTER (WHERE c.status = 'RESOLVED')::int AS "resolved"
+      FROM complaints c
+      WHERE c.organization_id = ${orgId}::uuid
+        ${propertyClause}
+    `);
+        return {
+            total: row?.total ?? 0,
+            open: row?.open ?? 0,
+            inProgress: row?.inProgress ?? 0,
+            critical: row?.critical ?? 0,
+            resolved: row?.resolved ?? 0,
+        };
+    }
     async findAll(orgId, query) {
         const where = {
             organizationId: orgId,
@@ -95,7 +119,12 @@ let ComplaintsService = ComplaintsService_1 = class ComplaintsService {
             ...(query.assignedTo ? { assignedTo: query.assignedTo } : {}),
             ...(query.search
                 ? {
-                    description: { contains: query.search, mode: 'insensitive' },
+                    OR: [
+                        { description: { contains: query.search, mode: 'insensitive' } },
+                        { location: { contains: query.search, mode: 'insensitive' } },
+                        { category: { name: { contains: query.search, mode: 'insensitive' } } },
+                        { room: { roomNumber: { contains: query.search, mode: 'insensitive' } } },
+                    ],
                 }
                 : {}),
         };

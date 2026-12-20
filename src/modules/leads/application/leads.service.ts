@@ -16,6 +16,50 @@ export class LeadsService {
 
   constructor(private readonly prisma: PrismaService) {}
 
+  private encodeLeadNotes(
+    rawNotes: string | undefined,
+    alternatePhone?: string | null,
+    visitType?: string | null,
+  ): string | undefined {
+    const clean = this.parseLeadMeta(rawNotes).notes;
+    const parts: string[] = [];
+    if (alternatePhone?.trim()) parts.push(`Alt Phone: ${alternatePhone.trim()}`);
+    if (visitType?.trim()) parts.push(`Visit Type: ${visitType.trim()}`);
+    if (clean) parts.push(clean);
+    return parts.length > 0 ? parts.join(' | ') : rawNotes !== undefined ? '' : undefined;
+  }
+
+  private parseLeadMeta(rawNotes?: string | null): {
+    alternatePhone: string | null;
+    visitType: string | null;
+    notes: string;
+  } {
+    if (!rawNotes) return { alternatePhone: null, visitType: null, notes: '' };
+    let alternatePhone: string | null = null;
+    let visitType: string | null = null;
+    const rest: string[] = [];
+    for (const token of rawNotes.split(' | ')) {
+      if (token.startsWith('Alt Phone: ')) {
+        alternatePhone = token.slice('Alt Phone: '.length).trim() || null;
+      } else if (token.startsWith('Visit Type: ')) {
+        visitType = token.slice('Visit Type: '.length).trim() || null;
+      } else if (token.trim()) {
+        rest.push(token);
+      }
+    }
+    return { alternatePhone, visitType, notes: rest.join(' | ') };
+  }
+
+  private formatLead<T extends { notes?: string | null }>(lead: T) {
+    const meta = this.parseLeadMeta(lead.notes);
+    return {
+      ...lead,
+      alternatePhone: meta.alternatePhone,
+      visitType: meta.visitType,
+      notes: meta.notes || null,
+    };
+  }
+
   async create(dto: CreateLeadDto, orgId: string) {
     const property = await this.prisma.property.findFirst({
       where: { id: dto.propertyId, organizationId: orgId },
@@ -24,6 +68,12 @@ export class LeadsService {
     if (!property) {
       throw new NotFoundError('Property', dto.propertyId);
     }
+
+    const encodedNotes = this.encodeLeadNotes(
+      dto.notes,
+      dto.alternatePhone,
+      dto.visitType,
+    );
 
     const lead = await this.prisma.lead.create({
       data: {
@@ -35,13 +85,14 @@ export class LeadsService {
         budget: dto.budget,
         sharingPreference: dto.sharingPreference,
         source: dto.source || 'walk_in',
-        notes: dto.notes,
+        notes: encodedNotes,
         visitScheduledAt: dto.visitScheduledAt,
       },
+      include: { property: { select: { id: true, name: true, city: true } } },
     });
 
     this.logger.log(`Created lead ${lead.id} (${lead.name})`);
-    return lead;
+    return this.formatLead(lead);
   }
 
   async findAll(orgId: string, query: QueryLeadsDto) {
@@ -69,11 +120,17 @@ export class LeadsService {
         skip,
         take: limit,
         orderBy: { createdAt: 'desc' },
+        include: { property: { select: { id: true, name: true, city: true } } },
       }),
       this.prisma.lead.count({ where }),
     ]);
 
-    return buildOffsetResponse(items, total, page, limit);
+    return buildOffsetResponse(
+      items.map((item) => this.formatLead(item)),
+      total,
+      page,
+      limit,
+    );
   }
 
   async findById(id: string, orgId: string) {
@@ -86,7 +143,7 @@ export class LeadsService {
       throw new NotFoundError('Lead', id);
     }
 
-    return lead;
+    return this.formatLead(lead);
   }
 
   async stats(orgId: string, propertyId?: string) {
@@ -113,9 +170,23 @@ export class LeadsService {
   }
 
   async update(id: string, dto: UpdateLeadDto, orgId: string) {
-    await this.findById(id, orgId);
+    const existing = await this.findById(id, orgId);
 
-    return this.prisma.lead.update({
+    const hasMetaChange =
+      dto.notes !== undefined ||
+      dto.alternatePhone !== undefined ||
+      dto.visitType !== undefined;
+    const nextNotes = hasMetaChange
+      ? this.encodeLeadNotes(
+          dto.notes !== undefined ? dto.notes : existing.notes ?? undefined,
+          dto.alternatePhone === null
+            ? null
+            : dto.alternatePhone ?? existing.alternatePhone,
+          dto.visitType === null ? null : dto.visitType ?? existing.visitType,
+        )
+      : undefined;
+
+    const updated = await this.prisma.lead.update({
       where: { id },
       data: {
         ...(dto.name ? { name: dto.name } : {}),
@@ -127,12 +198,14 @@ export class LeadsService {
           : {}),
         ...(dto.status ? { status: dto.status } : {}),
         ...(dto.source !== undefined ? { source: dto.source } : {}),
-        ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
+        ...(nextNotes !== undefined ? { notes: nextNotes } : {}),
         ...(dto.visitScheduledAt !== undefined
           ? { visitScheduledAt: dto.visitScheduledAt }
           : {}),
       },
+      include: { property: { select: { id: true, name: true, city: true } } },
     });
+    return this.formatLead(updated);
   }
 
   async delete(id: string, orgId: string) {

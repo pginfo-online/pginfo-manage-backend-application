@@ -10,9 +10,9 @@ export declare class TemplatesController {
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
-        content: string;
         propertyId: string | null;
         isDefault: boolean;
+        content: string;
     }>;
     findAll(propertyId: string | undefined, orgId: string): Promise<{
         id: string;
@@ -21,9 +21,9 @@ export declare class TemplatesController {
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
-        content: string;
         propertyId: string | null;
         isDefault: boolean;
+        content: string;
     }[]>;
     findOne(id: string, orgId: string): Promise<{
         id: string;
@@ -32,9 +32,9 @@ export declare class TemplatesController {
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
-        content: string;
         propertyId: string | null;
         isDefault: boolean;
+        content: string;
     }>;
     update(id: string, dto: UpdateAgreementTemplateDto, orgId: string): Promise<{
         id: string;
@@ -43,9 +43,9 @@ export declare class TemplatesController {
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
-        content: string;
         propertyId: string | null;
         isDefault: boolean;
+        content: string;
     }>;
     delete(id: string, orgId: string): Promise<{
         id: string;
@@ -54,9 +54,9 @@ export declare class TemplatesController {
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
-        content: string;
         propertyId: string | null;
         isDefault: boolean;
+        content: string;
     }>;
     render(id: string, residentId: string, orgId: string): Promise<{
         templateId: string;

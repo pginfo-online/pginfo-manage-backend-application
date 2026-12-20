@@ -104,3 +104,62 @@ describe('BillingService Idempotency', () => {
     expect(mockPrisma.billingRecord.create).not.toHaveBeenCalled();
   });
 });
+
+describe('BillingService.createChargesBatch', () => {
+  it('atomically creates multiple charges and records an audit log', async () => {
+    const tx = {
+      resident: {
+        findFirst: vi
+          .fn()
+          .mockResolvedValue({ id: 'res-1', propertyId: 'prop-1' }),
+      },
+      billingRecord: {
+        createManyAndReturn: vi.fn().mockResolvedValue([
+          { id: 'c1', type: 'RENT', amount: 1200000 },
+          { id: 'c2', type: 'ELECTRICITY', amount: 150000 },
+        ]),
+      },
+      auditLog: { create: vi.fn().mockResolvedValue({}) },
+    };
+    const mockPrisma = {
+      $transaction: vi.fn().mockImplementation((cb: any) => cb(tx)),
+    };
+    const service = new BillingService(mockPrisma as any);
+
+    const result = await service.createChargesBatch(
+      {
+        residentId: 'res-1',
+        charges: [
+          {
+            type: 'RENT',
+            amount: 1200000,
+            dueDate: new Date('2026-12-05'),
+            description: 'Monthly rent',
+            attachmentUrls: [],
+          },
+          {
+            type: 'ELECTRICITY',
+            amount: 150000,
+            dueDate: new Date('2026-12-05'),
+            description: 'Meter bill',
+            attachmentUrls: ['https://example.com/bill.png'],
+          },
+        ],
+      },
+      'org-1',
+      'user-1',
+    );
+
+    expect(result.count).toBe(2);
+    expect(result.totalAmount).toBe(1350000);
+    expect(tx.billingRecord.createManyAndReturn).toHaveBeenCalledOnce();
+    expect(tx.auditLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          action: 'billing.create_charges_batch',
+          entityId: 'res-1',
+        }),
+      }),
+    );
+  });
+});

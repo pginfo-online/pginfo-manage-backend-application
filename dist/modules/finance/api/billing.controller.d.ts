@@ -1,5 +1,5 @@
 import { BillingService } from '../application/billing.service.js';
-import { type DiscountDto, type CreateChargeDto, type GenerateMonthlyDuesDto, type QueryBillingDto } from './dto/billing.dto.js';
+import { type DiscountDto, type CreateChargeDto, type CreateChargesBatchDto, type GenerateMonthlyDuesDto, type QueryBillingDto } from './dto/billing.dto.js';
 export declare class BillingController {
     private readonly billingService;
     constructor(billingService: BillingService);
@@ -18,8 +18,8 @@ export declare class BillingController {
         updatedAt: Date;
         organizationId: string;
         description: string | null;
-        propertyId: string;
         version: number;
+        propertyId: string;
         residentId: string;
         attachmentUrls: string[];
         amount: number;
@@ -32,6 +32,33 @@ export declare class BillingController {
         periodStart: Date | null;
         periodEnd: Date | null;
         idempotencyKey: string | null;
+    }>;
+    createChargesBatch(dto: CreateChargesBatchDto, orgId: string, userId: string): Promise<{
+        count: number;
+        totalAmount: number;
+        items: {
+            id: string;
+            type: import("@prisma/client").$Enums.BillingType;
+            status: import("@prisma/client").$Enums.BillingStatus;
+            createdAt: Date;
+            updatedAt: Date;
+            organizationId: string;
+            description: string | null;
+            version: number;
+            propertyId: string;
+            residentId: string;
+            attachmentUrls: string[];
+            amount: number;
+            paidAmount: number;
+            lateFeeAmount: number;
+            discountAmount: number;
+            billingMonth: number | null;
+            billingYear: number | null;
+            dueDate: Date;
+            periodStart: Date | null;
+            periodEnd: Date | null;
+            idempotencyKey: string | null;
+        }[];
     }>;
     findAll(query: QueryBillingDto, orgId: string): Promise<import("../../../common/pagination/index.js").PaginatedResponse<{
         resident: {
@@ -54,8 +81,8 @@ export declare class BillingController {
         updatedAt: Date;
         organizationId: string;
         description: string | null;
-        propertyId: string;
         version: number;
+        propertyId: string;
         residentId: string;
         attachmentUrls: string[];
         amount: number;
@@ -89,8 +116,8 @@ export declare class BillingController {
         };
         payments: {
             id: string;
-            amount: number;
             mode: import("@prisma/client").$Enums.PaymentMode;
+            amount: number;
             collectionDate: Date;
             reference: string | null;
         }[];
@@ -102,8 +129,8 @@ export declare class BillingController {
         updatedAt: Date;
         organizationId: string;
         description: string | null;
-        propertyId: string;
         version: number;
+        propertyId: string;
         residentId: string;
         attachmentUrls: string[];
         amount: number;
@@ -125,8 +152,8 @@ export declare class BillingController {
         updatedAt: Date;
         organizationId: string;
         description: string | null;
-        propertyId: string;
         version: number;
+        propertyId: string;
         residentId: string;
         attachmentUrls: string[];
         amount: number;
@@ -148,8 +175,8 @@ export declare class BillingController {
         updatedAt: Date;
         organizationId: string;
         description: string | null;
-        propertyId: string;
         version: number;
+        propertyId: string;
         residentId: string;
         attachmentUrls: string[];
         amount: number;

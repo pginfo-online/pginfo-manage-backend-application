@@ -22,13 +22,13 @@ export declare const offsetPaginationSchema: z.ZodObject<{
     sortBy: z.ZodDefault<z.ZodOptional<z.ZodString>>;
     sortOrder: z.ZodDefault<z.ZodOptional<z.ZodEnum<["asc", "desc"]>>>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
     page: number;
+    limit: number;
     sortBy: string;
     sortOrder: "asc" | "desc";
 }, {
-    limit?: number | undefined;
     page?: number | undefined;
+    limit?: number | undefined;
     sortBy?: string | undefined;
     sortOrder?: "asc" | "desc" | undefined;
 }>;

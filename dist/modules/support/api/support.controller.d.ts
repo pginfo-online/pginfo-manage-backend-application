@@ -9,9 +9,9 @@ export declare class SupportController {
     resources(query: ResourceQuery): Promise<{
         data: {
             id: string;
-            thumbnailUrl: string | null;
-            kind: import("@prisma/client").$Enums.SupportResourceKind;
             title: string;
+            kind: import("@prisma/client").$Enums.SupportResourceKind;
+            thumbnailUrl: string | null;
             body: string | null;
             videoUrl: string | null;
         }[];
@@ -86,8 +86,8 @@ export declare class SupportController {
         status: import("@prisma/client").$Enums.SupportDemoStatus;
         createdAt: Date;
         updatedAt: Date;
-        contact: string;
         version: number;
+        contact: string;
         scheduledAt: Date;
         fullName: string;
         capacity: number;

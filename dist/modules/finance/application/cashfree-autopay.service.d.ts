@@ -25,8 +25,8 @@ export declare class CashfreeAutopayService {
             createdAt: Date;
             updatedAt: Date;
             organizationId: string;
-            metadata: import("@prisma/client/runtime/library").JsonValue | null;
             propertyId: string;
+            metadata: import("@prisma/client/runtime/library").JsonValue | null;
             rentAmount: number;
             bedId: string | null;
             collectionMode: import("@prisma/client").$Enums.MandateCollectionMode;
@@ -66,14 +66,14 @@ export declare class CashfreeAutopayService {
                 updatedAt: Date;
                 organizationId: string;
                 description: string | null;
-                city: string;
                 contactPhone: string | null;
                 contactEmail: string | null;
                 amenities: string[];
+                state: string;
+                city: string;
+                country: string;
                 pincode: string;
                 totalFloors: number | null;
-                state: string;
-                country: string;
                 addressLine1: string;
                 addressLine2: string | null;
                 ownerName: string | null;
@@ -87,13 +87,13 @@ export declare class CashfreeAutopayService {
                 updatedAt: Date;
                 organizationId: string;
                 description: string | null;
-                images: string[];
-                isPublished: boolean;
-                isVerified: boolean;
-                sharingType: import("@prisma/client").$Enums.SharingType;
                 gender: string;
                 amenities: string[];
+                isVerified: boolean;
                 propertyId: string;
+                images: string[];
+                isPublished: boolean;
+                sharingType: import("@prisma/client").$Enums.SharingType;
                 roomNumber: string;
                 floor: string;
                 rentAmount: number;
@@ -117,6 +117,7 @@ export declare class CashfreeAutopayService {
             updatedAt: Date;
             organizationId: string;
             securityDeposit: number;
+            version: number;
             propertyId: string;
             monthlyRent: number;
             rentDueDay: number | null;
@@ -144,7 +145,6 @@ export declare class CashfreeAutopayService {
             expectedVacatingDate: Date | null;
             lockInEndDate: Date | null;
             notes: string | null;
-            version: number;
         };
     }>;
     checkout(token: string): Promise<{

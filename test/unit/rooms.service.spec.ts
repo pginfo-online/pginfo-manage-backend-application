@@ -26,6 +26,7 @@ describe('RoomsService', () => {
         create: vi.fn(),
         createMany: vi.fn(),
         update: vi.fn(),
+        updateMany: vi.fn(),
       },
       booking: {
         count: vi.fn().mockResolvedValue(2),
@@ -221,7 +222,132 @@ describe('RoomsService', () => {
     });
     expect(mockPrisma.room.findMany).toHaveBeenLastCalledWith({
       where: { propertyId: 'prop-1', organizationId: 'org-1', id: { in: ['r3', 'r4'] } },
-      include: { beds: expect.any(Object) },
+      include: {
+        property: expect.any(Object),
+        beds: expect.any(Object),
+      },
     });
+  });
+
+  it('preserves null and undefined on room edit DTO nullable integer fields', async () => {
+    const { updateRoomSchema } = await import(
+      '../../src/modules/property-operations/api/dto/room.dto.js'
+    );
+    const cleared = updateRoomSchema.parse({
+      roomNumber: '101',
+      areaSqft: null,
+      dailyStayMinPaise: null,
+      dailyStayMaxPaise: null,
+    });
+    expect(cleared.areaSqft).toBeNull();
+    expect(cleared.dailyStayMinPaise).toBeNull();
+    expect(cleared.dailyStayMaxPaise).toBeNull();
+
+    const partial = updateRoomSchema.parse({ isPublished: false });
+    expect(partial.isPublished).toBe(false);
+    expect(partial.areaSqft).toBeUndefined();
+    expect(partial.dailyStayMinPaise).toBeUndefined();
+  });
+
+  it('supports propertyIds, vacancyTypes, and roomStatuses filters', async () => {
+    mockPrisma.room.findMany.mockResolvedValue([]);
+    await service.findAll(undefined, 'org-1', {
+      page: 1,
+      limit: 20,
+      propertyIds: ['11111111-1111-1111-1111-111111111111'],
+      vacancyTypes: ['SEMI_VACANT_ROOMS', 'VACANT_BEDS'],
+      roomStatuses: ['UNPAID_DUES', 'UNDER_EVICTION', 'DISABLED_FOR_RENT'],
+    });
+    expect(mockPrisma.room.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          AND: expect.arrayContaining([
+            expect.objectContaining({
+              propertyId: { in: ['11111111-1111-1111-1111-111111111111'] },
+              organizationId: 'org-1',
+            }),
+          ]),
+        }),
+      }),
+    );
+  });
+
+  it('adds missing beds when sharingType expands from 4 to 6 and reactivates archived beds first', async () => {
+    mockPrisma.room.findFirst.mockResolvedValue({
+      id: 'room-1',
+      propertyId: 'prop-1',
+      roomNumber: '101',
+      status: 'PARTIALLY_OCCUPIED',
+    });
+    mockPrisma.bed.findMany
+      .mockResolvedValueOnce([
+        { id: 'b1', bedNumber: 'BedA', status: 'OCCUPIED', residents: [{ id: 'r1' }], bookings: [] },
+        { id: 'b2', bedNumber: 'BedB', status: 'AVAILABLE', residents: [], bookings: [] },
+        { id: 'b3', bedNumber: 'BedC', status: 'AVAILABLE', residents: [], bookings: [] },
+        { id: 'b4', bedNumber: 'BedD', status: 'AVAILABLE', residents: [], bookings: [] },
+        { id: 'b5', bedNumber: 'BedE', status: 'ARCHIVED', residents: [], bookings: [] },
+      ])
+      .mockResolvedValueOnce([
+        { status: 'OCCUPIED' },
+        { status: 'AVAILABLE' },
+        { status: 'AVAILABLE' },
+        { status: 'AVAILABLE' },
+        { status: 'AVAILABLE' },
+        { status: 'AVAILABLE' },
+      ]);
+    mockPrisma.room.update.mockResolvedValue({
+      id: 'room-1',
+      sharingType: 'SIX_SHARING',
+      status: 'PARTIALLY_OCCUPIED',
+      beds: [
+        { id: 'b1', bedNumber: 'BedA', status: 'OCCUPIED' },
+        { id: 'b2', bedNumber: 'BedB', status: 'AVAILABLE' },
+        { id: 'b3', bedNumber: 'BedC', status: 'AVAILABLE' },
+        { id: 'b4', bedNumber: 'BedD', status: 'AVAILABLE' },
+        { id: 'b5', bedNumber: 'BedE', status: 'AVAILABLE' },
+        { id: 'b6', bedNumber: 'BedF', status: 'AVAILABLE' },
+      ],
+    });
+
+    const updated = await service.update(
+      'room-1',
+      { sharingType: 'SIX_SHARING' },
+      'org-1',
+      'user-1',
+    );
+
+    expect(mockPrisma.bed.update).toHaveBeenCalledWith({
+      where: { id: 'b5' },
+      data: { status: 'AVAILABLE', isDisabledForRent: false },
+    });
+    expect(mockPrisma.bed.createMany).toHaveBeenCalledWith({
+      data: [
+        {
+          roomId: 'room-1',
+          organizationId: 'org-1',
+          bedNumber: 'BedF',
+          status: 'AVAILABLE',
+        },
+      ],
+    });
+    expect(updated.beds).toHaveLength(6);
+  });
+
+  it('rejects shrinking sharingType below occupied or booked bed count', async () => {
+    mockPrisma.room.findFirst.mockResolvedValue({
+      id: 'room-1',
+      propertyId: 'prop-1',
+      roomNumber: '101',
+      status: 'OCCUPIED',
+    });
+    mockPrisma.bed.findMany.mockResolvedValue([
+      { id: 'b1', bedNumber: 'BedA', status: 'OCCUPIED', residents: [{ id: 'r1' }], bookings: [] },
+      { id: 'b2', bedNumber: 'BedB', status: 'OCCUPIED', residents: [{ id: 'r2' }], bookings: [] },
+      { id: 'b3', bedNumber: 'BedC', status: 'AVAILABLE', residents: [], bookings: [{ id: 'bk1' }] },
+    ]);
+
+    await expect(
+      service.update('room-1', { sharingType: 'DOUBLE' }, 'org-1', 'user-1'),
+    ).rejects.toThrow(/Cannot reduce sharing type to 2/);
   });
 });

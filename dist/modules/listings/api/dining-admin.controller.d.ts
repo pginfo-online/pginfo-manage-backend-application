@@ -17,13 +17,13 @@ declare const create: z.ZodObject<{
     }, "strip", z.ZodTypeAny, {
         url: string;
         publicId: string;
-        isMain: boolean;
         caption: string;
+        isMain: boolean;
     }, {
         url: string;
         publicId?: string | undefined;
-        isMain?: boolean | undefined;
         caption?: string | undefined;
+        isMain?: boolean | undefined;
     }>, "many">>;
     status: z.ZodEnum<["scheduled", "live", "draft", "paused", "submitted", "completed", "rejected"]>;
 } & {
@@ -36,12 +36,12 @@ declare const create: z.ZodObject<{
     hotel: z.ZodString;
 }, "strip", z.ZodTypeAny, {
     type: "breakfast" | "lunch" | "dinner";
-    status: "live" | "scheduled" | "draft" | "paused" | "submitted" | "completed" | "rejected";
+    status: "live" | "rejected" | "submitted" | "scheduled" | "draft" | "paused" | "completed";
     date: string;
     name: string;
     pricePerPerson: number;
     maxCapacity: number;
-    foodType: "veg" | "non-veg" | "both";
+    foodType: "veg" | "both" | "non-veg";
     startTime: string;
     endTime: string;
     hotel: string;
@@ -51,17 +51,17 @@ declare const create: z.ZodObject<{
     images?: {
         url: string;
         publicId: string;
-        isMain: boolean;
         caption: string;
+        isMain: boolean;
     }[] | undefined;
 }, {
     type: "breakfast" | "lunch" | "dinner";
-    status: "live" | "scheduled" | "draft" | "paused" | "submitted" | "completed" | "rejected";
+    status: "live" | "rejected" | "submitted" | "scheduled" | "draft" | "paused" | "completed";
     date: string;
     name: string;
     pricePerPerson: number;
     maxCapacity: number;
-    foodType: "veg" | "non-veg" | "both";
+    foodType: "veg" | "both" | "non-veg";
     startTime: string;
     endTime: string;
     hotel: string;
@@ -71,8 +71,8 @@ declare const create: z.ZodObject<{
     images?: {
         url: string;
         publicId?: string | undefined;
-        isMain?: boolean | undefined;
         caption?: string | undefined;
+        isMain?: boolean | undefined;
     }[] | undefined;
 }>;
 declare const edit: z.ZodObject<{
@@ -90,13 +90,13 @@ declare const edit: z.ZodObject<{
     }, "strip", z.ZodTypeAny, {
         url: string;
         publicId: string;
-        isMain: boolean;
         caption: string;
+        isMain: boolean;
     }, {
         url: string;
         publicId?: string | undefined;
-        isMain?: boolean | undefined;
         caption?: string | undefined;
+        isMain?: boolean | undefined;
     }>, "many">>;
     status: z.ZodEnum<["scheduled", "live", "draft", "paused", "submitted", "completed", "rejected"]>;
 } & {
@@ -109,13 +109,13 @@ declare const edit: z.ZodObject<{
     updatedAt: z.ZodString;
 }, "strip", z.ZodTypeAny, {
     type: "breakfast" | "lunch" | "dinner";
-    status: "live" | "scheduled" | "draft" | "paused" | "submitted" | "completed" | "rejected";
+    status: "live" | "rejected" | "submitted" | "scheduled" | "draft" | "paused" | "completed";
     date: string;
     name: string;
     updatedAt: string;
     pricePerPerson: number;
     maxCapacity: number;
-    foodType: "veg" | "non-veg" | "both";
+    foodType: "veg" | "both" | "non-veg";
     startTime: string;
     endTime: string;
     description?: string | undefined;
@@ -124,18 +124,18 @@ declare const edit: z.ZodObject<{
     images?: {
         url: string;
         publicId: string;
-        isMain: boolean;
         caption: string;
+        isMain: boolean;
     }[] | undefined;
 }, {
     type: "breakfast" | "lunch" | "dinner";
-    status: "live" | "scheduled" | "draft" | "paused" | "submitted" | "completed" | "rejected";
+    status: "live" | "rejected" | "submitted" | "scheduled" | "draft" | "paused" | "completed";
     date: string;
     name: string;
     updatedAt: string;
     pricePerPerson: number;
     maxCapacity: number;
-    foodType: "veg" | "non-veg" | "both";
+    foodType: "veg" | "both" | "non-veg";
     startTime: string;
     endTime: string;
     description?: string | undefined;
@@ -144,8 +144,8 @@ declare const edit: z.ZodObject<{
     images?: {
         url: string;
         publicId?: string | undefined;
-        isMain?: boolean | undefined;
         caption?: string | undefined;
+        isMain?: boolean | undefined;
     }[] | undefined;
 }>;
 declare const upsertMenuSchema: z.ZodObject<{
@@ -176,10 +176,10 @@ declare const upsertMenuSchema: z.ZodObject<{
             order: number;
             name: string;
             description: string;
+            isAvailable: boolean;
             isVeg: boolean;
             isSpicy: boolean;
             isSignature: boolean;
-            isAvailable: boolean;
             image?: {
                 url: string;
                 publicId: string;
@@ -192,10 +192,10 @@ declare const upsertMenuSchema: z.ZodObject<{
                 url: string;
                 publicId?: string | undefined;
             } | null | undefined;
+            isAvailable?: boolean | undefined;
             isVeg?: boolean | undefined;
             isSpicy?: boolean | undefined;
             isSignature?: boolean | undefined;
-            isAvailable?: boolean | undefined;
         }>, "many">;
     }, "strip", z.ZodTypeAny, {
         order: number;
@@ -205,10 +205,10 @@ declare const upsertMenuSchema: z.ZodObject<{
             order: number;
             name: string;
             description: string;
+            isAvailable: boolean;
             isVeg: boolean;
             isSpicy: boolean;
             isSignature: boolean;
-            isAvailable: boolean;
             image?: {
                 url: string;
                 publicId: string;
@@ -224,10 +224,10 @@ declare const upsertMenuSchema: z.ZodObject<{
                 url: string;
                 publicId?: string | undefined;
             } | null | undefined;
+            isAvailable?: boolean | undefined;
             isVeg?: boolean | undefined;
             isSpicy?: boolean | undefined;
             isSignature?: boolean | undefined;
-            isAvailable?: boolean | undefined;
         }[];
         order?: number | undefined;
         icon?: string | undefined;
@@ -242,10 +242,10 @@ declare const upsertMenuSchema: z.ZodObject<{
             order: number;
             name: string;
             description: string;
+            isAvailable: boolean;
             isVeg: boolean;
             isSpicy: boolean;
             isSignature: boolean;
-            isAvailable: boolean;
             image?: {
                 url: string;
                 publicId: string;
@@ -263,10 +263,10 @@ declare const upsertMenuSchema: z.ZodObject<{
                 url: string;
                 publicId?: string | undefined;
             } | null | undefined;
+            isAvailable?: boolean | undefined;
             isVeg?: boolean | undefined;
             isSpicy?: boolean | undefined;
             isSignature?: boolean | undefined;
-            isAvailable?: boolean | undefined;
         }[];
         order?: number | undefined;
         icon?: string | undefined;

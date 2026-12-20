@@ -96,6 +96,7 @@ let BillingService = BillingService_1 = class BillingService {
                 amount: dto.amount,
                 dueDate: dto.dueDate,
                 description: dto.description,
+                attachmentUrls: dto.attachmentUrls ?? [],
                 periodStart: dto.periodStart,
                 periodEnd: dto.periodEnd,
             },
@@ -111,6 +112,52 @@ let BillingService = BillingService_1 = class BillingService {
             },
         });
         return charge;
+    }
+    async createChargesBatch(dto, orgId, userId) {
+        return this.prisma.$transaction(async (tx) => {
+            const resident = await tx.resident.findFirst({
+                where: { id: dto.residentId, organizationId: orgId },
+                select: { id: true, propertyId: true },
+            });
+            if (!resident) {
+                throw new NotFoundError('Resident', dto.residentId);
+            }
+            const created = await tx.billingRecord.createManyAndReturn({
+                data: dto.charges.map((item) => ({
+                    organizationId: orgId,
+                    residentId: resident.id,
+                    propertyId: resident.propertyId,
+                    type: item.type,
+                    status: 'ISSUED',
+                    amount: item.amount,
+                    dueDate: item.dueDate,
+                    description: item.description,
+                    attachmentUrls: item.attachmentUrls ?? [],
+                    periodStart: item.periodStart,
+                    periodEnd: item.periodEnd,
+                })),
+            });
+            const totalAmount = created.reduce((sum, item) => sum + item.amount, 0);
+            await tx.auditLog.create({
+                data: {
+                    organizationId: orgId,
+                    userId,
+                    action: 'billing.create_charges_batch',
+                    entityType: 'Resident',
+                    entityId: resident.id,
+                    metadata: {
+                        count: created.length,
+                        totalAmount,
+                        types: created.map((item) => item.type),
+                    },
+                },
+            });
+            return {
+                count: created.length,
+                totalAmount,
+                items: created,
+            };
+        });
     }
     async discount(id, dto, orgId, userId) {
         return this.prisma.$transaction(async (tx) => {

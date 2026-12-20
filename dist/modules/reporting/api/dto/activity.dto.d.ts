@@ -5,15 +5,15 @@ export declare const activityQuerySchema: z.ZodObject<{
     page: z.ZodDefault<z.ZodNumber>;
     limit: z.ZodDefault<z.ZodNumber>;
 }, "strip", z.ZodTypeAny, {
+    page: number;
     limit: number;
     entityType: "Property" | "Room" | "Resident" | "Payment" | "Expense";
     entityId: string;
-    page: number;
 }, {
     entityType: "Property" | "Room" | "Resident" | "Payment" | "Expense";
     entityId: string;
-    limit?: number | undefined;
     page?: number | undefined;
+    limit?: number | undefined;
 }>;
 export type ActivityQueryDto = z.infer<typeof activityQuerySchema>;
 export declare const notificationsQuerySchema: z.ZodObject<{
@@ -22,14 +22,14 @@ export declare const notificationsQuerySchema: z.ZodObject<{
     page: z.ZodDefault<z.ZodNumber>;
     limit: z.ZodDefault<z.ZodNumber>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
-    entityType: "Property" | "Room" | "Resident" | "Booking" | "ALL" | "Payment" | "Expense" | "Lead";
     page: number;
+    limit: number;
+    entityType: "Property" | "ALL" | "Room" | "Resident" | "Booking" | "Lead" | "Payment" | "Expense";
     search?: string | undefined;
 }, {
     search?: string | undefined;
-    limit?: number | undefined;
-    entityType?: "Property" | "Room" | "Resident" | "Booking" | "ALL" | "Payment" | "Expense" | "Lead" | undefined;
     page?: number | undefined;
+    limit?: number | undefined;
+    entityType?: "Property" | "ALL" | "Room" | "Resident" | "Booking" | "Lead" | "Payment" | "Expense" | undefined;
 }>;
 export type NotificationsQueryDto = z.infer<typeof notificationsQuerySchema>;

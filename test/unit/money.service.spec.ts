@@ -66,6 +66,23 @@ describe('Money validation', () => {
       }).success,
     ).toBe(false);
   });
+  it('accepts extended dues filter query parameters', () => {
+    for (const date of ['PREVIOUS_MONTH', '12_MONTHS', 'PREVIOUS_YEAR']) {
+      expect(moneyQuerySchema.safeParse({ date }).success).toBe(true);
+    }
+    expect(
+      moneyQuerySchema.safeParse({
+        tenantType: 'BOOKING',
+        addedBy: residentId,
+        types: 'RENT,ELECTRICITY_METER,WIFI,MAINTENANCE',
+      }).success,
+    ).toBe(true);
+    expect(
+      moneyQuerySchema.safeParse({
+        types: 'RENT,INVALID_TYPE',
+      }).success,
+    ).toBe(false);
+  });
 });
 describe('Money payment consistency', () => {
   let db: any, service: MoneyService;

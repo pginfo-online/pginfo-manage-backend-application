@@ -19,8 +19,8 @@ export declare const queryInvoicesSchema: z.ZodObject<{
     page: z.ZodDefault<z.ZodNumber>;
     limit: z.ZodDefault<z.ZodNumber>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
     page: number;
+    limit: number;
     status?: "CANCELLED" | "PAID" | "PENDING" | "FAILED" | undefined;
     propertyId?: string | undefined;
     billingMonth?: number | undefined;
@@ -30,8 +30,8 @@ export declare const queryInvoicesSchema: z.ZodObject<{
     mandateId?: string | undefined;
 }, {
     status?: "CANCELLED" | "PAID" | "PENDING" | "FAILED" | undefined;
-    limit?: number | undefined;
     page?: number | undefined;
+    limit?: number | undefined;
     propertyId?: string | undefined;
     billingMonth?: number | undefined;
     billingYear?: number | undefined;

@@ -25,13 +25,13 @@ export declare class RoomsService {
         updatedAt: Date;
         organizationId: string;
         description: string | null;
-        images: string[];
-        isPublished: boolean;
-        isVerified: boolean;
-        sharingType: import("@prisma/client").$Enums.SharingType;
         gender: string;
         amenities: string[];
+        isVerified: boolean;
         propertyId: string;
+        images: string[];
+        isPublished: boolean;
+        sharingType: import("@prisma/client").$Enums.SharingType;
         roomNumber: string;
         floor: string;
         rentAmount: number;
@@ -45,7 +45,13 @@ export declare class RoomsService {
         isDisabledForRent: boolean;
     }>;
     floors(propertyId: string, organizationId: string): Promise<string[]>;
-    findAll(propertyId: string, orgId: string, query?: QueryRoomsDto): Promise<({
+    findAll(propertyId: string | undefined, orgId: string, query?: QueryRoomsDto): Promise<({
+        property: {
+            id: string;
+            type: import("@prisma/client").$Enums.PropertyType;
+            name: string;
+            timezone: string;
+        };
         beds: {
             id: string;
             status: import("@prisma/client").$Enums.BedStatus;
@@ -59,13 +65,13 @@ export declare class RoomsService {
         updatedAt: Date;
         organizationId: string;
         description: string | null;
-        images: string[];
-        isPublished: boolean;
-        isVerified: boolean;
-        sharingType: import("@prisma/client").$Enums.SharingType;
         gender: string;
         amenities: string[];
+        isVerified: boolean;
         propertyId: string;
+        images: string[];
+        isPublished: boolean;
+        sharingType: import("@prisma/client").$Enums.SharingType;
         roomNumber: string;
         floor: string;
         rentAmount: number;
@@ -82,6 +88,12 @@ export declare class RoomsService {
             bedNumber: string;
         }[];
     })[] | import("../../../common/pagination/index.js").PaginatedResponse<{
+        property: {
+            id: string;
+            type: import("@prisma/client").$Enums.PropertyType;
+            name: string;
+            timezone: string;
+        };
         beds: {
             id: string;
             status: import("@prisma/client").$Enums.BedStatus;
@@ -95,13 +107,13 @@ export declare class RoomsService {
         updatedAt: Date;
         organizationId: string;
         description: string | null;
-        images: string[];
-        isPublished: boolean;
-        isVerified: boolean;
-        sharingType: import("@prisma/client").$Enums.SharingType;
         gender: string;
         amenities: string[];
+        isVerified: boolean;
         propertyId: string;
+        images: string[];
+        isPublished: boolean;
+        sharingType: import("@prisma/client").$Enums.SharingType;
         roomNumber: string;
         floor: string;
         rentAmount: number;
@@ -161,13 +173,13 @@ export declare class RoomsService {
         updatedAt: Date;
         organizationId: string;
         description: string | null;
-        images: string[];
-        isPublished: boolean;
-        isVerified: boolean;
-        sharingType: import("@prisma/client").$Enums.SharingType;
         gender: string;
         amenities: string[];
+        isVerified: boolean;
         propertyId: string;
+        images: string[];
+        isPublished: boolean;
+        sharingType: import("@prisma/client").$Enums.SharingType;
         roomNumber: string;
         floor: string;
         rentAmount: number;
@@ -187,20 +199,19 @@ export declare class RoomsService {
             isDisabledForRent: boolean;
             bedNumber: string;
         }[];
-    } & {
         id: string;
         status: import("@prisma/client").$Enums.RoomStatus;
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
         description: string | null;
-        images: string[];
-        isPublished: boolean;
-        isVerified: boolean;
-        sharingType: import("@prisma/client").$Enums.SharingType;
         gender: string;
         amenities: string[];
+        isVerified: boolean;
         propertyId: string;
+        images: string[];
+        isPublished: boolean;
+        sharingType: import("@prisma/client").$Enums.SharingType;
         roomNumber: string;
         floor: string;
         rentAmount: number;
@@ -259,13 +270,13 @@ export declare class RoomsService {
         updatedAt: Date;
         organizationId: string;
         description: string | null;
-        images: string[];
-        isPublished: boolean;
-        isVerified: boolean;
-        sharingType: import("@prisma/client").$Enums.SharingType;
         gender: string;
         amenities: string[];
+        isVerified: boolean;
         propertyId: string;
+        images: string[];
+        isPublished: boolean;
+        sharingType: import("@prisma/client").$Enums.SharingType;
         roomNumber: string;
         floor: string;
         rentAmount: number;
@@ -292,13 +303,13 @@ export declare class RoomsService {
         updatedAt: Date;
         organizationId: string;
         description: string | null;
-        images: string[];
-        isPublished: boolean;
-        isVerified: boolean;
-        sharingType: import("@prisma/client").$Enums.SharingType;
         gender: string;
         amenities: string[];
+        isVerified: boolean;
         propertyId: string;
+        images: string[];
+        isPublished: boolean;
+        sharingType: import("@prisma/client").$Enums.SharingType;
         roomNumber: string;
         floor: string;
         rentAmount: number;

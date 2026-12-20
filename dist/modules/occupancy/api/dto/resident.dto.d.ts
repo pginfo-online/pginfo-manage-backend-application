@@ -1,6 +1,7 @@
 import { z } from 'zod';
 export declare const createResidentSchema: z.ZodObject<{
     bookingId: z.ZodOptional<z.ZodString>;
+    leadId: z.ZodOptional<z.ZodString>;
     onboardingKey: z.ZodOptional<z.ZodString>;
     propertyId: z.ZodString;
     roomId: z.ZodOptional<z.ZodString>;
@@ -157,6 +158,7 @@ export declare const createResidentSchema: z.ZodObject<{
     lockInEndDate?: Date | undefined;
     notes?: string | undefined;
     bookingId?: string | undefined;
+    leadId?: string | undefined;
     onboardingKey?: string | undefined;
     openingBalances?: {
         type: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "WATER" | "MAINTENANCE" | "LATE_FEE";
@@ -202,6 +204,7 @@ export declare const createResidentSchema: z.ZodObject<{
     lockInEndDate?: string | undefined;
     notes?: string | undefined;
     bookingId?: string | undefined;
+    leadId?: string | undefined;
     onboardingKey?: string | undefined;
     openingBalances?: {
         amount: number;
@@ -353,6 +356,14 @@ export declare const moveOutSchema: z.ZodObject<{
     notes?: string | undefined;
 }>;
 export type MoveOutDto = z.infer<typeof moveOutSchema>;
+export declare const residentSummaryQuerySchema: z.ZodObject<{
+    propertyId: z.ZodOptional<z.ZodString>;
+}, "strip", z.ZodTypeAny, {
+    propertyId?: string | undefined;
+}, {
+    propertyId?: string | undefined;
+}>;
+export type ResidentSummaryQueryDto = z.infer<typeof residentSummaryQuerySchema>;
 export declare const queryResidentsSchema: z.ZodObject<{
     roomId: z.ZodOptional<z.ZodString>;
     propertyId: z.ZodOptional<z.ZodString>;
@@ -363,41 +374,65 @@ export declare const queryResidentsSchema: z.ZodObject<{
         MOVED_OUT: "MOVED_OUT";
         ARCHIVED: "ARCHIVED";
     }>>;
-    kycStatus: z.ZodOptional<z.ZodEnum<["ALL", "UPLOADED", "PENDING"]>>;
-    evictionStatus: z.ZodOptional<z.ZodEnum<["ALL", "ON_NOTICE", "ACTIVE_STAY"]>>;
+    appStatus: z.ZodEffects<z.ZodOptional<z.ZodString>, string[], string | undefined>;
+    kycStatus: z.ZodOptional<z.ZodString>;
+    tenantStatus: z.ZodEffects<z.ZodOptional<z.ZodString>, string[], string | undefined>;
+    depositStatus: z.ZodEffects<z.ZodOptional<z.ZodString>, string[], string | undefined>;
+    autopayStatus: z.ZodEffects<z.ZodOptional<z.ZodString>, string[], string | undefined>;
+    autopayType: z.ZodEffects<z.ZodOptional<z.ZodString>, string[], string | undefined>;
+    stayType: z.ZodEffects<z.ZodOptional<z.ZodString>, string[], string | undefined>;
+    moveOutIn: z.ZodEffects<z.ZodOptional<z.ZodString>, string[], string | undefined>;
+    evictionStatus: z.ZodOptional<z.ZodString>;
+    gender: z.ZodEffects<z.ZodOptional<z.ZodString>, string[], string | undefined>;
     moveInPreset: z.ZodOptional<z.ZodEnum<["ALL", "LAST_7_DAYS", "LAST_30_DAYS", "THIS_MONTH"]>>;
     createdAtPreset: z.ZodOptional<z.ZodEnum<["ALL", "LAST_7_DAYS", "LAST_30_DAYS", "THIS_MONTH"]>>;
-    sortBy: z.ZodOptional<z.ZodEnum<["name", "room", "rent", "checkOutDate", "status", "createdAt", "dues"]>>;
+    sortBy: z.ZodOptional<z.ZodEnum<["name", "room", "rent", "checkOutDate", "moveOutDate", "joiningDate", "paidAmount", "status", "createdAt", "dues"]>>;
     sortOrder: z.ZodDefault<z.ZodEnum<["asc", "desc"]>>;
     search: z.ZodOptional<z.ZodString>;
     page: z.ZodDefault<z.ZodNumber>;
     limit: z.ZodDefault<z.ZodNumber>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
+    gender: string[];
     page: number;
+    limit: number;
     sortOrder: "asc" | "desc";
+    stayType: string[];
+    appStatus: string[];
+    tenantStatus: string[];
+    depositStatus: string[];
+    autopayStatus: string[];
+    autopayType: string[];
+    moveOutIn: string[];
     search?: string | undefined;
     status?: "ACTIVE" | "ARCHIVED" | "PENDING_MOVE_IN" | "NOTICE_PERIOD" | "MOVED_OUT" | undefined;
     propertyId?: string | undefined;
-    sortBy?: "room" | "status" | "name" | "createdAt" | "rent" | "checkOutDate" | "dues" | undefined;
+    sortBy?: "room" | "status" | "name" | "createdAt" | "rent" | "joiningDate" | "moveOutDate" | "paidAmount" | "checkOutDate" | "dues" | undefined;
     roomId?: string | undefined;
-    kycStatus?: "PENDING" | "ALL" | "UPLOADED" | undefined;
-    evictionStatus?: "ALL" | "ON_NOTICE" | "ACTIVE_STAY" | undefined;
-    moveInPreset?: "ALL" | "LAST_7_DAYS" | "LAST_30_DAYS" | "THIS_MONTH" | undefined;
-    createdAtPreset?: "ALL" | "LAST_7_DAYS" | "LAST_30_DAYS" | "THIS_MONTH" | undefined;
+    kycStatus?: string | undefined;
+    evictionStatus?: string | undefined;
+    moveInPreset?: "ALL" | "THIS_MONTH" | "LAST_7_DAYS" | "LAST_30_DAYS" | undefined;
+    createdAtPreset?: "ALL" | "THIS_MONTH" | "LAST_7_DAYS" | "LAST_30_DAYS" | undefined;
 }, {
     search?: string | undefined;
     status?: "ACTIVE" | "ARCHIVED" | "PENDING_MOVE_IN" | "NOTICE_PERIOD" | "MOVED_OUT" | undefined;
-    limit?: number | undefined;
+    gender?: string | undefined;
     page?: number | undefined;
+    limit?: number | undefined;
     propertyId?: string | undefined;
-    sortBy?: "room" | "status" | "name" | "createdAt" | "rent" | "checkOutDate" | "dues" | undefined;
+    sortBy?: "room" | "status" | "name" | "createdAt" | "rent" | "joiningDate" | "moveOutDate" | "paidAmount" | "checkOutDate" | "dues" | undefined;
     sortOrder?: "asc" | "desc" | undefined;
     roomId?: string | undefined;
-    kycStatus?: "PENDING" | "ALL" | "UPLOADED" | undefined;
-    evictionStatus?: "ALL" | "ON_NOTICE" | "ACTIVE_STAY" | undefined;
-    moveInPreset?: "ALL" | "LAST_7_DAYS" | "LAST_30_DAYS" | "THIS_MONTH" | undefined;
-    createdAtPreset?: "ALL" | "LAST_7_DAYS" | "LAST_30_DAYS" | "THIS_MONTH" | undefined;
+    stayType?: string | undefined;
+    appStatus?: string | undefined;
+    kycStatus?: string | undefined;
+    tenantStatus?: string | undefined;
+    depositStatus?: string | undefined;
+    autopayStatus?: string | undefined;
+    autopayType?: string | undefined;
+    moveOutIn?: string | undefined;
+    evictionStatus?: string | undefined;
+    moveInPreset?: "ALL" | "THIS_MONTH" | "LAST_7_DAYS" | "LAST_30_DAYS" | undefined;
+    createdAtPreset?: "ALL" | "THIS_MONTH" | "LAST_7_DAYS" | "LAST_30_DAYS" | undefined;
 }>;
 export type QueryResidentsDto = z.infer<typeof queryResidentsSchema>;
 export declare const noticeSchema: z.ZodObject<{

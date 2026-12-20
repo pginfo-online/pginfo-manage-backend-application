@@ -627,7 +627,7 @@ let ListingsAccountService = class ListingsAccountService {
         return this.mongo.wrap(async () => {
             const owner = await this.resolveOwnerOrTenant(userId);
             const db = this.mongo.db();
-            const existing = await db.collection('properties').findOne({ _id: targetId, owner }, { projection: { status: 1 } });
+            const existing = await db.collection('properties').findOne({ _id: targetId, owner }, { projection: { status: 1, updatedAt: 1 } });
             if (!existing)
                 throw new NotFoundException('Listing unavailable');
             const editableStatuses = new Set([
@@ -686,7 +686,7 @@ let ListingsAccountService = class ListingsAccountService {
                     order: p['order'] ?? idx,
                 }));
             }
-            await db.collection('properties').updateOne({ _id: targetId, owner }, {
+            const result = await db.collection('properties').updateOne({ _id: targetId, owner, status: currentStatus, updatedAt: existing['updatedAt'] }, {
                 $set: updates,
                 $push: {
                     statusHistory: {
@@ -697,6 +697,8 @@ let ListingsAccountService = class ListingsAccountService {
                     },
                 },
             });
+            if (!result.matchedCount)
+                throw new ConflictException('Listing changed. Reload before editing.');
             await this.cache.delByPrefix('listings:');
             return { id: targetId.toHexString(), status: nextStatus };
         });
@@ -707,7 +709,7 @@ let ListingsAccountService = class ListingsAccountService {
             const owner = await this.resolveOwnerOrTenant(userId);
             const rows = await this.mongo
                 .collection('properties')
-                .find({ owner, ...(cursor && { _id: { $lt: cursor } }) }, {
+                .find({ owner, status: { $ne: 'deleted' }, ...(cursor && { _id: { $lt: cursor } }) }, {
                 projection: {
                     title: 1,
                     category: 1,

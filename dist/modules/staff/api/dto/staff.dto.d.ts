@@ -87,8 +87,8 @@ export declare const queryStaffSchema: z.ZodObject<{
     page: z.ZodDefault<z.ZodNumber>;
     limit: z.ZodDefault<z.ZodNumber>;
 }, "strip", z.ZodTypeAny, {
-    limit: number;
     page: number;
+    limit: number;
     search?: string | undefined;
     status?: "ACTIVE" | "INACTIVE" | "TERMINATED" | undefined;
     propertyId?: string | undefined;
@@ -96,8 +96,8 @@ export declare const queryStaffSchema: z.ZodObject<{
 }, {
     search?: string | undefined;
     status?: "ACTIVE" | "INACTIVE" | "TERMINATED" | undefined;
-    limit?: number | undefined;
     page?: number | undefined;
+    limit?: number | undefined;
     propertyId?: string | undefined;
     designationId?: string | undefined;
 }>;

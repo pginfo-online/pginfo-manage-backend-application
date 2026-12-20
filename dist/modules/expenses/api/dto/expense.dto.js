@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { calendarDateSchema } from '../../../../common/validation/date.js';
+import { datePresetValues } from '../../../../common/time/property-date.js';
 import { PaymentMode } from '@prisma/client';
 export const createExpenseSchema = z.object({
     propertyId: z.string().uuid(),
@@ -23,10 +24,25 @@ export const updateExpenseSchema = createExpenseSchema.partial();
 export const createExpenseCategorySchema = z.object({
     name: z.string().min(2, 'Category name is required').trim(),
 });
+const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const queryExpensesSchema = z.object({
     propertyId: z.string().uuid().optional(),
     categoryId: z.string().uuid().optional(),
+    categoryIds: z
+        .string()
+        .trim()
+        .max(1000)
+        .optional()
+        .refine((val) => !val ||
+        val
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+            .every((s) => uuidRegex.test(s)), 'Invalid category IDs'),
     paymentMode: z.nativeEnum(PaymentMode).optional(),
+    paidBy: z.string().trim().max(100).optional(),
+    paidTo: z.string().trim().max(100).optional(),
+    datePreset: z.enum(datePresetValues).optional(),
     search: z.string().trim().max(100).optional(),
     startDate: calendarDateSchema
         .optional()

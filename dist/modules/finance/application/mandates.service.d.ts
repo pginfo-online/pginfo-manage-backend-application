@@ -51,9 +51,9 @@ export declare class MandatesService {
         };
         landlordPayoutAccount: {
             id: string;
+            beneficiaryName: string;
             businessName: string;
             razorpayAccountId: string;
-            beneficiaryName: string;
         } | null;
         tenant: {
             id: string;
@@ -80,8 +80,8 @@ export declare class MandatesService {
             createdAt: Date;
             updatedAt: Date;
             organizationId: string;
-            metadata: import("@prisma/client/runtime/library").JsonValue | null;
             propertyId: string;
+            metadata: import("@prisma/client/runtime/library").JsonValue | null;
             amount: number;
             billingMonth: number;
             billingYear: number;
@@ -108,8 +108,8 @@ export declare class MandatesService {
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
-        metadata: import("@prisma/client/runtime/library").JsonValue | null;
         propertyId: string;
+        metadata: import("@prisma/client/runtime/library").JsonValue | null;
         rentAmount: number;
         bedId: string | null;
         collectionMode: import("@prisma/client").$Enums.MandateCollectionMode;
@@ -171,8 +171,8 @@ export declare class MandatesService {
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
-        metadata: import("@prisma/client/runtime/library").JsonValue | null;
         propertyId: string;
+        metadata: import("@prisma/client/runtime/library").JsonValue | null;
         rentAmount: number;
         bedId: string | null;
         collectionMode: import("@prisma/client").$Enums.MandateCollectionMode;
@@ -212,9 +212,9 @@ export declare class MandatesService {
         };
         landlordPayoutAccount: {
             id: string;
+            beneficiaryName: string;
             businessName: string;
             razorpayAccountId: string;
-            beneficiaryName: string;
         } | null;
         tenant: {
             id: string;
@@ -241,8 +241,8 @@ export declare class MandatesService {
             createdAt: Date;
             updatedAt: Date;
             organizationId: string;
-            metadata: import("@prisma/client/runtime/library").JsonValue | null;
             propertyId: string;
+            metadata: import("@prisma/client/runtime/library").JsonValue | null;
             amount: number;
             billingMonth: number;
             billingYear: number;
@@ -269,8 +269,8 @@ export declare class MandatesService {
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
-        metadata: import("@prisma/client/runtime/library").JsonValue | null;
         propertyId: string;
+        metadata: import("@prisma/client/runtime/library").JsonValue | null;
         rentAmount: number;
         bedId: string | null;
         collectionMode: import("@prisma/client").$Enums.MandateCollectionMode;
@@ -309,8 +309,8 @@ export declare class MandatesService {
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
-        metadata: import("@prisma/client/runtime/library").JsonValue | null;
         propertyId: string;
+        metadata: import("@prisma/client/runtime/library").JsonValue | null;
         rentAmount: number;
         bedId: string | null;
         collectionMode: import("@prisma/client").$Enums.MandateCollectionMode;

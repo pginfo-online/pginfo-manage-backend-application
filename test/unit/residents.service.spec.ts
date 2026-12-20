@@ -318,4 +318,34 @@ describe('ResidentsService', () => {
 
     expect(mockPrisma.room.update).not.toHaveBeenCalled();
   });
+
+  it('returns compact tenant summary counts including joining requests', async () => {
+    mockPrisma.$queryRaw.mockResolvedValue([
+      {
+        totalTenants: 12,
+        newTenants: 3,
+        underNotice: 2,
+        pendingMoveIn: 1,
+        qrRequests: 4,
+        contactNotAdded: 5,
+        notOnApp: 7,
+        pendingTasks: 6,
+      },
+    ]);
+
+    const result = await service.summary('org-1', 'prop-1');
+
+    expect(result).toEqual({
+      totalTenants: 12,
+      newTenants: 3,
+      underNotice: 2,
+      joiningRequests: 5,
+      pendingMoveIn: 1,
+      qrRequests: 4,
+      contactNotAdded: 5,
+      notOnApp: 7,
+      pendingTasks: 6,
+    });
+    expect(mockPrisma.$queryRaw).toHaveBeenCalledOnce();
+  });
 });
