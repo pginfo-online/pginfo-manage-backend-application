@@ -238,6 +238,11 @@ export class DashboardService {
 
   async getNotifications(orgId: string, query: NotificationsQueryDto) {
     const conditions = [Prisma.sql`audit.organization_id = ${orgId}::uuid`];
+    if (query.propertyId) {
+      conditions.push(
+        Prisma.sql`(audit.property_id = ${query.propertyId}::uuid OR (audit.entity_type = 'Property' AND audit.entity_id = ${query.propertyId}))`,
+      );
+    }
     if (query.entityType && query.entityType !== 'ALL') {
       conditions.push(Prisma.sql`audit.entity_type = ${query.entityType}`);
     }

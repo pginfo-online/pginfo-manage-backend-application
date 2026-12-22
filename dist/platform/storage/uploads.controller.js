@@ -21,6 +21,14 @@ const allowedPurposes = new Set([
     'expense-receipt',
     'complaint',
     'tenant-document',
+    'property-photo',
+    'room-photo',
+    'food-photo',
+]);
+const imageOnlyPurposes = new Set([
+    'property-photo',
+    'room-photo',
+    'food-photo',
 ]);
 const allowedMimeTypes = new Set([
     'image/jpeg',
@@ -58,6 +66,9 @@ let UploadsController = class UploadsController {
             throw new BadRequestException('A file is required');
         if (!purpose || !allowedPurposes.has(purpose)) {
             throw new BadRequestException('Invalid upload purpose');
+        }
+        if (imageOnlyPurposes.has(purpose) && file.mimetype === 'application/pdf') {
+            throw new BadRequestException('Only JPEG, PNG, and WebP images are allowed for this upload purpose');
         }
         if (!hasValidSignature(file)) {
             throw new BadRequestException('File content does not match its media type');

@@ -13,7 +13,7 @@ export const QuestionType = z.enum([
 ]);
 export const surveyQuestionSchema = z.object({
     id: z.string().optional(),
-    prompt: z.string().min(3),
+    prompt: z.string().trim().min(3).max(240),
     type: QuestionType,
     category: z
         .enum(['CLEANLINESS', 'FOOD', 'MAINTENANCE', 'STAFF', 'GENERAL'])
@@ -23,12 +23,12 @@ export const surveyQuestionSchema = z.object({
 });
 export const createSurveySchema = z.object({
     propertyId: z.string().uuid().optional(),
-    title: z.string().min(3, 'Title is required').trim(),
+    title: z.string().trim().min(3).max(120),
     description: z.string().optional(),
     triggerType: SurveyTriggerType.default('MANUAL'),
     isAutomatic: z.boolean().default(false),
     questions: z
-        .array(surveyQuestionSchema)
+        .array(surveyQuestionSchema).max(15)
         .min(1, 'At least one question is required'),
 });
 export const sendSurveySchema = z.object({
@@ -36,7 +36,7 @@ export const sendSurveySchema = z.object({
     propertyId: z.string().uuid().optional(),
     channel: z.enum(['WHATSAPP', 'SMS']).default('WHATSAPP'),
     target: z.enum(['ALL', 'NEW_MOVED_IN', 'SELECT_TENANTS']).default('ALL'),
-    tenantIds: z.array(z.string()).optional(),
+    tenantIds: z.array(z.string().uuid()).max(100).optional(),
 });
 export const submitResponseSchema = z.object({
     surveyId: z.string(),
@@ -53,7 +53,7 @@ export const submitResponseSchema = z.object({
         staff: z.number().min(1).max(5).optional(),
     })
         .optional(),
-    comments: z.string().optional(),
+    comments: z.string().trim().max(2000).optional(),
 });
 export const querySurveysSchema = z.object({
     propertyId: z.string().uuid().optional(),

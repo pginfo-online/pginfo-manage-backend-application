@@ -60,7 +60,12 @@ let PropertiesService = PropertiesService_1 = class PropertiesService {
     }
     logAudit(data) {
         if (this.prisma.auditLog?.create) {
-            void Promise.resolve(this.prisma.auditLog.create({ data })).catch((err) => this.logger.warn(`Failed to write audit log: ${err?.message ?? err}`));
+            void Promise.resolve(this.prisma.auditLog.create({
+                data: {
+                    ...data,
+                    metadata: (data.metadata ?? undefined),
+                },
+            })).catch((err) => this.logger.warn(`Failed to write audit log: ${err?.message ?? err}`));
         }
     }
     async create(dto, orgId, userId) {
@@ -79,15 +84,19 @@ let PropertiesService = PropertiesService_1 = class PropertiesService {
         const property = await this.prisma.property.create({
             data: {
                 ...dto,
+                rules: (dto.rules ?? undefined),
+                foodSettings: (dto.foodSettings ?? undefined),
                 organizationId: orgId,
             },
         });
         this.logAudit({
             organizationId: orgId,
+            propertyId: property.id,
             userId,
             action: 'property.create',
             entityType: 'Property',
             entityId: property.id,
+            metadata: { name: property.name, city: property.city, type: property.type },
         });
         await this.invalidatePropertyCache(orgId);
         this.logger.log(`Created property '${property.name}' (${property.id}) in org ${orgId}`);
@@ -334,14 +343,24 @@ let PropertiesService = PropertiesService_1 = class PropertiesService {
         }
         const updated = await this.prisma.property.update({
             where: { id },
-            data: dto,
+            data: {
+                ...dto,
+                ...(dto.rules !== undefined
+                    ? { rules: dto.rules }
+                    : {}),
+                ...(dto.foodSettings !== undefined
+                    ? { foodSettings: dto.foodSettings }
+                    : {}),
+            },
         });
         this.logAudit({
             organizationId: orgId,
+            propertyId: id,
             userId,
             action: 'property.update',
             entityType: 'Property',
             entityId: id,
+            metadata: { name: updated.name },
         });
         await this.invalidatePropertyCache(orgId);
         return updated;
@@ -368,10 +387,12 @@ let PropertiesService = PropertiesService_1 = class PropertiesService {
         });
         this.logAudit({
             organizationId: orgId,
+            propertyId: id,
             userId,
             action: 'property.archive',
             entityType: 'Property',
             entityId: id,
+            metadata: { name: property.name },
         });
         await this.invalidatePropertyCache(orgId);
         return { success: true, message: 'Property archived successfully' };

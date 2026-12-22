@@ -21,8 +21,8 @@ export declare class LeadsController {
         propertyId: string;
         source: string | null;
         notes: string | null;
-        budget: number | null;
         sharingPreference: string | null;
+        budget: number | null;
         visitScheduledAt: Date | null;
     } & {
         alternatePhone: string | null;
@@ -47,8 +47,8 @@ export declare class LeadsController {
         propertyId: string;
         source: string | null;
         notes: string | null;
-        budget: number | null;
         sharingPreference: string | null;
+        budget: number | null;
         visitScheduledAt: Date | null;
     } & {
         alternatePhone: string | null;
@@ -80,8 +80,8 @@ export declare class LeadsController {
         propertyId: string;
         source: string | null;
         notes: string | null;
-        budget: number | null;
         sharingPreference: string | null;
+        budget: number | null;
         visitScheduledAt: Date | null;
     } & {
         alternatePhone: string | null;
@@ -106,8 +106,8 @@ export declare class LeadsController {
         propertyId: string;
         source: string | null;
         notes: string | null;
-        budget: number | null;
         sharingPreference: string | null;
+        budget: number | null;
         visitScheduledAt: Date | null;
     } & {
         alternatePhone: string | null;

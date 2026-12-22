@@ -20,8 +20,8 @@ export declare class MetersController {
         readings: {
             id: string;
             createdAt: Date;
-            totalAmount: number;
             recordedBy: string | null;
+            totalAmount: number;
             reading: import("@prisma/client/runtime/library").Decimal;
             readingDate: Date;
             photoUrl: string | null;
@@ -45,8 +45,8 @@ export declare class MetersController {
         readings: {
             id: string;
             createdAt: Date;
-            totalAmount: number;
             recordedBy: string | null;
+            totalAmount: number;
             reading: import("@prisma/client/runtime/library").Decimal;
             readingDate: Date;
             photoUrl: string | null;
@@ -69,8 +69,8 @@ export declare class MetersController {
     recordReading(id: string, dto: RecordReadingDto, orgId: string, userId?: string): Promise<{
         id: string;
         createdAt: Date;
-        totalAmount: number;
         recordedBy: string | null;
+        totalAmount: number;
         reading: import("@prisma/client/runtime/library").Decimal;
         readingDate: Date;
         photoUrl: string | null;
@@ -80,8 +80,8 @@ export declare class MetersController {
     getReadings(id: string, orgId: string): Promise<{
         id: string;
         createdAt: Date;
-        totalAmount: number;
         recordedBy: string | null;
+        totalAmount: number;
         reading: import("@prisma/client/runtime/library").Decimal;
         readingDate: Date;
         photoUrl: string | null;

@@ -131,8 +131,8 @@ export declare class AdminFinanceController {
             billingMonth: number;
             billingYear: number;
             dueDate: Date;
-            failureReason: string | null;
             razorpayPaymentId: string | null;
+            failureReason: string | null;
             collectionType: import("@prisma/client").$Enums.RentCollectionType;
             invoiceNumber: string;
             platformFee: number;
@@ -203,8 +203,8 @@ export declare class AdminFinanceController {
                 canComplete: boolean;
                 createdAt: Date;
                 amount: number;
-                bankReference: string | null;
                 recordedBy: string | null;
+                bankReference: string | null;
                 paymentId: string;
                 payoutAccountId: string;
                 paidOn: Date | null;
@@ -255,8 +255,8 @@ export declare class AdminFinanceController {
             razorpayPaymentId: string | null;
             settlement: {
                 createdAt: Date;
-                bankReference: string;
                 recordedBy: string;
+                bankReference: string;
                 paymentId: string;
                 providerId: string;
                 netAmount: number;
@@ -286,8 +286,8 @@ export declare class AdminFinanceController {
         settledOn: string;
     }, actor: PlatformAdminContext, request: Request): Promise<{
         createdAt: Date;
-        bankReference: string;
         recordedBy: string;
+        bankReference: string;
         paymentId: string;
         providerId: string;
         netAmount: number;
@@ -303,8 +303,8 @@ export declare class AdminFinanceController {
     prepareManualPayout(id: string, dto: PrepareManualPayoutDto, actor: PlatformAdminContext, request: Request): Promise<{
         createdAt: Date;
         amount: number;
-        bankReference: string | null;
         recordedBy: string | null;
+        bankReference: string | null;
         paymentId: string;
         payoutAccountId: string;
         paidOn: Date | null;
@@ -319,8 +319,8 @@ export declare class AdminFinanceController {
     recordManualPayout(id: string, dto: RecordManualPayoutDto, actor: PlatformAdminContext, request: Request): Promise<{
         createdAt: Date;
         amount: number;
-        bankReference: string | null;
         recordedBy: string | null;
+        bankReference: string | null;
         paymentId: string;
         payoutAccountId: string;
         paidOn: Date | null;

@@ -24,6 +24,7 @@ export declare class AdminGovernanceController {
         userId: string | null;
         organizationId: string | null;
         action: string;
+        propertyId: string | null;
         metadata: import("@prisma/client/runtime/library").JsonValue | null;
         userAgent: string | null;
         ipAddress: string | null;

@@ -22,8 +22,8 @@ export declare class MetersService {
         readings: {
             id: string;
             createdAt: Date;
-            totalAmount: number;
             recordedBy: string | null;
+            totalAmount: number;
             reading: Prisma.Decimal;
             readingDate: Date;
             photoUrl: string | null;
@@ -47,8 +47,8 @@ export declare class MetersService {
         readings: {
             id: string;
             createdAt: Date;
-            totalAmount: number;
             recordedBy: string | null;
+            totalAmount: number;
             reading: Prisma.Decimal;
             readingDate: Date;
             photoUrl: string | null;
@@ -71,8 +71,8 @@ export declare class MetersService {
     recordReading(id: string, dto: RecordReadingDto, orgId: string, userId?: string): Promise<{
         id: string;
         createdAt: Date;
-        totalAmount: number;
         recordedBy: string | null;
+        totalAmount: number;
         reading: Prisma.Decimal;
         readingDate: Date;
         photoUrl: string | null;
@@ -82,8 +82,8 @@ export declare class MetersService {
     getReadings(id: string, orgId: string): Promise<{
         id: string;
         createdAt: Date;
-        totalAmount: number;
         recordedBy: string | null;
+        totalAmount: number;
         reading: Prisma.Decimal;
         readingDate: Date;
         photoUrl: string | null;

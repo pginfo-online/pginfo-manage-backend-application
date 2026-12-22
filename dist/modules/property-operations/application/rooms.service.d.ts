@@ -32,8 +32,8 @@ export declare class RoomsService {
         images: string[];
         isPublished: boolean;
         sharingType: import("@prisma/client").$Enums.SharingType;
-        roomNumber: string;
         floor: string;
+        roomNumber: string;
         rentAmount: number;
         availableFrom: Date | null;
         unitType: string;
@@ -72,8 +72,8 @@ export declare class RoomsService {
         images: string[];
         isPublished: boolean;
         sharingType: import("@prisma/client").$Enums.SharingType;
-        roomNumber: string;
         floor: string;
+        roomNumber: string;
         rentAmount: number;
         availableFrom: Date | null;
         unitType: string;
@@ -114,8 +114,8 @@ export declare class RoomsService {
         images: string[];
         isPublished: boolean;
         sharingType: import("@prisma/client").$Enums.SharingType;
-        roomNumber: string;
         floor: string;
+        roomNumber: string;
         rentAmount: number;
         availableFrom: Date | null;
         unitType: string;
@@ -160,10 +160,10 @@ export declare class RoomsService {
             createdAt: Date;
             updatedAt: Date;
             organizationId: string;
+            roomId: string;
             rentAmount: number | null;
             remarks: string | null;
             isDisabledForRent: boolean;
-            roomId: string;
             bedNumber: string;
         })[];
     } & {
@@ -180,8 +180,8 @@ export declare class RoomsService {
         images: string[];
         isPublished: boolean;
         sharingType: import("@prisma/client").$Enums.SharingType;
-        roomNumber: string;
         floor: string;
+        roomNumber: string;
         rentAmount: number;
         availableFrom: Date | null;
         unitType: string;
@@ -212,8 +212,8 @@ export declare class RoomsService {
         images: string[];
         isPublished: boolean;
         sharingType: import("@prisma/client").$Enums.SharingType;
-        roomNumber: string;
         floor: string;
+        roomNumber: string;
         rentAmount: number;
         availableFrom: Date | null;
         unitType: string;
@@ -234,10 +234,10 @@ export declare class RoomsService {
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
+        roomId: string;
         rentAmount: number | null;
         remarks: string | null;
         isDisabledForRent: boolean;
-        roomId: string;
         bedNumber: string;
     }>;
     updateBed(bedId: string, dto: UpdateBedDto, orgId: string, userId: string): Promise<{
@@ -246,10 +246,10 @@ export declare class RoomsService {
         createdAt: Date;
         updatedAt: Date;
         organizationId: string;
+        roomId: string;
         rentAmount: number | null;
         remarks: string | null;
         isDisabledForRent: boolean;
-        roomId: string;
         bedNumber: string;
     }>;
     archiveBed(bedId: string, orgId: string, userId: string): Promise<{
@@ -277,8 +277,8 @@ export declare class RoomsService {
         images: string[];
         isPublished: boolean;
         sharingType: import("@prisma/client").$Enums.SharingType;
-        roomNumber: string;
         floor: string;
+        roomNumber: string;
         rentAmount: number;
         availableFrom: Date | null;
         unitType: string;
@@ -310,8 +310,8 @@ export declare class RoomsService {
         images: string[];
         isPublished: boolean;
         sharingType: import("@prisma/client").$Enums.SharingType;
-        roomNumber: string;
         floor: string;
+        roomNumber: string;
         rentAmount: number;
         availableFrom: Date | null;
         unitType: string;

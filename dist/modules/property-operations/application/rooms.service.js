@@ -87,7 +87,12 @@ let RoomsService = RoomsService_1 = class RoomsService {
     }
     logAudit(data) {
         if (this.prisma.auditLog?.create) {
-            void Promise.resolve(this.prisma.auditLog.create({ data })).catch((err) => this.logger.warn(`Failed to write audit log: ${err?.message ?? err}`));
+            void Promise.resolve(this.prisma.auditLog.create({
+                data: {
+                    ...data,
+                    metadata: (data.metadata ?? undefined),
+                },
+            })).catch((err) => this.logger.warn(`Failed to write audit log: ${err?.message ?? err}`));
         }
     }
     async create(propertyId, dto, orgId, userId) {
@@ -176,10 +181,12 @@ let RoomsService = RoomsService_1 = class RoomsService {
         });
         this.logAudit({
             organizationId: orgId,
+            propertyId,
             userId,
             action: 'room.create',
             entityType: 'Room',
             entityId: room.id,
+            metadata: { roomNumber: room.roomNumber, floor: room.floor, rentAmount: room.rentAmount },
         });
         await this.invalidateRoomCache(propertyId, orgId);
         return room;
@@ -582,10 +589,12 @@ let RoomsService = RoomsService_1 = class RoomsService {
         });
         this.logAudit({
             organizationId: orgId,
+            propertyId: room.propertyId,
             userId,
             action: 'room.update',
             entityType: 'Room',
             entityId: id,
+            metadata: { roomNumber: updated.roomNumber, floor: updated.floor, rentAmount: updated.rentAmount },
         });
         await this.invalidateRoomCache(room.propertyId, orgId);
         return updated;
@@ -629,6 +638,7 @@ let RoomsService = RoomsService_1 = class RoomsService {
         });
         this.logAudit({
             organizationId: orgId,
+            propertyId: room.propertyId,
             userId,
             action: 'room.archive',
             entityType: 'Room',
@@ -669,10 +679,12 @@ let RoomsService = RoomsService_1 = class RoomsService {
         });
         this.logAudit({
             organizationId: orgId,
+            propertyId: room.propertyId,
             userId,
             action: 'bed.create',
             entityType: 'Bed',
             entityId: bed.id,
+            metadata: { bedNumber: bed.bedNumber, roomNumber: room.roomNumber },
         });
         await this.invalidateRoomCache(room.propertyId, orgId);
         return bed;
@@ -705,10 +717,12 @@ let RoomsService = RoomsService_1 = class RoomsService {
         });
         this.logAudit({
             organizationId: orgId,
+            propertyId: bed.room.propertyId,
             userId,
             action: 'bed.update',
             entityType: 'Bed',
             entityId: bedId,
+            metadata: { bedNumber: updated.bedNumber },
         });
         await this.invalidateRoomCache(bed.room.propertyId, orgId);
         return updated;
@@ -739,10 +753,12 @@ let RoomsService = RoomsService_1 = class RoomsService {
         });
         this.logAudit({
             organizationId: orgId,
+            propertyId: bed.room.propertyId,
             userId,
             action: 'bed.archive',
             entityType: 'Bed',
             entityId: bedId,
+            metadata: { bedNumber: bed.bedNumber },
         });
         await this.invalidateRoomCache(bed.room.propertyId, orgId);
         return { success: true, message: 'Bed archived successfully' };
@@ -773,12 +789,14 @@ let RoomsService = RoomsService_1 = class RoomsService {
         });
         this.logAudit({
             organizationId: orgId,
+            propertyId: room.propertyId,
             userId,
             action: updated.isDisabledForRent
                 ? 'room.disable_rent'
                 : 'room.enable_rent',
             entityType: 'Room',
             entityId: id,
+            metadata: { roomNumber: updated.roomNumber },
         });
         await this.invalidateRoomCache(room.propertyId, orgId);
         return updated;
@@ -809,10 +827,12 @@ let RoomsService = RoomsService_1 = class RoomsService {
         });
         this.logAudit({
             organizationId: orgId,
+            propertyId: room.propertyId,
             userId,
             action: updated.isPublished ? 'room.publish' : 'room.unpublish',
             entityType: 'Room',
             entityId: id,
+            metadata: { roomNumber: updated.roomNumber },
         });
         await this.invalidateRoomCache(room.propertyId, orgId);
         return updated;

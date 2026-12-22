@@ -12,7 +12,7 @@ export declare const surveyQuestionSchema: z.ZodObject<{
     required: z.ZodDefault<z.ZodBoolean>;
 }, "strip", z.ZodTypeAny, {
     type: "RATING_5" | "NPS_10" | "TEXT" | "SINGLE_CHOICE";
-    category: "STAFF" | "MAINTENANCE" | "CLEANLINESS" | "FOOD" | "GENERAL";
+    category: "STAFF" | "FOOD" | "MAINTENANCE" | "CLEANLINESS" | "GENERAL";
     prompt: string;
     required: boolean;
     id?: string | undefined;
@@ -22,7 +22,7 @@ export declare const surveyQuestionSchema: z.ZodObject<{
     prompt: string;
     id?: string | undefined;
     options?: string[] | undefined;
-    category?: "STAFF" | "MAINTENANCE" | "CLEANLINESS" | "FOOD" | "GENERAL" | undefined;
+    category?: "STAFF" | "FOOD" | "MAINTENANCE" | "CLEANLINESS" | "GENERAL" | undefined;
     required?: boolean | undefined;
 }>;
 export declare const createSurveySchema: z.ZodObject<{
@@ -40,7 +40,7 @@ export declare const createSurveySchema: z.ZodObject<{
         required: z.ZodDefault<z.ZodBoolean>;
     }, "strip", z.ZodTypeAny, {
         type: "RATING_5" | "NPS_10" | "TEXT" | "SINGLE_CHOICE";
-        category: "STAFF" | "MAINTENANCE" | "CLEANLINESS" | "FOOD" | "GENERAL";
+        category: "STAFF" | "FOOD" | "MAINTENANCE" | "CLEANLINESS" | "GENERAL";
         prompt: string;
         required: boolean;
         id?: string | undefined;
@@ -50,7 +50,7 @@ export declare const createSurveySchema: z.ZodObject<{
         prompt: string;
         id?: string | undefined;
         options?: string[] | undefined;
-        category?: "STAFF" | "MAINTENANCE" | "CLEANLINESS" | "FOOD" | "GENERAL" | undefined;
+        category?: "STAFF" | "FOOD" | "MAINTENANCE" | "CLEANLINESS" | "GENERAL" | undefined;
         required?: boolean | undefined;
     }>, "many">;
 }, "strip", z.ZodTypeAny, {
@@ -59,7 +59,7 @@ export declare const createSurveySchema: z.ZodObject<{
     isAutomatic: boolean;
     questions: {
         type: "RATING_5" | "NPS_10" | "TEXT" | "SINGLE_CHOICE";
-        category: "STAFF" | "MAINTENANCE" | "CLEANLINESS" | "FOOD" | "GENERAL";
+        category: "STAFF" | "FOOD" | "MAINTENANCE" | "CLEANLINESS" | "GENERAL";
         prompt: string;
         required: boolean;
         id?: string | undefined;
@@ -74,7 +74,7 @@ export declare const createSurveySchema: z.ZodObject<{
         prompt: string;
         id?: string | undefined;
         options?: string[] | undefined;
-        category?: "STAFF" | "MAINTENANCE" | "CLEANLINESS" | "FOOD" | "GENERAL" | undefined;
+        category?: "STAFF" | "FOOD" | "MAINTENANCE" | "CLEANLINESS" | "GENERAL" | undefined;
         required?: boolean | undefined;
     }[];
     description?: string | undefined;

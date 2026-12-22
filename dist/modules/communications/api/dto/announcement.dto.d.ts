@@ -10,8 +10,8 @@ export declare const createAnnouncementSchema: z.ZodObject<{
     scheduledAt: z.ZodEffects<z.ZodOptional<z.ZodString>, Date | undefined, string | undefined>;
 }, "strip", z.ZodTypeAny, {
     title: string;
-    body: string;
     scope: "ORGANIZATION" | "PROPERTY";
+    body: string;
     propertyId?: string | undefined;
     scheduledAt?: Date | undefined;
 }, {
@@ -29,7 +29,7 @@ export declare const sendRentReminderSchema: z.ZodObject<{
     channel: z.ZodDefault<z.ZodEnum<["WHATSAPP", "EMAIL", "BOTH"]>>;
     kind: z.ZodOptional<z.ZodEnum<["rent", "autopay"]>>;
 }, "strip", z.ZodTypeAny, {
-    channel: "WHATSAPP" | "EMAIL" | "BOTH";
+    channel: "BOTH" | "WHATSAPP" | "EMAIL";
     propertyId?: string | undefined;
     kind?: "rent" | "autopay" | undefined;
     residentId?: string | undefined;
@@ -39,7 +39,7 @@ export declare const sendRentReminderSchema: z.ZodObject<{
     kind?: "rent" | "autopay" | undefined;
     residentId?: string | undefined;
     residentIds?: string[] | undefined;
-    channel?: "WHATSAPP" | "EMAIL" | "BOTH" | undefined;
+    channel?: "BOTH" | "WHATSAPP" | "EMAIL" | undefined;
 }>;
 export type SendRentReminderDto = z.infer<typeof sendRentReminderSchema>;
 export declare const queueRentReminderSchema: z.ZodObject<Omit<{
@@ -52,7 +52,7 @@ export declare const queueRentReminderSchema: z.ZodObject<Omit<{
     requestId: z.ZodString;
 }, "strict", z.ZodTypeAny, {
     requestId: string;
-    channel: "WHATSAPP" | "EMAIL" | "BOTH";
+    channel: "BOTH" | "WHATSAPP" | "EMAIL";
     propertyId?: string | undefined;
     kind?: "rent" | "autopay" | undefined;
     residentIds?: string[] | undefined;
@@ -61,7 +61,7 @@ export declare const queueRentReminderSchema: z.ZodObject<Omit<{
     propertyId?: string | undefined;
     kind?: "rent" | "autopay" | undefined;
     residentIds?: string[] | undefined;
-    channel?: "WHATSAPP" | "EMAIL" | "BOTH" | undefined;
+    channel?: "BOTH" | "WHATSAPP" | "EMAIL" | undefined;
 }>;
 export declare const queryAnnouncementsSchema: z.ZodObject<{
     propertyId: z.ZodOptional<z.ZodString>;
@@ -77,10 +77,10 @@ export declare const queryAnnouncementsSchema: z.ZodObject<{
 }, "strip", z.ZodTypeAny, {
     page: number;
     limit: number;
-    status?: "FAILED" | "SCHEDULED" | "DRAFT" | "SENDING" | "SENT" | undefined;
+    status?: "FAILED" | "DRAFT" | "SCHEDULED" | "SENDING" | "SENT" | undefined;
     propertyId?: string | undefined;
 }, {
-    status?: "FAILED" | "SCHEDULED" | "DRAFT" | "SENDING" | "SENT" | undefined;
+    status?: "FAILED" | "DRAFT" | "SCHEDULED" | "SENDING" | "SENT" | undefined;
     page?: number | undefined;
     limit?: number | undefined;
     propertyId?: string | undefined;

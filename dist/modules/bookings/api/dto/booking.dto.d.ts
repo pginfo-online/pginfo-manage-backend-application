@@ -27,9 +27,9 @@ export declare const createBookingSchema: z.ZodObject<{
     tokenAmount: number;
     expectedMoveIn: Date;
     paymentMode: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE";
+    notes?: string | undefined;
     roomId?: string | undefined;
     bedId?: string | undefined;
-    notes?: string | undefined;
     guestEmail?: string | undefined;
     expiryDate?: Date | undefined;
     paymentRef?: string | undefined;
@@ -38,9 +38,9 @@ export declare const createBookingSchema: z.ZodObject<{
     guestName: string;
     guestMobile: string;
     expectedMoveIn: string;
+    notes?: string | undefined;
     roomId?: string | undefined;
     bedId?: string | undefined;
-    notes?: string | undefined;
     guestEmail?: string | undefined;
     tokenAmount?: number | undefined;
     expiryDate?: string | undefined;

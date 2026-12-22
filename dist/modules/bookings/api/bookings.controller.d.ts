@@ -10,9 +10,9 @@ export declare class BookingsController {
         updatedAt: Date;
         organizationId: string;
         propertyId: string;
+        notes: string | null;
         roomId: string | null;
         bedId: string | null;
-        notes: string | null;
         guestName: string;
         guestMobile: string;
         guestEmail: string | null;
@@ -40,9 +40,9 @@ export declare class BookingsController {
         updatedAt: Date;
         organizationId: string;
         propertyId: string;
+        notes: string | null;
         roomId: string | null;
         bedId: string | null;
-        notes: string | null;
         guestName: string;
         guestMobile: string;
         guestEmail: string | null;
@@ -70,9 +70,9 @@ export declare class BookingsController {
         updatedAt: Date;
         organizationId: string;
         propertyId: string;
+        notes: string | null;
         roomId: string | null;
         bedId: string | null;
-        notes: string | null;
         guestName: string;
         guestMobile: string;
         guestEmail: string | null;
@@ -89,9 +89,9 @@ export declare class BookingsController {
         updatedAt: Date;
         organizationId: string;
         propertyId: string;
+        notes: string | null;
         roomId: string | null;
         bedId: string | null;
-        notes: string | null;
         guestName: string;
         guestMobile: string;
         guestEmail: string | null;

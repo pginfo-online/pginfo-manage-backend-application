@@ -19,8 +19,8 @@ export declare class AdminCollectionsService {
                 canComplete: boolean;
                 createdAt: Date;
                 amount: number;
-                bankReference: string | null;
                 recordedBy: string | null;
+                bankReference: string | null;
                 paymentId: string;
                 payoutAccountId: string;
                 paidOn: Date | null;
@@ -71,8 +71,8 @@ export declare class AdminCollectionsService {
             razorpayPaymentId: string | null;
             settlement: {
                 createdAt: Date;
-                bankReference: string;
                 recordedBy: string;
+                bankReference: string;
                 paymentId: string;
                 providerId: string;
                 netAmount: number;
@@ -91,8 +91,8 @@ export declare class AdminCollectionsService {
     }>;
     reconcile(id: string, date: string, actor: PlatformAdminContext, request: AdminRequestMetadata): Promise<{
         createdAt: Date;
-        bankReference: string;
         recordedBy: string;
+        bankReference: string;
         paymentId: string;
         providerId: string;
         netAmount: number;
@@ -102,8 +102,8 @@ export declare class AdminCollectionsService {
     preparePayout(id: string, input: PrepareManualPayoutDto, actor: PlatformAdminContext, request: AdminRequestMetadata): Promise<{
         createdAt: Date;
         amount: number;
-        bankReference: string | null;
         recordedBy: string | null;
+        bankReference: string | null;
         paymentId: string;
         payoutAccountId: string;
         paidOn: Date | null;
@@ -115,8 +115,8 @@ export declare class AdminCollectionsService {
     recordPayout(id: string, input: RecordManualPayoutDto, actor: PlatformAdminContext, request: AdminRequestMetadata): Promise<{
         createdAt: Date;
         amount: number;
-        bankReference: string | null;
         recordedBy: string | null;
+        bankReference: string | null;
         paymentId: string;
         payoutAccountId: string;
         paidOn: Date | null;

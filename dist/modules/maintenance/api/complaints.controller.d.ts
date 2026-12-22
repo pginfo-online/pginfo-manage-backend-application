@@ -91,8 +91,8 @@ export declare class ComplaintsController {
         };
         room: {
             id: string;
-            roomNumber: string;
             floor: string;
+            roomNumber: string;
         } | null;
         category: {
             id: string;

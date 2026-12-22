@@ -16,8 +16,8 @@ export declare const createStaffSchema: z.ZodObject<{
     designationId: string;
     email?: string | undefined;
     lastName?: string | undefined;
-    joiningDate?: Date | undefined;
     notes?: string | undefined;
+    joiningDate?: Date | undefined;
     salary?: number | undefined;
 }, {
     mobile: string;
@@ -26,8 +26,8 @@ export declare const createStaffSchema: z.ZodObject<{
     designationId: string;
     email?: string | undefined;
     lastName?: string | undefined;
-    joiningDate?: string | undefined;
     notes?: string | undefined;
+    joiningDate?: string | undefined;
     salary?: number | undefined;
 }>;
 export type CreateStaffDto = z.infer<typeof createStaffSchema>;

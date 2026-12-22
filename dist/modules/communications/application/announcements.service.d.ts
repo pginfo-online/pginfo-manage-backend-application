@@ -24,8 +24,8 @@ export declare class AnnouncementsService {
         organizationId: string;
         title: string;
         propertyId: string | null;
-        body: string;
         scope: import("@prisma/client").$Enums.AnnouncementScope;
+        body: string;
         scheduledAt: Date | null;
         sentAt: Date | null;
     }>;
@@ -43,8 +43,8 @@ export declare class AnnouncementsService {
         organizationId: string;
         title: string;
         propertyId: string | null;
-        body: string;
         scope: import("@prisma/client").$Enums.AnnouncementScope;
+        body: string;
         scheduledAt: Date | null;
         sentAt: Date | null;
     }>>;
@@ -62,8 +62,8 @@ export declare class AnnouncementsService {
         organizationId: string;
         title: string;
         propertyId: string | null;
-        body: string;
         scope: import("@prisma/client").$Enums.AnnouncementScope;
+        body: string;
         scheduledAt: Date | null;
         sentAt: Date | null;
     }>;
@@ -77,8 +77,8 @@ export declare class AnnouncementsService {
             organizationId: string;
             title: string;
             propertyId: string | null;
-            body: string;
             scope: import("@prisma/client").$Enums.AnnouncementScope;
+            body: string;
             scheduledAt: Date | null;
             sentAt: Date | null;
         };

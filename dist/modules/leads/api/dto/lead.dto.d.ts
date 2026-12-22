@@ -17,10 +17,10 @@ export declare const createLeadSchema: z.ZodObject<{
     propertyId: string;
     email?: string | undefined;
     source?: string | undefined;
-    alternatePhone?: string | undefined;
     notes?: string | undefined;
-    budget?: number | undefined;
     sharingPreference?: string | undefined;
+    alternatePhone?: string | undefined;
+    budget?: number | undefined;
     visitScheduledAt?: Date | undefined;
     visitType?: string | undefined;
 }, {
@@ -29,10 +29,10 @@ export declare const createLeadSchema: z.ZodObject<{
     propertyId: string;
     email?: string | undefined;
     source?: string | undefined;
-    alternatePhone?: string | undefined;
     notes?: string | undefined;
-    budget?: number | undefined;
     sharingPreference?: string | undefined;
+    alternatePhone?: string | undefined;
+    budget?: number | undefined;
     visitScheduledAt?: string | undefined;
     visitType?: string | undefined;
 }>;
@@ -62,10 +62,10 @@ export declare const updateLeadSchema: z.ZodObject<{
     email?: string | undefined;
     mobile?: string | undefined;
     source?: string | undefined;
-    alternatePhone?: string | null | undefined;
     notes?: string | undefined;
-    budget?: number | undefined;
     sharingPreference?: string | undefined;
+    alternatePhone?: string | null | undefined;
+    budget?: number | undefined;
     visitScheduledAt?: Date | null | undefined;
     visitType?: string | null | undefined;
 }, {
@@ -74,10 +74,10 @@ export declare const updateLeadSchema: z.ZodObject<{
     email?: string | undefined;
     mobile?: string | undefined;
     source?: string | undefined;
-    alternatePhone?: string | null | undefined;
     notes?: string | undefined;
-    budget?: number | undefined;
     sharingPreference?: string | undefined;
+    alternatePhone?: string | null | undefined;
+    budget?: number | undefined;
     visitScheduledAt?: string | null | undefined;
     visitType?: string | null | undefined;
 }>;
@@ -132,20 +132,20 @@ export declare const publicJoinSchema: z.ZodObject<{
     mobile: string;
     propertyId: string;
     email?: string | undefined;
+    notes?: string | undefined;
     roomId?: string | undefined;
+    sharingPreference?: string | undefined;
     tenantType?: "STAFF" | "OTHER" | "STUDENT" | "PROFESSIONAL" | "BACHELOR" | "FAMILY" | "COUPLE" | undefined;
     moveInDate?: string | undefined;
-    notes?: string | undefined;
-    sharingPreference?: string | undefined;
 }, {
     name: string;
     mobile: string;
     propertyId: string;
     email?: string | undefined;
+    notes?: string | undefined;
     roomId?: string | undefined;
+    sharingPreference?: string | undefined;
     tenantType?: "STAFF" | "OTHER" | "STUDENT" | "PROFESSIONAL" | "BACHELOR" | "FAMILY" | "COUPLE" | undefined;
     moveInDate?: string | undefined;
-    notes?: string | undefined;
-    sharingPreference?: string | undefined;
 }>;
 export type PublicJoinDto = z.infer<typeof publicJoinSchema>;

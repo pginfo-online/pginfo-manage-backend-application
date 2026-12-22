@@ -66,19 +66,27 @@ export declare class CashfreeAutopayService {
                 updatedAt: Date;
                 organizationId: string;
                 description: string | null;
+                gender: string;
                 contactPhone: string | null;
                 contactEmail: string | null;
                 amenities: string[];
                 state: string;
                 city: string;
                 country: string;
+                images: string[];
+                coverImage: string | null;
                 pincode: string;
+                rules: import("@prisma/client/runtime/library").JsonValue | null;
                 totalFloors: number | null;
+                isListedPublicly: boolean;
+                listingSlug: string | null;
+                listingConfig: import("@prisma/client/runtime/library").JsonValue | null;
                 addressLine1: string;
                 addressLine2: string | null;
                 ownerName: string | null;
                 timezone: string;
                 rentDueDay: number;
+                foodSettings: import("@prisma/client/runtime/library").JsonValue | null;
             };
             room: {
                 id: string;
@@ -94,8 +102,8 @@ export declare class CashfreeAutopayService {
                 images: string[];
                 isPublished: boolean;
                 sharingType: import("@prisma/client").$Enums.SharingType;
-                roomNumber: string;
                 floor: string;
+                roomNumber: string;
                 rentAmount: number;
                 availableFrom: Date | null;
                 unitType: string;
@@ -120,10 +128,12 @@ export declare class CashfreeAutopayService {
             version: number;
             propertyId: string;
             monthlyRent: number;
-            rentDueDay: number | null;
-            roomId: string | null;
-            bedId: string | null;
+            noticePeriodDays: number | null;
+            notes: string | null;
             whatsappNumber: string | null;
+            roomId: string | null;
+            rentDueDay: number | null;
+            bedId: string | null;
             alternatePhone: string | null;
             sendWhatsappReminder: boolean;
             emergencyContact: string | null;
@@ -135,7 +145,6 @@ export declare class CashfreeAutopayService {
             profession: import("@prisma/client").$Enums.Profession;
             stayType: string;
             tenantType: string;
-            noticePeriodDays: number | null;
             agreementPeriodMonths: number | null;
             rentalFrequencyMonths: number;
             skipFirstRent: boolean;
@@ -144,7 +153,6 @@ export declare class CashfreeAutopayService {
             moveOutDate: Date | null;
             expectedVacatingDate: Date | null;
             lockInEndDate: Date | null;
-            notes: string | null;
         };
     }>;
     checkout(token: string): Promise<{

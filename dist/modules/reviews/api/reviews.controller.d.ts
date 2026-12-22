@@ -4,18 +4,86 @@ export declare class ReviewsController {
     private readonly reviewsService;
     constructor(reviewsService: ReviewsService);
     listSurveys(query: QuerySurveysDto, orgId: string): Promise<{
-        surveys: import("../application/reviews.service.js").SurveyItem[];
+        surveys: ({
+            sentCount: number;
+            responseCount: number;
+            averageScore: number;
+            id: string;
+            organizationId: string;
+            propertyId?: string;
+            title: string;
+            description: string;
+            triggerType: "MANUAL" | "MOVE_IN" | "MONTHLY" | "MOVE_OUT";
+            isAutomatic: boolean;
+            status: "ACTIVE" | "PAUSED";
+            isReadyMade: boolean;
+            questions: Array<{
+                id: string;
+                prompt: string;
+                type: string;
+                category: string;
+                options?: string[];
+            }>;
+            createdAt: string;
+        } | {
+            sentCount: number;
+            responseCount: number;
+            averageScore: number;
+            status: string;
+            isReadyMade: boolean;
+            id: string;
+            createdAt: Date;
+            organizationId: string;
+            description: string;
+            title: string;
+            propertyId: string | null;
+            triggerType: string;
+            isAutomatic: boolean;
+            questions: import("@prisma/client/runtime/library").JsonValue;
+        })[];
         total: number;
     }>;
-    createSurvey(dto: CreateSurveyDto, orgId: string): Promise<import("../application/reviews.service.js").SurveyItem>;
+    createSurvey(dto: CreateSurveyDto, orgId: string): Promise<{
+        status: string;
+        isReadyMade: boolean;
+        sentCount: number;
+        responseCount: number;
+        averageScore: number;
+        id: string;
+        createdAt: Date;
+        organizationId: string;
+        description: string;
+        title: string;
+        propertyId: string | null;
+        triggerType: string;
+        isAutomatic: boolean;
+        questions: import("@prisma/client/runtime/library").JsonValue;
+    }>;
     sendSurvey(surveyId: string, body: Omit<SendSurveyDto, 'surveyId'>, orgId: string): Promise<{
         success: boolean;
-        message: string;
+        channel: "WHATSAPP";
         dispatchedCount: number;
-        channel: "WHATSAPP" | "SMS";
+        failedCount: number;
+        skippedCount: number;
+        message: string;
     }>;
     listResponses(query: QueryResponsesDto, orgId: string): Promise<{
-        data: import("../application/reviews.service.js").SurveyResponseItem[];
+        data: {
+            id: string;
+            organizationId: string;
+            propertyId: string | null;
+            score: number;
+            roomNumber: string | null;
+            residentId: string | null;
+            comments: string | null;
+            surveyId: string;
+            residentName: string;
+            categoryScores: import("@prisma/client/runtime/library").JsonValue | null;
+            surveyTitle: string;
+            scale: number;
+            sentiment: string;
+            submittedAt: Date;
+        }[];
         meta: {
             total: number;
             page: number;
@@ -23,13 +91,30 @@ export declare class ReviewsController {
             totalPages: number;
         };
     }>;
-    submitResponse(dto: SubmitResponseDto, orgId: string): Promise<import("../application/reviews.service.js").SurveyResponseItem>;
+    submitResponse(dto: SubmitResponseDto, orgId: string): Promise<{
+        id: string;
+        organizationId: string;
+        propertyId: string | null;
+        score: number;
+        roomNumber: string | null;
+        residentId: string | null;
+        comments: string | null;
+        surveyId: string;
+        residentName: string;
+        categoryScores: import("@prisma/client/runtime/library").JsonValue | null;
+        surveyTitle: string;
+        scale: number;
+        sentiment: string;
+        submittedAt: Date;
+    }>;
     getInsights(propertyId: string | undefined, orgId: string): Promise<{
         overview: {
             csatScore: number;
             npsScore: number;
             totalSent: number;
             totalResponses: number;
+            ratingCount: number;
+            npsCount: number;
             responseRate: number;
         };
         npsBreakdown: {
@@ -38,29 +123,11 @@ export declare class ReviewsController {
             detractorsPercentage: number;
         };
         categories: {
-            cleanliness: {
-                score: number;
-                outOf: number;
-                responses: number;
+            [k: string]: {
                 label: string;
-            };
-            food: {
-                score: number;
                 outOf: number;
-                responses: number;
-                label: string;
-            };
-            maintenance: {
                 score: number;
-                outOf: number;
                 responses: number;
-                label: string;
-            };
-            staff: {
-                score: number;
-                outOf: number;
-                responses: number;
-                label: string;
             };
         };
     }>;

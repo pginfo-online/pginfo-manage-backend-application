@@ -152,8 +152,8 @@ export declare class MoneyService {
             residentId: string;
             amount: number;
             idempotencyKey: string | null;
-            collectionDate: Date;
             billingRecordId: string | null;
+            collectionDate: Date;
             reference: string | null;
             proofUrl: string | null;
             paymentLinkId: string | null;
@@ -190,8 +190,8 @@ export declare class MoneyService {
             residentId: string;
             amount: number;
             idempotencyKey: string | null;
-            collectionDate: Date;
             billingRecordId: string | null;
+            collectionDate: Date;
             reference: string | null;
             proofUrl: string | null;
             paymentLinkId: string | null;
@@ -222,6 +222,7 @@ export declare class MoneyService {
         userId: string | null;
         organizationId: string | null;
         action: string;
+        propertyId: string | null;
         metadata: Prisma.JsonValue | null;
         userAgent: string | null;
         ipAddress: string | null;

@@ -66,10 +66,12 @@ export class PropertyMealsService {
         await tx.auditLog.create({
           data: {
             organizationId: orgId,
+            propertyId,
             userId,
             entityType: 'Property',
             entityId: propertyId,
             action: 'property.meal_schedule.updated',
+            metadata: { version: version + 1 },
           },
         });
         return { days, version: version + 1 };

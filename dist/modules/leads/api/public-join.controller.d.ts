@@ -13,15 +13,15 @@ export declare class PublicJoinController {
         selectedRoom: {
             id: string;
             sharingType: import("@prisma/client").$Enums.SharingType;
-            roomNumber: string;
             floor: string;
+            roomNumber: string;
             rentAmount: number;
         } | null;
         availableRooms: {
             id: string;
             sharingType: import("@prisma/client").$Enums.SharingType;
-            roomNumber: string;
             floor: string;
+            roomNumber: string;
             rentAmount: number;
         }[];
     }>;

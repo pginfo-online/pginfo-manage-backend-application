@@ -10,6 +10,7 @@ export const activityQuerySchema = z.object({
 export type ActivityQueryDto = z.infer<typeof activityQuerySchema>;
 
 export const notificationsQuerySchema = z.object({
+  propertyId: z.string().uuid().optional(),
   entityType: z
     .enum(['ALL', 'Resident', 'Room', 'Property', 'Payment', 'Expense', 'Booking', 'Lead'])
     .default('ALL'),

@@ -91,9 +91,9 @@ export declare const moneyQuerySchema: z.ZodEffects<z.ZodObject<{
     type?: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "WATER" | "MAINTENANCE" | "LATE_FEE" | "ELECTRICITY_METER" | "JOINING_FEE" | "POLICE_VERIFICATION" | "MESS" | "WIFI" | undefined;
     mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
     propertyId?: string | undefined;
-    tenantType?: "ACTIVE" | "ALL" | "BOOKING" | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
+    tenantType?: "ACTIVE" | "ALL" | "BOOKING" | undefined;
     types?: string | undefined;
     addedBy?: string | undefined;
 }, {
@@ -106,9 +106,9 @@ export declare const moneyQuerySchema: z.ZodEffects<z.ZodObject<{
     page?: number | undefined;
     limit?: number | undefined;
     propertyId?: string | undefined;
-    tenantType?: "ACTIVE" | "ALL" | "BOOKING" | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
+    tenantType?: "ACTIVE" | "ALL" | "BOOKING" | undefined;
     types?: string | undefined;
     defaulter?: "ALL" | "OTHER" | "RENT" | undefined;
     addedBy?: string | undefined;
@@ -123,9 +123,9 @@ export declare const moneyQuerySchema: z.ZodEffects<z.ZodObject<{
     type?: "OTHER" | "RENT" | "SECURITY_DEPOSIT" | "ELECTRICITY" | "WATER" | "MAINTENANCE" | "LATE_FEE" | "ELECTRICITY_METER" | "JOINING_FEE" | "POLICE_VERIFICATION" | "MESS" | "WIFI" | undefined;
     mode?: "OTHER" | "CASH" | "UPI" | "BANK_TRANSFER" | "CHEQUE" | "RAZORPAY" | "CASHFREE" | undefined;
     propertyId?: string | undefined;
-    tenantType?: "ACTIVE" | "ALL" | "BOOKING" | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
+    tenantType?: "ACTIVE" | "ALL" | "BOOKING" | undefined;
     types?: string | undefined;
     addedBy?: string | undefined;
 }, {
@@ -138,9 +138,9 @@ export declare const moneyQuerySchema: z.ZodEffects<z.ZodObject<{
     page?: number | undefined;
     limit?: number | undefined;
     propertyId?: string | undefined;
-    tenantType?: "ACTIVE" | "ALL" | "BOOKING" | undefined;
     startDate?: string | undefined;
     endDate?: string | undefined;
+    tenantType?: "ACTIVE" | "ALL" | "BOOKING" | undefined;
     types?: string | undefined;
     defaulter?: "ALL" | "OTHER" | "RENT" | undefined;
     addedBy?: string | undefined;

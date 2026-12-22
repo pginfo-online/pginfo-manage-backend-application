@@ -25,8 +25,8 @@ export declare class LeadsService {
         propertyId: string;
         source: string | null;
         notes: string | null;
-        budget: number | null;
         sharingPreference: string | null;
+        budget: number | null;
         visitScheduledAt: Date | null;
     } & {
         alternatePhone: string | null;
@@ -51,8 +51,8 @@ export declare class LeadsService {
         propertyId: string;
         source: string | null;
         notes: string | null;
-        budget: number | null;
         sharingPreference: string | null;
+        budget: number | null;
         visitScheduledAt: Date | null;
     } & {
         alternatePhone: string | null;
@@ -77,8 +77,8 @@ export declare class LeadsService {
         propertyId: string;
         source: string | null;
         notes: string | null;
-        budget: number | null;
         sharingPreference: string | null;
+        budget: number | null;
         visitScheduledAt: Date | null;
     } & {
         alternatePhone: string | null;
@@ -110,8 +110,8 @@ export declare class LeadsService {
         propertyId: string;
         source: string | null;
         notes: string | null;
-        budget: number | null;
         sharingPreference: string | null;
+        budget: number | null;
         visitScheduledAt: Date | null;
     } & {
         alternatePhone: string | null;
@@ -132,15 +132,15 @@ export declare class LeadsService {
         selectedRoom: {
             id: string;
             sharingType: import("@prisma/client").$Enums.SharingType;
-            roomNumber: string;
             floor: string;
+            roomNumber: string;
             rentAmount: number;
         } | null;
         availableRooms: {
             id: string;
             sharingType: import("@prisma/client").$Enums.SharingType;
-            roomNumber: string;
             floor: string;
+            roomNumber: string;
             rentAmount: number;
         }[];
     }>;

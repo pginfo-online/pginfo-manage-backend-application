@@ -1,4 +1,6 @@
 import { PrismaService } from '../../../platform/database/index.js';
+import { type WhatsAppAdapter } from '../../communications/domain/notification.interfaces.js';
+import { Prisma } from '@prisma/client';
 import type { CreateSurveyDto, SendSurveyDto, SubmitResponseDto, QuerySurveysDto, QueryResponsesDto } from '../api/dto/review.dto.js';
 export interface SurveyItem {
     id: string;
@@ -22,44 +24,94 @@ export interface SurveyItem {
     }>;
     createdAt: string;
 }
-export interface SurveyResponseItem {
-    id: string;
-    organizationId: string;
-    surveyId: string;
-    surveyTitle: string;
-    residentId?: string;
-    residentName: string;
-    roomNumber?: string;
-    score: number;
-    sentiment: 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE';
-    categoryScores?: {
-        cleanliness?: number;
-        food?: number;
-        maintenance?: number;
-        staff?: number;
-    };
-    comments?: string;
-    submittedAt: string;
-}
 export declare class ReviewsService {
     private readonly prisma;
-    private readonly logger;
-    private surveys;
-    private responses;
-    constructor(prisma: PrismaService);
+    private readonly whatsapp;
+    constructor(prisma: PrismaService, whatsapp: WhatsAppAdapter);
+    private readonly templates;
+    private property;
+    private survey;
     listSurveys(orgId: string, query: QuerySurveysDto): Promise<{
-        surveys: SurveyItem[];
+        surveys: ({
+            sentCount: number;
+            responseCount: number;
+            averageScore: number;
+            id: string;
+            organizationId: string;
+            propertyId?: string;
+            title: string;
+            description: string;
+            triggerType: "MANUAL" | "MOVE_IN" | "MONTHLY" | "MOVE_OUT";
+            isAutomatic: boolean;
+            status: "ACTIVE" | "PAUSED";
+            isReadyMade: boolean;
+            questions: Array<{
+                id: string;
+                prompt: string;
+                type: string;
+                category: string;
+                options?: string[];
+            }>;
+            createdAt: string;
+        } | {
+            sentCount: number;
+            responseCount: number;
+            averageScore: number;
+            status: string;
+            isReadyMade: boolean;
+            id: string;
+            createdAt: Date;
+            organizationId: string;
+            description: string;
+            title: string;
+            propertyId: string | null;
+            triggerType: string;
+            isAutomatic: boolean;
+            questions: Prisma.JsonValue;
+        })[];
         total: number;
     }>;
-    createSurvey(dto: CreateSurveyDto, orgId: string): Promise<SurveyItem>;
+    createSurvey(dto: CreateSurveyDto, orgId: string): Promise<{
+        status: string;
+        isReadyMade: boolean;
+        sentCount: number;
+        responseCount: number;
+        averageScore: number;
+        id: string;
+        createdAt: Date;
+        organizationId: string;
+        description: string;
+        title: string;
+        propertyId: string | null;
+        triggerType: string;
+        isAutomatic: boolean;
+        questions: Prisma.JsonValue;
+    }>;
     sendSurvey(dto: SendSurveyDto, orgId: string): Promise<{
         success: boolean;
-        message: string;
+        channel: "WHATSAPP";
         dispatchedCount: number;
-        channel: "WHATSAPP" | "SMS";
+        failedCount: number;
+        skippedCount: number;
+        message: string;
     }>;
     listResponses(orgId: string, query: QueryResponsesDto): Promise<{
-        data: SurveyResponseItem[];
+        data: {
+            id: string;
+            organizationId: string;
+            propertyId: string | null;
+            score: number;
+            roomNumber: string | null;
+            residentId: string | null;
+            comments: string | null;
+            surveyId: string;
+            residentName: string;
+            categoryScores: Prisma.JsonValue | null;
+            surveyTitle: string;
+            scale: number;
+            sentiment: string;
+            submittedAt: Date;
+        }[];
         meta: {
             total: number;
             page: number;
@@ -67,13 +119,30 @@ export declare class ReviewsService {
             totalPages: number;
         };
     }>;
-    submitResponse(dto: SubmitResponseDto, orgId: string): Promise<SurveyResponseItem>;
+    submitResponse(dto: SubmitResponseDto, orgId: string): Promise<{
+        id: string;
+        organizationId: string;
+        propertyId: string | null;
+        score: number;
+        roomNumber: string | null;
+        residentId: string | null;
+        comments: string | null;
+        surveyId: string;
+        residentName: string;
+        categoryScores: Prisma.JsonValue | null;
+        surveyTitle: string;
+        scale: number;
+        sentiment: string;
+        submittedAt: Date;
+    }>;
     getInsights(orgId: string, propertyId?: string): Promise<{
         overview: {
             csatScore: number;
             npsScore: number;
             totalSent: number;
             totalResponses: number;
+            ratingCount: number;
+            npsCount: number;
             responseRate: number;
         };
         npsBreakdown: {
@@ -82,29 +151,11 @@ export declare class ReviewsService {
             detractorsPercentage: number;
         };
         categories: {
-            cleanliness: {
-                score: number;
-                outOf: number;
-                responses: number;
+            [k: string]: {
                 label: string;
-            };
-            food: {
-                score: number;
                 outOf: number;
-                responses: number;
-                label: string;
-            };
-            maintenance: {
                 score: number;
-                outOf: number;
                 responses: number;
-                label: string;
-            };
-            staff: {
-                score: number;
-                outOf: number;
-                responses: number;
-                label: string;
             };
         };
     }>;

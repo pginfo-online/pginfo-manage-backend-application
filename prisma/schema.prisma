@@ -331,9 +331,17 @@ model Property {
   rentDueDay Int    @default(1) @map("rent_due_day") // Day of month rent is due (1-28)
 
   // Metadata
-  description String?
-  amenities   String[] @default([])
-  totalFloors Int?     @map("total_floors")
+  description      String?
+  amenities        String[] @default([])
+  totalFloors      Int?     @map("total_floors")
+  images           String[] @default([])
+  coverImage       String?  @map("cover_image")
+  gender           String   @default("CO_ED")
+  rules            Json?
+  foodSettings     Json?    @map("food_settings")
+  listingConfig    Json?    @map("listing_config")
+  listingSlug      String?  @unique @map("listing_slug")
+  isListedPublicly Boolean  @default(false) @map("is_listed_publicly")
 
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
@@ -353,12 +361,41 @@ model Property {
   payoutAccounts     LandlordPayoutAccount[]
   mandates           TenantMandate[]
   rentInvoices       RentInvoice[]
+  cleaningLogs       RoomCleaningLog[]
 
   mealSchedule       PropertyMealSchedule?
 
   @@unique([organizationId, name]) // Property names unique within org
   @@index([organizationId])
+  @@index([isListedPublicly])
   @@map("properties")
+}
+
+enum RoomCleaningStatus {
+  CLEAN
+  NEEDS_CLEANING
+  IN_PROGRESS
+
+  @@map("room_cleaning_status")
+}
+
+model RoomCleaningLog {
+  id             String             @id @default(uuid()) @db.Uuid
+  organizationId String             @map("organization_id") @db.Uuid
+  propertyId     String             @map("property_id") @db.Uuid
+  roomId         String             @unique @map("room_id") @db.Uuid
+  status         RoomCleaningStatus @default(NEEDS_CLEANING)
+  cleanedBy      String?            @map("cleaned_by")
+  notes          String?
+  tasks          Json?
+  lastCleanedAt  DateTime?          @map("last_cleaned_at") @db.Timestamptz
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  room     Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, propertyId, status])
+  @@map("room_cleaning_logs")
 }
 
 model PropertyMealSchedule {
@@ -433,6 +470,7 @@ model Room {
   complaints   Complaint[]
   mandates     TenantMandate[]
   rentInvoices RentInvoice[]
+  cleaningLog  RoomCleaningLog?
 
   @@unique([propertyId, roomNumber]) // Room numbers unique within property
   @@index([organizationId])
@@ -1096,6 +1134,7 @@ model Announcement {
 model AuditLog {
   id             String   @id @default(uuid()) @db.Uuid
   organizationId String?  @map("organization_id") @db.Uuid
+  propertyId     String?  @map("property_id") @db.Uuid
   userId         String?  @map("user_id") @db.Uuid
   action         String // e.g. "user.login", "resident.create", "payment.record"
   entityType     String?  @map("entity_type")
@@ -1110,6 +1149,7 @@ model AuditLog {
   user         User?         @relation(fields: [userId], references: [id])
 
   @@index([organizationId])
+  @@index([organizationId, propertyId, createdAt], map: "audit_logs_org_property_created_idx")
   @@index([userId])
   @@index([action])
   @@index([entityType, entityId])
@@ -1792,4 +1832,53 @@ model SupportNotification {
   @@index([ticketId])
   @@index([demoId])
   @@map("support_notifications")
+}
+
+model FeedbackSurvey {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  propertyId     String?  @db.Uuid
+  title          String
+  description    String
+  triggerType    String
+  isAutomatic    Boolean
+  questions      Json
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, propertyId, createdAt])
+  @@map("feedback_surveys")
+}
+
+model FeedbackResponse {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  propertyId     String?  @db.Uuid
+  surveyId       String
+  surveyTitle    String
+  residentId     String?
+  residentName   String
+  roomNumber     String?
+  score          Float
+  scale          Int
+  sentiment      String
+  categoryScores Json?
+  comments       String?
+  submittedAt    DateTime @default(now())
+
+  @@index([organizationId, propertyId, submittedAt])
+  @@index([organizationId, surveyId])
+  @@map("feedback_responses")
+}
+
+model FeedbackDispatch {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  propertyId     String   @db.Uuid
+  surveyId       String
+  residentId     String   @db.Uuid
+  day            DateTime @db.Date
+  accepted       Boolean  @default(false)
+
+  @@unique([organizationId, propertyId, surveyId, residentId, day])
+  @@map("feedback_dispatches")
 }

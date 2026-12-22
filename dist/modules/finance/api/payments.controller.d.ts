@@ -91,8 +91,8 @@ export declare class PaymentsController {
         notes: string | null;
         residentId: string;
         amount: number;
-        collectionDate: Date;
         billingRecordId: string | null;
+        collectionDate: Date;
         reference: string | null;
         proofUrl: string | null;
         paymentLinkId: string | null;
@@ -125,8 +125,8 @@ export declare class PaymentsController {
         residentId: string;
         amount: number;
         idempotencyKey: string | null;
-        collectionDate: Date;
         billingRecordId: string | null;
+        collectionDate: Date;
         reference: string | null;
         proofUrl: string | null;
         paymentLinkId: string | null;
@@ -160,8 +160,8 @@ export declare class PaymentsController {
         residentId: string;
         amount: number;
         idempotencyKey: string | null;
-        collectionDate: Date;
         billingRecordId: string | null;
+        collectionDate: Date;
         reference: string | null;
         proofUrl: string | null;
         paymentLinkId: string | null;

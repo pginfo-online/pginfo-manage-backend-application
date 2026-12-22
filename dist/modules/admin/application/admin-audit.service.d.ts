@@ -18,6 +18,7 @@ export declare class AdminAuditService {
         userId: string | null;
         organizationId: string | null;
         action: string;
+        propertyId: string | null;
         metadata: Prisma.JsonValue | null;
         userAgent: string | null;
         ipAddress: string | null;

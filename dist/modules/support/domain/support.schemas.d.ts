@@ -33,13 +33,13 @@ export declare const ticketQuerySchema: z.ZodObject<{
     page: number;
     limit: number;
     search?: string | undefined;
-    status?: "RESOLVED" | "OPEN" | "IN_PROGRESS" | "WAITING_FOR_CUSTOMER" | "CLOSED" | undefined;
+    status?: "IN_PROGRESS" | "RESOLVED" | "OPEN" | "WAITING_FOR_CUSTOMER" | "CLOSED" | undefined;
     priority?: "LOW" | "HIGH" | "NORMAL" | "URGENT" | undefined;
     group?: "ACTIVE" | "RESOLVED" | undefined;
     assigneeId?: string | undefined;
 }, {
     search?: string | undefined;
-    status?: "RESOLVED" | "OPEN" | "IN_PROGRESS" | "WAITING_FOR_CUSTOMER" | "CLOSED" | undefined;
+    status?: "IN_PROGRESS" | "RESOLVED" | "OPEN" | "WAITING_FOR_CUSTOMER" | "CLOSED" | undefined;
     page?: number | undefined;
     limit?: number | undefined;
     priority?: "LOW" | "HIGH" | "NORMAL" | "URGENT" | undefined;
@@ -122,14 +122,14 @@ export declare const updateTicketSchema: z.ZodObject<{
 }, "strict", z.ZodTypeAny, {
     version: number;
     message?: string | undefined;
-    status?: "RESOLVED" | "OPEN" | "IN_PROGRESS" | "WAITING_FOR_CUSTOMER" | "CLOSED" | undefined;
+    status?: "IN_PROGRESS" | "RESOLVED" | "OPEN" | "WAITING_FOR_CUSTOMER" | "CLOSED" | undefined;
     resolution?: string | null | undefined;
     priority?: "LOW" | "HIGH" | "NORMAL" | "URGENT" | undefined;
     assigneeId?: string | null | undefined;
 }, {
     version: number;
     message?: string | undefined;
-    status?: "RESOLVED" | "OPEN" | "IN_PROGRESS" | "WAITING_FOR_CUSTOMER" | "CLOSED" | undefined;
+    status?: "IN_PROGRESS" | "RESOLVED" | "OPEN" | "WAITING_FOR_CUSTOMER" | "CLOSED" | undefined;
     resolution?: string | null | undefined;
     priority?: "LOW" | "HIGH" | "NORMAL" | "URGENT" | undefined;
     assigneeId?: string | null | undefined;
@@ -192,8 +192,8 @@ export declare const createResourceSchema: z.ZodObject<{
     title: string;
     kind: "FAQ" | "TUTORIAL";
     sortOrder?: number | undefined;
-    published?: boolean | "true" | "false" | undefined;
     body?: string | undefined;
+    published?: boolean | "true" | "false" | undefined;
     videoUrl?: string | undefined;
 }>;
 export declare const updateResourceSchema: z.ZodObject<{
@@ -214,8 +214,8 @@ export declare const updateResourceSchema: z.ZodObject<{
     title: string;
     version: number;
     sortOrder?: number | undefined;
-    published?: boolean | "true" | "false" | undefined;
     body?: string | undefined;
+    published?: boolean | "true" | "false" | undefined;
     videoUrl?: string | undefined;
 }>;
 export type Pagination = z.infer<typeof paginationSchema>;

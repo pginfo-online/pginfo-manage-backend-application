@@ -59,15 +59,25 @@ export class PropertiesService {
 
   private logAudit(data: {
     organizationId: string;
+    propertyId?: string;
     userId: string;
     action: string;
     entityType: string;
     entityId: string;
+    metadata?: Record<string, unknown>;
   }) {
     if (this.prisma.auditLog?.create) {
-      void Promise.resolve(this.prisma.auditLog.create({ data })).catch(
-        (err: any) =>
-          this.logger.warn(`Failed to write audit log: ${err?.message ?? err}`),
+      void Promise.resolve(
+        this.prisma.auditLog.create({
+          data: {
+            ...data,
+            metadata: (data.metadata ?? undefined) as
+              | Prisma.InputJsonValue
+              | undefined,
+          },
+        }),
+      ).catch((err: any) =>
+        this.logger.warn(`Failed to write audit log: ${err?.message ?? err}`),
       );
     }
   }
@@ -95,16 +105,22 @@ export class PropertiesService {
     const property = await this.prisma.property.create({
       data: {
         ...dto,
+        rules: (dto.rules ?? undefined) as Prisma.InputJsonValue | undefined,
+        foodSettings: (dto.foodSettings ?? undefined) as
+          | Prisma.InputJsonValue
+          | undefined,
         organizationId: orgId,
       },
     });
 
     this.logAudit({
       organizationId: orgId,
+      propertyId: property.id,
       userId,
       action: 'property.create',
       entityType: 'Property',
       entityId: property.id,
+      metadata: { name: property.name, city: property.city, type: property.type },
     });
 
     await this.invalidatePropertyCache(orgId);
@@ -420,15 +436,25 @@ export class PropertiesService {
 
     const updated = await this.prisma.property.update({
       where: { id },
-      data: dto,
+      data: {
+        ...dto,
+        ...(dto.rules !== undefined
+          ? { rules: dto.rules as Prisma.InputJsonValue }
+          : {}),
+        ...(dto.foodSettings !== undefined
+          ? { foodSettings: dto.foodSettings as Prisma.InputJsonValue }
+          : {}),
+      },
     });
 
     this.logAudit({
       organizationId: orgId,
+      propertyId: id,
       userId,
       action: 'property.update',
       entityType: 'Property',
       entityId: id,
+      metadata: { name: updated.name },
     });
 
     await this.invalidatePropertyCache(orgId);
@@ -469,10 +495,12 @@ export class PropertiesService {
 
     this.logAudit({
       organizationId: orgId,
+      propertyId: id,
       userId,
       action: 'property.archive',
       entityType: 'Property',
       entityId: id,
+      metadata: { name: property.name },
     });
 
     await this.invalidatePropertyCache(orgId);

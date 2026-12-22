@@ -17,10 +17,12 @@ export declare class ResidentsController {
         version: number;
         propertyId: string;
         monthlyRent: number;
-        rentDueDay: number | null;
-        roomId: string | null;
-        bedId: string | null;
+        noticePeriodDays: number | null;
+        notes: string | null;
         whatsappNumber: string | null;
+        roomId: string | null;
+        rentDueDay: number | null;
+        bedId: string | null;
         alternatePhone: string | null;
         sendWhatsappReminder: boolean;
         emergencyContact: string | null;
@@ -32,7 +34,6 @@ export declare class ResidentsController {
         profession: import("@prisma/client").$Enums.Profession;
         stayType: string;
         tenantType: string;
-        noticePeriodDays: number | null;
         agreementPeriodMonths: number | null;
         rentalFrequencyMonths: number;
         skipFirstRent: boolean;
@@ -41,7 +42,6 @@ export declare class ResidentsController {
         moveOutDate: Date | null;
         expectedVacatingDate: Date | null;
         lockInEndDate: Date | null;
-        notes: string | null;
     }>;
     findAll(query: QueryResidentsDto, orgId: string): Promise<import("../../../common/pagination/index.js").PaginatedResponse<string | number | boolean | import("@prisma/client/runtime/library").JsonObject | import("@prisma/client/runtime/library").JsonArray | null>>;
     summary(query: ResidentSummaryQueryDto, orgId: string): Promise<{
@@ -71,8 +71,8 @@ export declare class ResidentsController {
         room: {
             id: string;
             sharingType: import("@prisma/client").$Enums.SharingType;
-            roomNumber: string;
             floor: string;
+            roomNumber: string;
         } | null;
         bed: {
             id: string;
@@ -86,10 +86,10 @@ export declare class ResidentsController {
             propertyId: string;
             monthlyRent: number;
             roomId: string;
-            bedId: string | null;
-            residentId: string;
             startDate: Date;
             endDate: Date | null;
+            bedId: string | null;
+            residentId: string;
         }[];
         id: string;
         status: import("@prisma/client").$Enums.ResidentStatus;
@@ -104,10 +104,12 @@ export declare class ResidentsController {
         version: number;
         propertyId: string;
         monthlyRent: number;
-        rentDueDay: number | null;
-        roomId: string | null;
-        bedId: string | null;
+        noticePeriodDays: number | null;
+        notes: string | null;
         whatsappNumber: string | null;
+        roomId: string | null;
+        rentDueDay: number | null;
+        bedId: string | null;
         alternatePhone: string | null;
         sendWhatsappReminder: boolean;
         emergencyContact: string | null;
@@ -119,7 +121,6 @@ export declare class ResidentsController {
         profession: import("@prisma/client").$Enums.Profession;
         stayType: string;
         tenantType: string;
-        noticePeriodDays: number | null;
         agreementPeriodMonths: number | null;
         rentalFrequencyMonths: number;
         skipFirstRent: boolean;
@@ -128,7 +129,6 @@ export declare class ResidentsController {
         moveOutDate: Date | null;
         expectedVacatingDate: Date | null;
         lockInEndDate: Date | null;
-        notes: string | null;
     }>;
     update(id: string, dto: UpdateResidentDto, orgId: string, userId: string): Promise<{
         id: string;
@@ -144,10 +144,12 @@ export declare class ResidentsController {
         version: number;
         propertyId: string;
         monthlyRent: number;
-        rentDueDay: number | null;
-        roomId: string | null;
-        bedId: string | null;
+        noticePeriodDays: number | null;
+        notes: string | null;
         whatsappNumber: string | null;
+        roomId: string | null;
+        rentDueDay: number | null;
+        bedId: string | null;
         alternatePhone: string | null;
         sendWhatsappReminder: boolean;
         emergencyContact: string | null;
@@ -159,7 +161,6 @@ export declare class ResidentsController {
         profession: import("@prisma/client").$Enums.Profession;
         stayType: string;
         tenantType: string;
-        noticePeriodDays: number | null;
         agreementPeriodMonths: number | null;
         rentalFrequencyMonths: number;
         skipFirstRent: boolean;
@@ -168,7 +169,6 @@ export declare class ResidentsController {
         moveOutDate: Date | null;
         expectedVacatingDate: Date | null;
         lockInEndDate: Date | null;
-        notes: string | null;
     }>;
     reallocate(id: string, dto: ReallocateResidentDto, orgId: string, userId: string): Promise<{
         id: string;
@@ -184,10 +184,12 @@ export declare class ResidentsController {
         version: number;
         propertyId: string;
         monthlyRent: number;
-        rentDueDay: number | null;
-        roomId: string | null;
-        bedId: string | null;
+        noticePeriodDays: number | null;
+        notes: string | null;
         whatsappNumber: string | null;
+        roomId: string | null;
+        rentDueDay: number | null;
+        bedId: string | null;
         alternatePhone: string | null;
         sendWhatsappReminder: boolean;
         emergencyContact: string | null;
@@ -199,7 +201,6 @@ export declare class ResidentsController {
         profession: import("@prisma/client").$Enums.Profession;
         stayType: string;
         tenantType: string;
-        noticePeriodDays: number | null;
         agreementPeriodMonths: number | null;
         rentalFrequencyMonths: number;
         skipFirstRent: boolean;
@@ -208,7 +209,6 @@ export declare class ResidentsController {
         moveOutDate: Date | null;
         expectedVacatingDate: Date | null;
         lockInEndDate: Date | null;
-        notes: string | null;
     }>;
     swapBeds(dto: SwapBedsDto, orgId: string, userId: string): Promise<{
         success: boolean;
@@ -234,10 +234,12 @@ export declare class ResidentsController {
         version: number;
         propertyId: string;
         monthlyRent: number;
-        rentDueDay: number | null;
-        roomId: string | null;
-        bedId: string | null;
+        noticePeriodDays: number | null;
+        notes: string | null;
         whatsappNumber: string | null;
+        roomId: string | null;
+        rentDueDay: number | null;
+        bedId: string | null;
         alternatePhone: string | null;
         sendWhatsappReminder: boolean;
         emergencyContact: string | null;
@@ -249,7 +251,6 @@ export declare class ResidentsController {
         profession: import("@prisma/client").$Enums.Profession;
         stayType: string;
         tenantType: string;
-        noticePeriodDays: number | null;
         agreementPeriodMonths: number | null;
         rentalFrequencyMonths: number;
         skipFirstRent: boolean;
@@ -258,6 +259,5 @@ export declare class ResidentsController {
         moveOutDate: Date | null;
         expectedVacatingDate: Date | null;
         lockInEndDate: Date | null;
-        notes: string | null;
     }>;
 }

@@ -6,6 +6,7 @@ export const activityQuerySchema = z.object({
     limit: z.coerce.number().int().min(1).max(100).default(20),
 });
 export const notificationsQuerySchema = z.object({
+    propertyId: z.string().uuid().optional(),
     entityType: z
         .enum(['ALL', 'Resident', 'Room', 'Property', 'Payment', 'Expense', 'Booking', 'Lead'])
         .default('ALL'),

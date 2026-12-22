@@ -24,8 +24,8 @@ export declare class StaffService {
         updatedAt: Date;
         organizationId: string;
         propertyId: string;
-        joiningDate: Date | null;
         notes: string | null;
+        joiningDate: Date | null;
         designationId: string;
         salary: number | null;
         exitDate: Date | null;
@@ -50,8 +50,8 @@ export declare class StaffService {
         updatedAt: Date;
         organizationId: string;
         propertyId: string;
-        joiningDate: Date | null;
         notes: string | null;
+        joiningDate: Date | null;
         designationId: string;
         salary: number | null;
         exitDate: Date | null;
@@ -78,8 +78,8 @@ export declare class StaffService {
         updatedAt: Date;
         organizationId: string;
         propertyId: string;
-        joiningDate: Date | null;
         notes: string | null;
+        joiningDate: Date | null;
         designationId: string;
         salary: number | null;
         exitDate: Date | null;
@@ -104,8 +104,8 @@ export declare class StaffService {
         updatedAt: Date;
         organizationId: string;
         propertyId: string;
-        joiningDate: Date | null;
         notes: string | null;
+        joiningDate: Date | null;
         designationId: string;
         salary: number | null;
         exitDate: Date | null;
@@ -121,8 +121,8 @@ export declare class StaffService {
         updatedAt: Date;
         organizationId: string;
         propertyId: string;
-        joiningDate: Date | null;
         notes: string | null;
+        joiningDate: Date | null;
         designationId: string;
         salary: number | null;
         exitDate: Date | null;
