@@ -1,4 +1,4 @@
-import { Injectable, Logger, BadRequestException } from '@nestjs/common';
+import { Injectable, Logger, ConflictException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../../platform/database/index.js';
 import { NotFoundError } from '../../../common/errors/index.js';
 import type {
@@ -66,16 +66,23 @@ export class MetersService {
       ...(query.isActive !== undefined ? { isActive: query.isActive } : {}),
     };
 
-    return this.prisma.subMeter.findMany({
+    const meters = await this.prisma.subMeter.findMany({
       where,
       include: {
         readings: {
-          orderBy: { readingDate: 'desc' },
+          orderBy: [{ readingDate: 'desc' },{createdAt:'desc'}],
           take: 5,
         },
       },
       orderBy: { createdAt: 'desc' },
     });
+    const ids = [...new Set(meters.flatMap(m => m.roomId ? [m.roomId] : []))];
+    const rooms = ids.length ? await this.prisma.room.findMany({
+      where: {id:{in:ids}, organizationId:orgId},
+      select:{id:true, roomNumber:true, floor:true},
+    }) : [];
+    const byId = new Map(rooms.map(r=>[r.id,r]));
+    return meters.map(m=>({...m, room:m.roomId ? byId.get(m.roomId) ?? null : null}));
   }
 
   async findById(id: string, orgId: string) {
@@ -83,7 +90,7 @@ export class MetersService {
       where: { id, organizationId: orgId },
       include: {
         readings: {
-          orderBy: { readingDate: 'desc' },
+          orderBy: [{ readingDate: 'desc' },{createdAt:'desc'}],
         },
       },
     });
@@ -109,6 +116,7 @@ export class MetersService {
       throw new NotFoundError('SubMeter', id);
     }
 
+    if(!meter.isActive) throw new BadRequestException('Meter is inactive');
     const currentReadingVal = Number(meter.currentReading);
     if (dto.reading < currentReadingVal) {
       throw new BadRequestException(
@@ -116,14 +124,20 @@ export class MetersService {
       );
     }
 
-    const unitsConsumed = dto.reading - currentReadingVal;
-    const totalAmount = Math.round(unitsConsumed * meter.tariffRate);
+    const unitsConsumed = new Prisma.Decimal(dto.reading).minus(meter.currentReading);
+    const totalAmount = unitsConsumed.times(meter.tariffRate).round().toNumber();
+    if(totalAmount>2147483647) throw new BadRequestException('Meter charge exceeds the supported amount');
 
     const readingDate = dto.readingDate
       ? new Date(dto.readingDate)
       : new Date();
 
     return this.prisma.$transaction(async (tx) => {
+      const update = await tx.subMeter.updateMany({
+        where:{id, organizationId:orgId, isActive:true, currentReading:meter.currentReading, updatedAt:meter.updatedAt},
+        data:{currentReading:new Prisma.Decimal(dto.reading)},
+      });
+      if(!update.count) throw new ConflictException('Meter changed. Refresh before recording a new reading.');
       const reading = await tx.meterReading.create({
         data: {
           subMeterId: id,
@@ -133,13 +147,6 @@ export class MetersService {
           totalAmount,
           recordedBy: userId,
           photoUrl: dto.photoUrl,
-        },
-      });
-
-      await tx.subMeter.update({
-        where: { id },
-        data: {
-          currentReading: new Prisma.Decimal(dto.reading),
         },
       });
 
@@ -162,7 +169,7 @@ export class MetersService {
 
     return this.prisma.meterReading.findMany({
       where: { subMeterId: id },
-      orderBy: { readingDate: 'desc' },
+      orderBy: [{ readingDate: 'desc' },{createdAt:'desc'}],
     });
   }
 }

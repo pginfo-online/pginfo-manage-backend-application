@@ -118,13 +118,13 @@ export declare const submitResponseSchema: z.ZodObject<{
     }, "strip", z.ZodTypeAny, {
         staff?: number | undefined;
         food?: number | undefined;
-        cleanliness?: number | undefined;
         maintenance?: number | undefined;
+        cleanliness?: number | undefined;
     }, {
         staff?: number | undefined;
         food?: number | undefined;
-        cleanliness?: number | undefined;
         maintenance?: number | undefined;
+        cleanliness?: number | undefined;
     }>>;
     comments: z.ZodOptional<z.ZodString>;
 }, "strip", z.ZodTypeAny, {
@@ -138,8 +138,8 @@ export declare const submitResponseSchema: z.ZodObject<{
     categoryScores?: {
         staff?: number | undefined;
         food?: number | undefined;
-        cleanliness?: number | undefined;
         maintenance?: number | undefined;
+        cleanliness?: number | undefined;
     } | undefined;
 }, {
     score: number;
@@ -152,8 +152,8 @@ export declare const submitResponseSchema: z.ZodObject<{
     categoryScores?: {
         staff?: number | undefined;
         food?: number | undefined;
-        cleanliness?: number | undefined;
         maintenance?: number | undefined;
+        cleanliness?: number | undefined;
     } | undefined;
 }>;
 export type SubmitResponseDto = z.infer<typeof submitResponseSchema>;

@@ -35,6 +35,7 @@ export declare class RoomsService {
         floor: string;
         roomNumber: string;
         rentAmount: number;
+        typeTags: string[];
         availableFrom: Date | null;
         unitType: string;
         remarks: string | null;
@@ -75,6 +76,7 @@ export declare class RoomsService {
         floor: string;
         roomNumber: string;
         rentAmount: number;
+        typeTags: string[];
         availableFrom: Date | null;
         unitType: string;
         remarks: string | null;
@@ -117,6 +119,7 @@ export declare class RoomsService {
         floor: string;
         roomNumber: string;
         rentAmount: number;
+        typeTags: string[];
         availableFrom: Date | null;
         unitType: string;
         remarks: string | null;
@@ -183,6 +186,7 @@ export declare class RoomsService {
         floor: string;
         roomNumber: string;
         rentAmount: number;
+        typeTags: string[];
         availableFrom: Date | null;
         unitType: string;
         remarks: string | null;
@@ -215,6 +219,7 @@ export declare class RoomsService {
         floor: string;
         roomNumber: string;
         rentAmount: number;
+        typeTags: string[];
         availableFrom: Date | null;
         unitType: string;
         remarks: string | null;
@@ -280,6 +285,7 @@ export declare class RoomsService {
         floor: string;
         roomNumber: string;
         rentAmount: number;
+        typeTags: string[];
         availableFrom: Date | null;
         unitType: string;
         remarks: string | null;
@@ -313,6 +319,7 @@ export declare class RoomsService {
         floor: string;
         roomNumber: string;
         rentAmount: number;
+        typeTags: string[];
         availableFrom: Date | null;
         unitType: string;
         remarks: string | null;
@@ -322,5 +329,5 @@ export declare class RoomsService {
         areaSqft: number | null;
         isDisabledForRent: boolean;
     }>;
-    getInventoryStats(propertyId: string, orgId: string): Promise<any>;
+    getInventoryStats(propertyId: string | undefined, orgId: string): Promise<any>;
 }

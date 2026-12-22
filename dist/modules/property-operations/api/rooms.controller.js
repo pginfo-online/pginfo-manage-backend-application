@@ -31,6 +31,9 @@ let RoomsController = class RoomsController {
     async floors(propertyId, orgId) {
         return this.roomsService.floors(propertyId, orgId);
     }
+    getOrganizationInventory(orgId) {
+        return this.roomsService.getInventoryStats(undefined, orgId);
+    }
     async findOrgRoomsPage(query, orgId) {
         return this.roomsService.findAll(undefined, orgId, query);
     }
@@ -97,6 +100,13 @@ __decorate([
     __metadata("design:paramtypes", [String, String]),
     __metadata("design:returntype", Promise)
 ], RoomsController.prototype, "floors", null);
+__decorate([
+    Get('inventory-stats'),
+    __param(0, CurrentOrgId()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", void 0)
+], RoomsController.prototype, "getOrganizationInventory", null);
 __decorate([
     Get('rooms-page'),
     ApiOperation({ summary: 'Search, filter, and page rooms across properties' }),

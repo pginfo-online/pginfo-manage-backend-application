@@ -28,6 +28,7 @@ export declare class RoomsController {
         floor: string;
         roomNumber: string;
         rentAmount: number;
+        typeTags: string[];
         availableFrom: Date | null;
         unitType: string;
         remarks: string | null;
@@ -67,6 +68,7 @@ export declare class RoomsController {
         floor: string;
         roomNumber: string;
         rentAmount: number;
+        typeTags: string[];
         availableFrom: Date | null;
         unitType: string;
         remarks: string | null;
@@ -109,6 +111,7 @@ export declare class RoomsController {
         floor: string;
         roomNumber: string;
         rentAmount: number;
+        typeTags: string[];
         availableFrom: Date | null;
         unitType: string;
         remarks: string | null;
@@ -123,6 +126,7 @@ export declare class RoomsController {
         }[];
     }>>;
     floors(propertyId: string, orgId: string): Promise<string[]>;
+    getOrganizationInventory(orgId: string): Promise<any>;
     findOrgRoomsPage(query: QueryRoomsDto, orgId: string): Promise<({
         property: {
             id: string;
@@ -153,6 +157,7 @@ export declare class RoomsController {
         floor: string;
         roomNumber: string;
         rentAmount: number;
+        typeTags: string[];
         availableFrom: Date | null;
         unitType: string;
         remarks: string | null;
@@ -195,6 +200,7 @@ export declare class RoomsController {
         floor: string;
         roomNumber: string;
         rentAmount: number;
+        typeTags: string[];
         availableFrom: Date | null;
         unitType: string;
         remarks: string | null;
@@ -238,6 +244,7 @@ export declare class RoomsController {
         floor: string;
         roomNumber: string;
         rentAmount: number;
+        typeTags: string[];
         availableFrom: Date | null;
         unitType: string;
         remarks: string | null;
@@ -280,6 +287,7 @@ export declare class RoomsController {
         floor: string;
         roomNumber: string;
         rentAmount: number;
+        typeTags: string[];
         availableFrom: Date | null;
         unitType: string;
         remarks: string | null;
@@ -346,6 +354,7 @@ export declare class RoomsController {
         floor: string;
         roomNumber: string;
         rentAmount: number;
+        typeTags: string[];
         availableFrom: Date | null;
         unitType: string;
         remarks: string | null;
@@ -378,6 +387,7 @@ export declare class RoomsController {
         floor: string;
         roomNumber: string;
         rentAmount: number;
+        typeTags: string[];
         availableFrom: Date | null;
         unitType: string;
         remarks: string | null;
@@ -412,6 +422,7 @@ export declare class RoomsController {
         floor: string;
         roomNumber: string;
         rentAmount: number;
+        typeTags: string[];
         availableFrom: Date | null;
         unitType: string;
         remarks: string | null;
@@ -445,6 +456,7 @@ export declare class RoomsController {
         floor: string;
         roomNumber: string;
         rentAmount: number;
+        typeTags: string[];
         availableFrom: Date | null;
         unitType: string;
         remarks: string | null;

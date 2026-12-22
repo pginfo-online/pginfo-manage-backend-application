@@ -6,6 +6,43 @@ export declare class PublicListingsController {
     getBySlug(slug: string): Promise<{
         id: string;
         name: string;
+        website: {
+            email?: string | undefined;
+            facebook?: string | undefined;
+            twitter?: string | undefined;
+            instagram?: string | undefined;
+            youtube?: string | undefined;
+            parking?: boolean | undefined;
+            foodIncluded?: boolean | undefined;
+            area?: number | undefined;
+            location?: string | undefined;
+            logo?: string | undefined;
+            rules?: string | undefined;
+            lockInMonths?: number | undefined;
+            displayName?: string | undefined;
+            operatingYears?: number | undefined;
+            ownerBio?: string | undefined;
+            services?: string | undefined;
+            furnishing?: "" | "Furnished" | "Semi Furnished" | "Unfurnished" | undefined;
+            showGender?: boolean | undefined;
+            foodAvailable?: boolean | undefined;
+            electricityIncluded?: boolean | undefined;
+            curfew?: string | undefined;
+            depositDays?: number | undefined;
+            noticeDays?: number | undefined;
+            token?: number | undefined;
+            maintenance?: number | undefined;
+            frequency?: "Monthly" | "Quarterly" | "Half-yearly" | "Yearly" | undefined;
+            plans?: {
+                rent: number;
+                months: number;
+                deposit?: number | undefined;
+            }[] | undefined;
+            google?: string | undefined;
+            metaTitle?: string | undefined;
+            metaDescription?: string | undefined;
+            keywords?: string | undefined;
+        } | undefined;
         type: import("@prisma/client").$Enums.PropertyType;
         slug: string | null;
         addressLine1: string;
@@ -14,7 +51,7 @@ export declare class PublicListingsController {
         state: string;
         pincode: string;
         description: string;
-        gender: string;
+        gender: string | null;
         amenities: string[];
         images: string[];
         coverImage: string;
@@ -40,7 +77,7 @@ export declare class PublicListingsController {
             sharingLabel: string;
             rentAmount: number;
             unitType: string;
-            gender: string;
+            gender: string | null;
             amenities: string[];
             images: string[];
             lockInPeriod: string | null;

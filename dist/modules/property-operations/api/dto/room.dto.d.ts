@@ -18,6 +18,7 @@ export declare const createRoomSchema: z.ZodObject<{
     }>;
     rentAmount: z.ZodNumber;
     amenities: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+    typeTags: z.ZodOptional<z.ZodArray<z.ZodEnum<["Short-Term", "Long-Term", "Corner Room", "Large Room", "Ventilation", "Furnished", "Unfurnished", "Semi Furnished", "Premium Room", "Private", "Double Sharing", "Hall", "Attached", "Non-Attached"]>, "many">>;
     description: z.ZodOptional<z.ZodString>;
     unitType: z.ZodDefault<z.ZodString>;
     gender: z.ZodDefault<z.ZodString>;
@@ -48,6 +49,7 @@ export declare const createRoomSchema: z.ZodObject<{
     lockInPeriod: string;
     isDisabledForRent: boolean;
     description?: string | undefined;
+    typeTags?: ("Furnished" | "Semi Furnished" | "Unfurnished" | "Short-Term" | "Long-Term" | "Corner Room" | "Large Room" | "Ventilation" | "Premium Room" | "Private" | "Double Sharing" | "Hall" | "Attached" | "Non-Attached")[] | undefined;
     availableFrom?: Date | undefined;
     remarks?: string | undefined;
     dailyStayMinPaise?: number | null | undefined;
@@ -67,6 +69,7 @@ export declare const createRoomSchema: z.ZodObject<{
     images?: string[] | undefined;
     isPublished?: boolean | undefined;
     floor?: string | undefined;
+    typeTags?: ("Furnished" | "Semi Furnished" | "Unfurnished" | "Short-Term" | "Long-Term" | "Corner Room" | "Large Room" | "Ventilation" | "Premium Room" | "Private" | "Double Sharing" | "Hall" | "Attached" | "Non-Attached")[] | undefined;
     availableFrom?: string | undefined;
     unitType?: string | undefined;
     remarks?: string | undefined;
@@ -104,6 +107,7 @@ export declare const updateRoomSchema: z.ZodObject<{
         ARCHIVED: "ARCHIVED";
     }>>;
     amenities: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+    typeTags: z.ZodOptional<z.ZodArray<z.ZodEnum<["Short-Term", "Long-Term", "Corner Room", "Large Room", "Ventilation", "Furnished", "Unfurnished", "Semi Furnished", "Premium Room", "Private", "Double Sharing", "Hall", "Attached", "Non-Attached"]>, "many">>;
     description: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     unitType: z.ZodOptional<z.ZodString>;
     gender: z.ZodOptional<z.ZodString>;
@@ -129,6 +133,7 @@ export declare const updateRoomSchema: z.ZodObject<{
     floor?: string | undefined;
     roomNumber?: string | undefined;
     rentAmount?: number | undefined;
+    typeTags?: ("Furnished" | "Semi Furnished" | "Unfurnished" | "Short-Term" | "Long-Term" | "Corner Room" | "Large Room" | "Ventilation" | "Premium Room" | "Private" | "Double Sharing" | "Hall" | "Attached" | "Non-Attached")[] | undefined;
     availableFrom?: Date | undefined;
     unitType?: string | undefined;
     remarks?: string | null | undefined;
@@ -149,6 +154,7 @@ export declare const updateRoomSchema: z.ZodObject<{
     floor?: string | undefined;
     roomNumber?: string | undefined;
     rentAmount?: number | undefined;
+    typeTags?: ("Furnished" | "Semi Furnished" | "Unfurnished" | "Short-Term" | "Long-Term" | "Corner Room" | "Large Room" | "Ventilation" | "Premium Room" | "Private" | "Double Sharing" | "Hall" | "Attached" | "Non-Attached")[] | undefined;
     availableFrom?: string | undefined;
     unitType?: string | undefined;
     remarks?: string | null | undefined;
@@ -203,6 +209,8 @@ export declare const updateBedSchema: z.ZodObject<{
 }>;
 export type UpdateBedDto = z.infer<typeof updateBedSchema>;
 export declare const queryRoomsSchema: z.ZodObject<{
+    typeTags: z.ZodOptional<z.ZodPipeline<z.ZodEffects<z.ZodString, string[], string>, z.ZodArray<z.ZodEnum<["Short-Term", "Long-Term", "Corner Room", "Large Room", "Ventilation", "Furnished", "Unfurnished", "Semi Furnished", "Premium Room", "Private", "Double Sharing", "Hall", "Attached", "Non-Attached"]>, "many">>>;
+    unitTypes: z.ZodOptional<z.ZodPipeline<z.ZodEffects<z.ZodString, string[], string>, z.ZodArray<z.ZodString, "many">>>;
     inventory: z.ZodOptional<z.ZodLiteral<"true">>;
     renting: z.ZodOptional<z.ZodEnum<["ACTIVE", "DISABLED", "UNPUBLISHED"]>>;
     occupancy: z.ZodOptional<z.ZodEnum<["EMPTY", "PARTIAL", "FULL", "OCCUPIED"]>>;
@@ -270,7 +278,9 @@ export declare const queryRoomsSchema: z.ZodObject<{
     sharingType?: "SINGLE" | "DOUBLE" | "TRIPLE" | "FOUR_SHARING" | "FIVE_SHARING" | "SIX_SHARING" | "SEVEN_SHARING" | "EIGHT_SHARING" | "NINE_SHARING" | "TEN_SHARING" | undefined;
     inventory?: "true" | undefined;
     floor?: string | undefined;
+    typeTags?: ("Furnished" | "Semi Furnished" | "Unfurnished" | "Short-Term" | "Long-Term" | "Corner Room" | "Large Room" | "Ventilation" | "Premium Room" | "Private" | "Double Sharing" | "Hall" | "Attached" | "Non-Attached")[] | undefined;
     unitType?: string | undefined;
+    unitTypes?: string[] | undefined;
     renting?: "ACTIVE" | "DISABLED" | "UNPUBLISHED" | undefined;
     occupancy?: "OCCUPIED" | "EMPTY" | "PARTIAL" | "FULL" | undefined;
     direction?: "asc" | "desc" | undefined;
@@ -293,7 +303,9 @@ export declare const queryRoomsSchema: z.ZodObject<{
     sharingType?: "SINGLE" | "DOUBLE" | "TRIPLE" | "FOUR_SHARING" | "FIVE_SHARING" | "SIX_SHARING" | "SEVEN_SHARING" | "EIGHT_SHARING" | "NINE_SHARING" | "TEN_SHARING" | undefined;
     inventory?: "true" | undefined;
     floor?: string | undefined;
+    typeTags?: string | undefined;
     unitType?: string | undefined;
+    unitTypes?: string | undefined;
     renting?: "ACTIVE" | "DISABLED" | "UNPUBLISHED" | undefined;
     occupancy?: "OCCUPIED" | "EMPTY" | "PARTIAL" | "FULL" | undefined;
     direction?: "asc" | "desc" | undefined;

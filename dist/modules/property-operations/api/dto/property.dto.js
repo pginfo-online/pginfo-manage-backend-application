@@ -61,7 +61,42 @@ export const listingSlugSchema = z
     .trim()
     .toLowerCase()
     .regex(/^[a-z0-9](?:[a-z0-9-]{1,78}[a-z0-9])?$/, 'Slug must be 3-80 lowercase letters, numbers, or hyphens');
+const websiteLink = z.string().trim().max(2048).url().regex(/^https?:\/\//i).or(z.literal('')).optional();
+const amount = z.number().int().min(0).max(100000000);
+export const websiteSchema = z.object({
+    displayName: z.string().trim().max(100).optional(),
+    logo: websiteLink,
+    location: websiteLink,
+    operatingYears: z.number().int().min(0).max(200).optional(),
+    ownerBio: z.string().trim().max(600).optional(),
+    services: z.string().trim().max(500).optional(),
+    furnishing: z.enum(['Furnished', 'Semi Furnished', 'Unfurnished', '']).optional(),
+    area: z.number().int().min(0).max(10000000).optional(),
+    showGender: z.boolean().optional(),
+    parking: z.boolean().optional(),
+    foodAvailable: z.boolean().optional(),
+    foodIncluded: z.boolean().optional(),
+    electricityIncluded: z.boolean().optional(),
+    curfew: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).or(z.literal('')).optional(),
+    rules: z.string().trim().max(1500).optional(),
+    depositDays: z.number().int().min(0).max(3650).optional(),
+    noticeDays: z.number().int().min(0).max(3650).optional(),
+    lockInMonths: z.number().int().min(0).max(1200).optional(),
+    token: amount.optional(),
+    maintenance: amount.optional(),
+    frequency: z.enum(['Monthly', 'Quarterly', 'Half-yearly', 'Yearly']).optional(),
+    plans: z.array(z.object({
+        months: z.number().int().min(1).max(120),
+        rent: amount.min(1), deposit: amount.optional(),
+    })).max(12).optional(),
+    facebook: websiteLink, instagram: websiteLink, twitter: websiteLink, google: websiteLink, youtube: websiteLink,
+    email: z.string().trim().max(254).email().or(z.literal('')).optional(),
+    metaTitle: z.string().trim().max(100).optional(),
+    metaDescription: z.string().trim().max(300).optional(),
+    keywords: z.string().trim().max(300).optional(),
+});
 export const listingConfigSchema = z.object({
+    website: websiteSchema.optional(),
     headline: z.string().trim().max(140).optional(),
     highlights: z.array(z.string().trim().min(1).max(80)).max(12).default([]),
     preferredTenants: z

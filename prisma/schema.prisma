@@ -447,6 +447,7 @@ model Room {
   rentAmount        Int         @map("rent_amount") // In paise per bed/unit
   status            RoomStatus  @default(AVAILABLE)
   amenities         String[]    @default([])
+  typeTags          String[]    @default([]) @map("type_tags")
   description       String?
   availableFrom     DateTime?   @map("available_from") @db.Timestamptz
   unitType          String      @default("Room") @map("unit_type")
@@ -477,6 +478,7 @@ model Room {
   @@index([propertyId])
   @@index([status])
   @@index([organizationId, propertyId, status, floor, roomNumber], map: "property_rooms_org_property_status_floor_idx")
+  @@index([typeTags], type: Gin)
   @@map("rooms")
 }
 

@@ -10,6 +10,7 @@ import {
 import { buildOffsetResponse } from '../../../common/pagination/index.js';
 import { compareFloors, compareNatural } from './room-sort.js';
 import { invalidatePropertyLists } from './property-list-cache.js';
+import { websiteSchema } from '../api/dto/property.dto.js';
 import type { Redis } from 'ioredis';
 import type {
   BulkCleanDto,
@@ -1211,7 +1212,8 @@ export class PropertyOpsExtrasService {
 
     const cards = properties.map((p) => {
       const cfg = (p.listingConfig ?? {}) as Record<string, unknown>;
-      const activeRooms = p.rooms.filter((r) => !r.isDisabledForRent && r.rentAmount > 0);
+      const visibleRooms = p.rooms.filter(r => r.isPublished && !r.isDisabledForRent);
+      const activeRooms = visibleRooms.filter(r => r.rentAmount > 0);
       const roomMinRent = activeRooms.length
         ? Math.min(...activeRooms.map((r) => r.rentAmount))
         : null;
@@ -1219,7 +1221,7 @@ export class PropertyOpsExtrasService {
         typeof cfg.startingRentPaise === 'number' && cfg.startingRentPaise >= 0
           ? cfg.startingRentPaise
           : roomMinRent;
-      const roomImages = p.rooms.flatMap((r) => r.images ?? []).slice(0, 12);
+      const roomImages = visibleRooms.flatMap((r) => r.images ?? []).slice(0, 12);
       const gallery = Array.from(
         new Set(
           [
@@ -1230,9 +1232,9 @@ export class PropertyOpsExtrasService {
         ),
       );
       const sharingTypes = Array.from(
-        new Set(p.rooms.map((r) => SHARING_LABELS[r.sharingType] ?? r.sharingType)),
+        new Set(visibleRooms.map((r) => SHARING_LABELS[r.sharingType] ?? r.sharingType)),
       );
-      const vacantBeds = p.rooms.reduce(
+      const vacantBeds = visibleRooms.reduce(
         (sum, r) =>
           sum +
           r.beds.filter((b) => b.status === 'AVAILABLE' && !b.isDisabledForRent && !r.isDisabledForRent)
@@ -1265,7 +1267,7 @@ export class PropertyOpsExtrasService {
             ? (cfg.preferredTenants as string[])
             : ['STUDENTS', 'WORKING_PROFESSIONALS'],
         roomCount: p.rooms.length,
-        publishedRoomsCount: p.rooms.filter((r) => r.isPublished).length,
+        publishedRoomsCount: visibleRooms.length,
         vacantBeds,
         leadsCount: p._count.leads,
       };
@@ -1349,6 +1351,7 @@ export class PropertyOpsExtrasService {
       isListedPublicly: property.isListedPublicly,
       listingSlug: property.listingSlug ?? slugifyName(property.name),
       listingConfig: {
+        website: websiteSchema.safeParse(cfg.website).data,
         headline: (cfg.headline as string) ?? '',
         highlights: (cfg.highlights as string[]) ?? [],
         preferredTenants: (cfg.preferredTenants as string[]) ?? [
@@ -1426,7 +1429,11 @@ export class PropertyOpsExtrasService {
             ? { contactPhone: dto.contactPhone || null }
             : {}),
           ...(dto.rules ? { rules: dto.rules as Prisma.InputJsonValue } : {}),
-          listingConfig: dto.listingConfig as Prisma.InputJsonValue,
+          listingConfig: {
+            ...(property.listingConfig as Prisma.JsonObject ?? {}),
+            ...dto.listingConfig,
+            wishlistsCount: Number((property.listingConfig as Prisma.JsonObject | null)?.wishlistsCount ?? 0),
+          } as Prisma.InputJsonValue,
         },
       });
 
@@ -1529,6 +1536,7 @@ export class PropertyOpsExtrasService {
 
     const cfg = (property.listingConfig ?? {}) as Record<string, unknown>;
     const showPhone = cfg.showContactPhone !== false;
+    const website = websiteSchema.safeParse(cfg.website).data;
     const roomImages = property.rooms.flatMap((r) => r.images ?? []).slice(0, 12);
     const gallery = Array.from(
       new Set(
@@ -1548,7 +1556,7 @@ export class PropertyOpsExtrasService {
       sharingLabel: SHARING_LABELS[r.sharingType] ?? r.sharingType,
       rentAmount: r.rentAmount,
       unitType: r.unitType,
-      gender: r.gender,
+      gender: website?.showGender === false ? null : r.gender,
       amenities: r.amenities,
       images: r.images,
       lockInPeriod: r.lockInPeriod,
@@ -1563,7 +1571,8 @@ export class PropertyOpsExtrasService {
 
     return {
       id: property.id,
-      name: property.name,
+      name: website?.displayName || property.name,
+      website,
       type: property.type,
       slug: property.listingSlug,
       addressLine1: property.addressLine1,
@@ -1572,7 +1581,7 @@ export class PropertyOpsExtrasService {
       state: property.state,
       pincode: property.pincode,
       description: property.description ?? '',
-      gender: property.gender,
+      gender: website?.showGender === false ? null : property.gender,
       amenities: property.amenities,
       images: gallery,
       coverImage: property.coverImage ?? gallery[0] ?? null,
@@ -1597,7 +1606,7 @@ export class PropertyOpsExtrasService {
         : null,
       rules: property.rules ?? null,
       foodSettings: property.foodSettings ?? null,
-      mealSchedule: property.mealSchedule?.days ?? null,
+      mealSchedule: website?.foodAvailable === false ? null : property.mealSchedule?.days ?? null,
       rooms,
     };
   }

@@ -79,6 +79,11 @@ export class RoomsController {
     return this.roomsService.floors(propertyId, orgId);
   }
 
+  @Get('inventory-stats')
+  getOrganizationInventory(@CurrentOrgId() orgId: string) {
+    return this.roomsService.getInventoryStats(undefined, orgId);
+  }
+
   @Get('rooms-page')
   @ApiOperation({ summary: 'Search, filter, and page rooms across properties' })
   async findOrgRoomsPage(

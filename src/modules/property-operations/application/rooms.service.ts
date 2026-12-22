@@ -78,7 +78,7 @@ export class RoomsService {
     if (this.redis?.status !== 'ready') return;
     try {
       await Promise.all([
-        this.redis.del(`property:stats:${propertyId}:${orgId}`),
+        this.redis.del(`property:stats:${propertyId}:${orgId}`, `property:stats:all:${orgId}`),
         invalidatePropertyLists(this.redis, orgId),
       ]);
     } catch (err: any) {
@@ -184,6 +184,7 @@ export class RoomsService {
         sharingType: dto.sharingType,
         rentAmount: dto.rentAmount,
         amenities: dto.amenities,
+        typeTags: dto.typeTags ?? [],
         description: dto.description,
         unitType: dto.unitType || 'Room',
         gender: dto.gender || 'UNISEX',
@@ -258,7 +259,8 @@ export class RoomsService {
       ...(query?.sharingType ? { sharingType: query.sharingType } : query?.sharingTypes ? { sharingType: { in: query.sharingTypes } } : {}),
       ...(query?.gender ? { gender: query.gender } : query?.genders ? { gender: { in: query.genders } } : {}),
       ...(query?.floor ? { floor: query.floor } : {}),
-      ...(query?.unitType ? { unitType: query.unitType } : {}),
+      ...(query?.typeTags?.length ? { typeTags: { hasSome: query.typeTags } } : {}),
+      ...(query?.unitType ? { unitType: query.unitType } : query?.unitTypes?.length ? { unitType: { in: query.unitTypes } } : {}),
       ...(query?.published ? { isPublished: query.published === 'true' } : {}),
       ...(query?.search ? { roomNumber: { contains: query.search, mode: 'insensitive' } } : {}),
     };
@@ -993,19 +995,19 @@ export class RoomsService {
    * Calculates comprehensive inventory statistics for a property.
    * Covers all 17 KPI metrics required for production-scale management.
    */
-  async getInventoryStats(propertyId: string, orgId: string) {
-    const cacheKey = `property:stats:${propertyId}:${orgId}`;
+  async getInventoryStats(propertyId: string | undefined, orgId: string) {
+    const cacheKey = `property:stats:${propertyId ?? "all"}:${orgId}`;
     const cached = await this.getCached<any>(cacheKey);
     if (cached) {
       return cached;
     }
 
-    const property = await this.prisma.property.findFirst({
+    const property = propertyId && await this.prisma.property.findFirst({
       where: { id: propertyId, organizationId: orgId },
       select: { id: true },
     });
 
-    if (!property) {
+    if (propertyId && !property) {
       throw new NotFoundError('Property', propertyId);
     }
 
@@ -1017,11 +1019,14 @@ export class RoomsService {
             organizationId: orgId,
             status: { not: 'ARCHIVED' },
           },
-          include: {
+          select: {
+            isDisabledForRent:true, isVerified:true, gender:true, status:true,
             beds: {
               where: { status: { not: 'ARCHIVED' } },
-              include: {
+              select: {
+                status:true, isDisabledForRent:true,
                 residents: {
+                  select:{status:true},
                   where: {
                     status: {
                       in: ['ACTIVE', 'NOTICE_PERIOD', 'PENDING_MOVE_IN'],
@@ -1029,6 +1034,7 @@ export class RoomsService {
                   },
                 },
                 bookings: {
+                  select: {id:true},
                   where: { status: { in: ['CONFIRMED'] } },
                 },
               },
@@ -1086,6 +1092,7 @@ export class RoomsService {
       const roomBedCount = room.beds.length;
       totalBeds += roomBedCount;
 
+      let roomVacancies = 0;
       let roomOccupiedBeds = 0;
       let roomBookings = 0;
 
@@ -1126,10 +1133,12 @@ export class RoomsService {
           roomOccupiedBeds += count;
         } else if (
           !isBedDisabled &&
+          room.status !== 'UNDER_MAINTENANCE' &&
           bed.status === 'AVAILABLE' &&
           totalBookings === 0
         ) {
           vacantBeds++;
+          roomVacancies++;
         }
 
         if (totalResidents > 1 || (totalResidents >= 1 && totalBookings > 0)) {
@@ -1144,12 +1153,12 @@ export class RoomsService {
       }
 
       if (
-        roomBedCount > 0 &&
+        roomVacancies > 0 &&
         roomOccupiedBeds === 0 &&
         !room.isDisabledForRent
       ) {
         vacantRooms++;
-      } else if (roomOccupiedBeds > 0 && roomOccupiedBeds < roomBedCount) {
+      } else if (roomOccupiedBeds > 0 && roomVacancies > 0) {
         semiVacantRooms++;
       }
 

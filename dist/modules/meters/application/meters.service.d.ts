@@ -18,7 +18,12 @@ export declare class MetersService {
         initialReading: Prisma.Decimal;
         currentReading: Prisma.Decimal;
     }>;
-    findAll(orgId: string, query: QueryMetersDto): Promise<({
+    findAll(orgId: string, query: QueryMetersDto): Promise<{
+        room: {
+            id: string;
+            floor: string;
+            roomNumber: string;
+        } | null;
         readings: {
             id: string;
             createdAt: Date;
@@ -27,10 +32,9 @@ export declare class MetersService {
             reading: Prisma.Decimal;
             readingDate: Date;
             photoUrl: string | null;
-            unitsConsumed: Prisma.Decimal;
             subMeterId: string;
+            unitsConsumed: Prisma.Decimal;
         }[];
-    } & {
         id: string;
         isActive: boolean;
         createdAt: Date;
@@ -42,7 +46,7 @@ export declare class MetersService {
         tariffRate: number;
         initialReading: Prisma.Decimal;
         currentReading: Prisma.Decimal;
-    })[]>;
+    }[]>;
     findById(id: string, orgId: string): Promise<{
         readings: {
             id: string;
@@ -52,8 +56,8 @@ export declare class MetersService {
             reading: Prisma.Decimal;
             readingDate: Date;
             photoUrl: string | null;
-            unitsConsumed: Prisma.Decimal;
             subMeterId: string;
+            unitsConsumed: Prisma.Decimal;
         }[];
     } & {
         id: string;
@@ -76,8 +80,8 @@ export declare class MetersService {
         reading: Prisma.Decimal;
         readingDate: Date;
         photoUrl: string | null;
-        unitsConsumed: Prisma.Decimal;
         subMeterId: string;
+        unitsConsumed: Prisma.Decimal;
     }>;
     getReadings(id: string, orgId: string): Promise<{
         id: string;
@@ -87,7 +91,7 @@ export declare class MetersService {
         reading: Prisma.Decimal;
         readingDate: Date;
         photoUrl: string | null;
-        unitsConsumed: Prisma.Decimal;
         subMeterId: string;
+        unitsConsumed: Prisma.Decimal;
     }[]>;
 }

@@ -372,6 +372,7 @@ export declare class AdminQueryService {
         floor: string;
         roomNumber: string;
         rentAmount: number;
+        typeTags: string[];
         availableFrom: Date | null;
         unitType: string;
         remarks: string | null;

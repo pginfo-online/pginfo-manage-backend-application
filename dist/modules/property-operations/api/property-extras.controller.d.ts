@@ -221,6 +221,43 @@ export declare class PropertyExtrasController {
         isListedPublicly: boolean;
         listingSlug: string;
         listingConfig: {
+            website: {
+                email?: string | undefined;
+                facebook?: string | undefined;
+                twitter?: string | undefined;
+                instagram?: string | undefined;
+                youtube?: string | undefined;
+                parking?: boolean | undefined;
+                foodIncluded?: boolean | undefined;
+                area?: number | undefined;
+                location?: string | undefined;
+                logo?: string | undefined;
+                rules?: string | undefined;
+                lockInMonths?: number | undefined;
+                displayName?: string | undefined;
+                operatingYears?: number | undefined;
+                ownerBio?: string | undefined;
+                services?: string | undefined;
+                furnishing?: "" | "Furnished" | "Semi Furnished" | "Unfurnished" | undefined;
+                showGender?: boolean | undefined;
+                foodAvailable?: boolean | undefined;
+                electricityIncluded?: boolean | undefined;
+                curfew?: string | undefined;
+                depositDays?: number | undefined;
+                noticeDays?: number | undefined;
+                token?: number | undefined;
+                maintenance?: number | undefined;
+                frequency?: "Monthly" | "Quarterly" | "Half-yearly" | "Yearly" | undefined;
+                plans?: {
+                    rent: number;
+                    months: number;
+                    deposit?: number | undefined;
+                }[] | undefined;
+                google?: string | undefined;
+                metaTitle?: string | undefined;
+                metaDescription?: string | undefined;
+                keywords?: string | undefined;
+            } | undefined;
             headline: string;
             highlights: string[];
             preferredTenants: string[];
@@ -310,6 +347,43 @@ export declare class PropertyExtrasController {
         isListedPublicly: boolean;
         listingSlug: string;
         listingConfig: {
+            website: {
+                email?: string | undefined;
+                facebook?: string | undefined;
+                twitter?: string | undefined;
+                instagram?: string | undefined;
+                youtube?: string | undefined;
+                parking?: boolean | undefined;
+                foodIncluded?: boolean | undefined;
+                area?: number | undefined;
+                location?: string | undefined;
+                logo?: string | undefined;
+                rules?: string | undefined;
+                lockInMonths?: number | undefined;
+                displayName?: string | undefined;
+                operatingYears?: number | undefined;
+                ownerBio?: string | undefined;
+                services?: string | undefined;
+                furnishing?: "" | "Furnished" | "Semi Furnished" | "Unfurnished" | undefined;
+                showGender?: boolean | undefined;
+                foodAvailable?: boolean | undefined;
+                electricityIncluded?: boolean | undefined;
+                curfew?: string | undefined;
+                depositDays?: number | undefined;
+                noticeDays?: number | undefined;
+                token?: number | undefined;
+                maintenance?: number | undefined;
+                frequency?: "Monthly" | "Quarterly" | "Half-yearly" | "Yearly" | undefined;
+                plans?: {
+                    rent: number;
+                    months: number;
+                    deposit?: number | undefined;
+                }[] | undefined;
+                google?: string | undefined;
+                metaTitle?: string | undefined;
+                metaDescription?: string | undefined;
+                keywords?: string | undefined;
+            } | undefined;
             headline: string;
             highlights: string[];
             preferredTenants: string[];

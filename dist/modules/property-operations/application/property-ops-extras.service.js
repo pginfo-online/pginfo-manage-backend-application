@@ -18,6 +18,7 @@ import { ConflictError, NotFoundError, ValidationError, } from '../../../common/
 import { buildOffsetResponse } from '../../../common/pagination/index.js';
 import { compareFloors, compareNatural } from './room-sort.js';
 import { invalidatePropertyLists } from './property-list-cache.js';
+import { websiteSchema } from '../api/dto/property.dto.js';
 const DEFAULT_FOOD_SETTINGS = {
     included: true,
     type: 'VEG',
@@ -1053,21 +1054,22 @@ let PropertyOpsExtrasService = PropertyOpsExtrasService_1 = class PropertyOpsExt
         }, 0);
         const cards = properties.map((p) => {
             const cfg = (p.listingConfig ?? {});
-            const activeRooms = p.rooms.filter((r) => !r.isDisabledForRent && r.rentAmount > 0);
+            const visibleRooms = p.rooms.filter(r => r.isPublished && !r.isDisabledForRent);
+            const activeRooms = visibleRooms.filter(r => r.rentAmount > 0);
             const roomMinRent = activeRooms.length
                 ? Math.min(...activeRooms.map((r) => r.rentAmount))
                 : null;
             const startingRentPaise = typeof cfg.startingRentPaise === 'number' && cfg.startingRentPaise >= 0
                 ? cfg.startingRentPaise
                 : roomMinRent;
-            const roomImages = p.rooms.flatMap((r) => r.images ?? []).slice(0, 12);
+            const roomImages = visibleRooms.flatMap((r) => r.images ?? []).slice(0, 12);
             const gallery = Array.from(new Set([
                 ...(p.coverImage ? [p.coverImage] : []),
                 ...(p.images ?? []),
                 ...roomImages,
             ].filter(Boolean)));
-            const sharingTypes = Array.from(new Set(p.rooms.map((r) => SHARING_LABELS[r.sharingType] ?? r.sharingType)));
-            const vacantBeds = p.rooms.reduce((sum, r) => sum +
+            const sharingTypes = Array.from(new Set(visibleRooms.map((r) => SHARING_LABELS[r.sharingType] ?? r.sharingType)));
+            const vacantBeds = visibleRooms.reduce((sum, r) => sum +
                 r.beds.filter((b) => b.status === 'AVAILABLE' && !b.isDisabledForRent && !r.isDisabledForRent)
                     .length, 0);
             return {
@@ -1093,7 +1095,7 @@ let PropertyOpsExtrasService = PropertyOpsExtrasService_1 = class PropertyOpsExt
                     ? cfg.preferredTenants
                     : ['STUDENTS', 'WORKING_PROFESSIONALS'],
                 roomCount: p.rooms.length,
-                publishedRoomsCount: p.rooms.filter((r) => r.isPublished).length,
+                publishedRoomsCount: visibleRooms.length,
                 vacantBeds,
                 leadsCount: p._count.leads,
             };
@@ -1175,6 +1177,7 @@ let PropertyOpsExtrasService = PropertyOpsExtrasService_1 = class PropertyOpsExt
             isListedPublicly: property.isListedPublicly,
             listingSlug: property.listingSlug ?? slugifyName(property.name),
             listingConfig: {
+                website: websiteSchema.safeParse(cfg.website).data,
                 headline: cfg.headline ?? '',
                 highlights: cfg.highlights ?? [],
                 preferredTenants: cfg.preferredTenants ?? [
@@ -1235,7 +1238,11 @@ let PropertyOpsExtrasService = PropertyOpsExtrasService_1 = class PropertyOpsExt
                         ? { contactPhone: dto.contactPhone || null }
                         : {}),
                     ...(dto.rules ? { rules: dto.rules } : {}),
-                    listingConfig: dto.listingConfig,
+                    listingConfig: {
+                        ...(property.listingConfig ?? {}),
+                        ...dto.listingConfig,
+                        wishlistsCount: Number(property.listingConfig?.wishlistsCount ?? 0),
+                    },
                 },
             });
             if (dto.roomPublishStates?.length) {
@@ -1333,6 +1340,7 @@ let PropertyOpsExtrasService = PropertyOpsExtrasService_1 = class PropertyOpsExt
         }
         const cfg = (property.listingConfig ?? {});
         const showPhone = cfg.showContactPhone !== false;
+        const website = websiteSchema.safeParse(cfg.website).data;
         const roomImages = property.rooms.flatMap((r) => r.images ?? []).slice(0, 12);
         const gallery = Array.from(new Set([
             ...(property.coverImage ? [property.coverImage] : []),
@@ -1347,7 +1355,7 @@ let PropertyOpsExtrasService = PropertyOpsExtrasService_1 = class PropertyOpsExt
             sharingLabel: SHARING_LABELS[r.sharingType] ?? r.sharingType,
             rentAmount: r.rentAmount,
             unitType: r.unitType,
-            gender: r.gender,
+            gender: website?.showGender === false ? null : r.gender,
             amenities: r.amenities,
             images: r.images,
             lockInPeriod: r.lockInPeriod,
@@ -1360,7 +1368,8 @@ let PropertyOpsExtrasService = PropertyOpsExtrasService_1 = class PropertyOpsExt
             : null;
         return {
             id: property.id,
-            name: property.name,
+            name: website?.displayName || property.name,
+            website,
             type: property.type,
             slug: property.listingSlug,
             addressLine1: property.addressLine1,
@@ -1369,7 +1378,7 @@ let PropertyOpsExtrasService = PropertyOpsExtrasService_1 = class PropertyOpsExt
             state: property.state,
             pincode: property.pincode,
             description: property.description ?? '',
-            gender: property.gender,
+            gender: website?.showGender === false ? null : property.gender,
             amenities: property.amenities,
             images: gallery,
             coverImage: property.coverImage ?? gallery[0] ?? null,
@@ -1393,7 +1402,7 @@ let PropertyOpsExtrasService = PropertyOpsExtrasService_1 = class PropertyOpsExt
                 : null,
             rules: property.rules ?? null,
             foodSettings: property.foodSettings ?? null,
-            mealSchedule: property.mealSchedule?.days ?? null,
+            mealSchedule: website?.foodAvailable === false ? null : property.mealSchedule?.days ?? null,
             rooms,
         };
     }

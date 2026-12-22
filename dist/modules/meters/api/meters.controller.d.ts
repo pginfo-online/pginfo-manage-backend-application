@@ -16,7 +16,12 @@ export declare class MetersController {
         initialReading: import("@prisma/client/runtime/library").Decimal;
         currentReading: import("@prisma/client/runtime/library").Decimal;
     }>;
-    findAll(query: QueryMetersDto, orgId: string): Promise<({
+    findAll(query: QueryMetersDto, orgId: string): Promise<{
+        room: {
+            id: string;
+            floor: string;
+            roomNumber: string;
+        } | null;
         readings: {
             id: string;
             createdAt: Date;
@@ -25,10 +30,9 @@ export declare class MetersController {
             reading: import("@prisma/client/runtime/library").Decimal;
             readingDate: Date;
             photoUrl: string | null;
-            unitsConsumed: import("@prisma/client/runtime/library").Decimal;
             subMeterId: string;
+            unitsConsumed: import("@prisma/client/runtime/library").Decimal;
         }[];
-    } & {
         id: string;
         isActive: boolean;
         createdAt: Date;
@@ -40,7 +44,7 @@ export declare class MetersController {
         tariffRate: number;
         initialReading: import("@prisma/client/runtime/library").Decimal;
         currentReading: import("@prisma/client/runtime/library").Decimal;
-    })[]>;
+    }[]>;
     findOne(id: string, orgId: string): Promise<{
         readings: {
             id: string;
@@ -50,8 +54,8 @@ export declare class MetersController {
             reading: import("@prisma/client/runtime/library").Decimal;
             readingDate: Date;
             photoUrl: string | null;
-            unitsConsumed: import("@prisma/client/runtime/library").Decimal;
             subMeterId: string;
+            unitsConsumed: import("@prisma/client/runtime/library").Decimal;
         }[];
     } & {
         id: string;
@@ -66,7 +70,7 @@ export declare class MetersController {
         initialReading: import("@prisma/client/runtime/library").Decimal;
         currentReading: import("@prisma/client/runtime/library").Decimal;
     }>;
-    recordReading(id: string, dto: RecordReadingDto, orgId: string, userId?: string): Promise<{
+    recordReading(id: string, dto: RecordReadingDto, orgId: string, userId: string): Promise<{
         id: string;
         createdAt: Date;
         recordedBy: string | null;
@@ -74,8 +78,8 @@ export declare class MetersController {
         reading: import("@prisma/client/runtime/library").Decimal;
         readingDate: Date;
         photoUrl: string | null;
-        unitsConsumed: import("@prisma/client/runtime/library").Decimal;
         subMeterId: string;
+        unitsConsumed: import("@prisma/client/runtime/library").Decimal;
     }>;
     getReadings(id: string, orgId: string): Promise<{
         id: string;
@@ -85,7 +89,7 @@ export declare class MetersController {
         reading: import("@prisma/client/runtime/library").Decimal;
         readingDate: Date;
         photoUrl: string | null;
-        unitsConsumed: import("@prisma/client/runtime/library").Decimal;
         subMeterId: string;
+        unitsConsumed: import("@prisma/client/runtime/library").Decimal;
     }[]>;
 }

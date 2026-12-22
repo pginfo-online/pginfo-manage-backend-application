@@ -6,19 +6,19 @@ export const createSubMeterSchema = z.object({
     tariffRate: z
         .number()
         .int()
-        .positive('Tariff rate must be positive in paise')
+        .positive('Tariff rate must be positive in paise').max(2147483647)
         .default(1000),
     initialReading: z
         .number()
-        .nonnegative('Initial reading must be non-negative')
+        .nonnegative('Initial reading must be non-negative').max(99999999.99).multipleOf(0.01)
         .default(0),
 });
 export const recordReadingSchema = z.object({
-    reading: z.number().positive('Reading must be a positive number'),
+    reading: z.number().positive('Reading must be a positive number').max(99999999.99).multipleOf(0.01),
     readingDate: z
         .string()
         .datetime()
-        .or(z.string().regex(/^\d{4}-\d{2}-\d{2}$/))
+        .or(z.string().date())
         .optional(),
     photoUrl: z.string().url().optional().nullable(),
 });

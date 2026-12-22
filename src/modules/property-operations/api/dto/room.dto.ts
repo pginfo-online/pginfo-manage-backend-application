@@ -26,6 +26,12 @@ export const ROOM_STATUS_FILTERS = [
   'DISABLED_FOR_RENT',
 ] as const;
 
+const typeTags = z.array(z.enum([
+  'Short-Term', 'Long-Term', 'Corner Room', 'Large Room', 'Ventilation',
+  'Furnished', 'Unfurnished', 'Semi Furnished', 'Premium Room', 'Private',
+  'Double Sharing', 'Hall', 'Attached', 'Non-Attached',
+])).max(14);
+
 export const createRoomSchema = z.object({
   roomNumber: z.string().min(1, 'Room number is required').trim(),
   floor: z.string().trim().default('0'),
@@ -35,6 +41,7 @@ export const createRoomSchema = z.object({
     .int()
     .positive('Rent amount must be positive paise'),
   amenities: z.array(z.string()).default([]),
+  typeTags: typeTags.optional(),
   description: z.string().optional(),
   unitType: z.string().trim().default('Room'),
   gender: z.string().trim().default('UNISEX'),
@@ -70,6 +77,7 @@ export const updateRoomSchema = z.object({
   rentAmount: z.coerce.number().int().positive().optional(),
   status: z.nativeEnum(RoomStatus).optional(),
   amenities: z.array(z.string()).optional(),
+  typeTags: typeTags.optional(),
   description: z.string().nullable().optional(),
   unitType: z.string().trim().optional(),
   gender: z.string().trim().optional(),
@@ -111,6 +119,8 @@ export const updateBedSchema = z.object({
 export type UpdateBedDto = z.infer<typeof updateBedSchema>;
 
 export const queryRoomsSchema = z.object({
+  typeTags: z.string().transform(v => v.split(',')).pipe(typeTags).optional(),
+  unitTypes: z.string().transform(v => v.split(',')).pipe(z.array(z.string().trim().min(1).max(50)).max(20)).optional(),
   inventory: z.literal('true').optional(),
   renting: z.enum(['ACTIVE', 'DISABLED', 'UNPUBLISHED']).optional(),
   occupancy: z.enum(['EMPTY', 'PARTIAL', 'FULL', 'OCCUPIED']).optional(),

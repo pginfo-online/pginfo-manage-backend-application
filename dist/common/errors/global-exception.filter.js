@@ -43,12 +43,7 @@ let GlobalExceptionFilter = GlobalExceptionFilter_1 = class GlobalExceptionFilte
         else {
             status = HttpStatus.INTERNAL_SERVER_ERROR;
             title = 'Internal Server Error';
-            detail =
-                process.env['NODE_ENV'] === 'production'
-                    ? 'An unexpected error occurred'
-                    : exception instanceof Error
-                        ? exception.message
-                        : 'An unexpected error occurred';
+            detail = 'An unexpected error occurred';
             this.logger.error({
                 traceId,
                 path: request.url,

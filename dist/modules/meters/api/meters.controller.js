@@ -15,7 +15,7 @@ import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, } from '@nestjs/swag
 import { MetersService } from '../application/meters.service.js';
 import { createSubMeterSchema, recordReadingSchema, queryMetersSchema, } from './dto/meter.dto.js';
 import { ZodValidationPipe } from '../../../common/validation/index.js';
-import { JwtAuthGuard, CurrentOrgId, CurrentUser, } from '../../../platform/authentication/index.js';
+import { JwtAuthGuard, CurrentOrgId, CurrentUserId, } from '../../../platform/authentication/index.js';
 import { RequireOrgGuard, RequireOrgRoles, OrgRolesGuard, } from '../../../platform/authorization/index.js';
 let MetersController = class MetersController {
     metersService;
@@ -79,7 +79,7 @@ __decorate([
     __param(0, Param('id', new ParseUUIDPipe())),
     __param(1, Body(new ZodValidationPipe(recordReadingSchema))),
     __param(2, CurrentOrgId()),
-    __param(3, CurrentUser('id')),
+    __param(3, CurrentUserId()),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [String, Object, String, String]),
     __metadata("design:returntype", Promise)

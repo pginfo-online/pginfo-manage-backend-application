@@ -29,7 +29,7 @@ import { ZodValidationPipe } from '../../../common/validation/index.js';
 import {
   JwtAuthGuard,
   CurrentOrgId,
-  CurrentUser,
+  CurrentUserId,
 } from '../../../platform/authentication/index.js';
 import {
   RequireOrgGuard,
@@ -85,7 +85,7 @@ export class MetersController {
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body(new ZodValidationPipe(recordReadingSchema)) dto: RecordReadingDto,
     @CurrentOrgId() orgId: string,
-    @CurrentUser('id') userId?: string,
+    @CurrentUserId() userId: string,
   ) {
     return this.metersService.recordReading(id, dto, orgId, userId);
   }

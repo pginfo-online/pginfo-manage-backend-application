@@ -129,7 +129,7 @@ export declare class AppReleasesService {
     private toView;
     evaluateClientAction(policy: AppReleaseView, clientVersion?: string, clientBuild?: number, clientBucket?: number): 'none' | 'remind' | 'optional' | 'mandatory' | 'maintenance';
     getPublicPolicy(rawPlatform: string, clientVersion?: string, clientBuild?: number, clientBucket?: number): Promise<{
-        effectiveAction: "none" | "optional" | "maintenance" | "remind" | "mandatory";
+        effectiveAction: "none" | "maintenance" | "optional" | "remind" | "mandatory";
         platform: ReleasePlatform;
         revision: number;
         mode: ReleaseMode;

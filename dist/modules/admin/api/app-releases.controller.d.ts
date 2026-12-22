@@ -20,7 +20,7 @@ declare const upsertReleaseSchema: z.ZodEffects<z.ZodObject<{
     reason: z.ZodOptional<z.ZodString>;
 }, "strip", z.ZodTypeAny, {
     message: string;
-    mode: "optional" | "maintenance" | "off" | "remind" | "mandatory";
+    mode: "maintenance" | "optional" | "off" | "remind" | "mandatory";
     revision: number;
     url?: string | undefined;
     title?: string | undefined;
@@ -36,7 +36,7 @@ declare const upsertReleaseSchema: z.ZodEffects<z.ZodObject<{
     latestBuild?: number | undefined;
 }, {
     message: string;
-    mode: "optional" | "maintenance" | "off" | "remind" | "mandatory";
+    mode: "maintenance" | "optional" | "off" | "remind" | "mandatory";
     revision: number;
     url?: string | undefined;
     title?: string | undefined;
@@ -52,7 +52,7 @@ declare const upsertReleaseSchema: z.ZodEffects<z.ZodObject<{
     latestBuild?: number | undefined;
 }>, {
     message: string;
-    mode: "optional" | "maintenance" | "off" | "remind" | "mandatory";
+    mode: "maintenance" | "optional" | "off" | "remind" | "mandatory";
     revision: number;
     url?: string | undefined;
     title?: string | undefined;
@@ -68,7 +68,7 @@ declare const upsertReleaseSchema: z.ZodEffects<z.ZodObject<{
     latestBuild?: number | undefined;
 }, {
     message: string;
-    mode: "optional" | "maintenance" | "off" | "remind" | "mandatory";
+    mode: "maintenance" | "optional" | "off" | "remind" | "mandatory";
     revision: number;
     url?: string | undefined;
     title?: string | undefined;
@@ -103,7 +103,7 @@ declare const createVersionSchema: z.ZodObject<{
 }, "strip", z.ZodTypeAny, {
     message: string;
     version: string;
-    mode: "optional" | "maintenance" | "off" | "remind" | "mandatory";
+    mode: "maintenance" | "optional" | "off" | "remind" | "mandatory";
     platform: "android" | "ios";
     build: number;
     isActive?: boolean | undefined;
@@ -124,7 +124,7 @@ declare const createVersionSchema: z.ZodObject<{
     build: number;
     isActive?: boolean | undefined;
     title?: string | undefined;
-    mode?: "optional" | "maintenance" | "off" | "remind" | "mandatory" | undefined;
+    mode?: "maintenance" | "optional" | "off" | "remind" | "mandatory" | undefined;
     reason?: string | undefined;
     minSupportedVersion?: string | undefined;
     minSupportedBuild?: number | undefined;
@@ -156,7 +156,7 @@ declare const updateVersionSchema: z.ZodObject<{
     isActive?: boolean | undefined;
     title?: string | undefined;
     version?: string | undefined;
-    mode?: "optional" | "maintenance" | "off" | "remind" | "mandatory" | undefined;
+    mode?: "maintenance" | "optional" | "off" | "remind" | "mandatory" | undefined;
     reason?: string | undefined;
     build?: number | undefined;
     minSupportedVersion?: string | undefined;
@@ -172,7 +172,7 @@ declare const updateVersionSchema: z.ZodObject<{
     isActive?: boolean | undefined;
     title?: string | undefined;
     version?: string | undefined;
-    mode?: "optional" | "maintenance" | "off" | "remind" | "mandatory" | undefined;
+    mode?: "maintenance" | "optional" | "off" | "remind" | "mandatory" | undefined;
     reason?: string | undefined;
     build?: number | undefined;
     minSupportedVersion?: string | undefined;
@@ -191,7 +191,7 @@ export declare class MobileReleasesController {
     private readonly releases;
     constructor(releases: AppReleasesService);
     read(platform: string, queryVersion?: string, queryBuild?: string, queryBucket?: string, headerVersion?: string, headerBuild?: string, headerBucket?: string): Promise<{
-        effectiveAction: "none" | "optional" | "maintenance" | "remind" | "mandatory";
+        effectiveAction: "none" | "maintenance" | "optional" | "remind" | "mandatory";
         platform: import("../application/app-releases.service.js").ReleasePlatform;
         revision: number;
         mode: import("../application/app-releases.service.js").ReleaseMode;
